@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คลังมิเตอร์ - PEA</title>
+<script>var t=localStorage.getItem('pea-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t)</script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1923;--sf:#162030;--s2:#1e2d3d;--bd:#2a3f55;--ac:#f5a623;--gr:#2ecc71;--rd:#e74c3c;--tx:#e8f0f8;--t2:#a9bdd1}
+html[data-theme=light]{--bg:#e7ebf1;--sf:#fff;--s2:#e3e8f0;--bd:#d2dae4;--ac:#d97f0a;--tx:#131f2b;--t2:#5b6b7d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 Sarabun,'Noto Sans Thai',Tahoma,sans-serif}
+.top{position:fixed;top:0;left:0;right:0;height:52px;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:5;gap:8px}
+.top a{color:var(--t2);text-decoration:none;border:1px solid var(--bd);border-radius:6px;padding:5px 10px;font-size:13px}
+#duty{font-size:12px;color:var(--ac);font-weight:700;text-align:right}
+.pane{display:none;position:fixed;top:52px;bottom:56px;left:0;right:0;overflow:auto;padding:12px}
+.pane.on{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;height:56px;display:flex;background:var(--sf);border-top:1px solid var(--bd);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--t2);font:700 14px Sarabun}
+nav button.on{color:var(--ac)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:12px;text-align:left;color:var(--tx);font:inherit;cursor:pointer}
+.tile b{display:block;font-size:28px}.tile span{font-size:13px;color:var(--t2)}
+.tile.warn{border-color:var(--rd)}.tile.warn b{color:var(--rd)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:10px}
+.row{display:flex;gap:8px;margin-top:8px}
+input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px;color:var(--tx);font:inherit;margin-top:4px}
+.btn{background:var(--ac);color:#111;border:0;border-radius:8px;padding:10px 14px;font:700 14px Sarabun;cursor:pointer;white-space:nowrap;margin-top:4px}
+.btn.g{background:var(--s2);color:var(--tx);border:1px solid var(--bd)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--bd);background:var(--sf);color:var(--t2);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:700}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.it:last-child{border:0}.er{color:var(--rd);font-size:13px}.ok{color:var(--gr)}.mu{color:var(--t2);font-size:13px}
+#scan{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#scan.on{display:flex}#qr{width:min(100%,420px)}
+#toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:10}
+</style></head><body>
+<header class="top"><a href="index.html">← กลับ</a><b>คลังมิเตอร์</b><span id="duty"></span></header>
+
+<section class="pane on" id="p0"><div id="alerts"></div><div class="tiles" id="tiles"></div><div id="detail"></div></section>
+
+<section class="pane" id="p1">
+<div class="chips" id="acts"></div>
+<div class="card">
+<div id="destw"></div><div id="refw"></div>
+<div class="mu" style="margin-top:8px">ผู้บันทึก</div><select id="by"></select>
+<div class="row"><input id="sn" placeholder="เลขเครื่อง พิมพ์หรือสแกน"><button class="btn g" id="addb">เพิ่ม</button><button class="btn" id="scb">สแกน</button></div>
+<div id="batch"></div>
+<button class="btn" id="go" style="width:100%;margin-top:10px">บันทึก</button>
+</div></section>
+
+<section class="pane" id="p2">
+<div class="mu">นับของจริงที่</div><select id="cl"><option value="stock">คลัง ทอห.</option><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><option value="removed">ถอดแล้ว รอส่งคืน</option></select>
+<div class="row"><input id="cn" placeholder="เลขเครื่อง พิมพ์หรือสแกน"><button class="btn g" id="cadd">เพิ่ม</button><button class="btn" id="csc">สแกน</button></div>
+<div id="cres"></div>
+<button class="btn" id="csave" style="width:100%;margin-top:10px">บันทึกผลนับ</button>
+</section>
+
+<section class="pane" id="p3">
+<div class="row"><input id="hq" placeholder="เลขเครื่อง"><button class="btn" id="hb">ค้นหา</button></div>
+<div id="hres"></div></section>
+
+<section class="pane" id="p4"><div class="mu" id="usince"></div><div id="ures"></div></section>
+
+<nav><button class="on" data-p="0">ภาพรวม</button><button data-p="1">บันทึก</button><button data-p="2">นับคลัง</button><button data-p="4" id="unav">ucube</button><button data-p="3">ประวัติ</button></nav>
+<div id="scan"><div id="qr"></div><button class="btn" id="scx">ปิดกล้อง</button></div>
+<div id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getFirestore,collection,onSnapshot,doc,setDoc,getDoc,getDocs,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"}));
+
+const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',returned:'ส่งคืน บรก. แล้ว'};
+const HOLD=['truck','pickup','person'],KIT={truck:4};
+const TECH=['ชาคริต','อนลัส','นิติพัฒน์','สัตตยา'],WORK=['ประเสริฐ','ดนุภพ','ชารี','สุกนต์ธี','พุฒิพงศ์','จักรพันธ์','ธนภัทร','ชัยภูมิ (ผู้รับเหมา)'];
+const ACT={
+receive:{t:'รับเข้าจาก บรก.',from:[null],to:'stock'},
+issue:{t:'จ่ายออกจากคลัง',from:['stock'],dest:1},
+back:{t:'คืนเข้าคลัง',from:HOLD,to:'stock'},
+install:{t:'ติดตั้งหน้างาน',from:['stock',...HOLD],to:'installed',ref:'เลขใบงาน / REQ_NO'},
+pull:{t:'รับตัวเก่าที่ถอด',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
+ret:{t:'ส่งคืน บรก.',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน'}};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const nz=s=>s.trim().toUpperCase().replace(/\//g,'-');
+const day=i=>Math.floor((Date.now()-i.t)/864e5);
+const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2800)};
+let items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
+
+onSnapshot(collection(db,'meterItems'),s=>{items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru()});
+
+function ov(){
+const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([s,i]));
+$('#tiles').innerHTML=Object.keys(LOC).map(k=>{const n=(g[k]||[]).length,low=KIT[k]&&n<KIT[k];return`<button class="tile${low?' warn':''}" data-k="${k}"><b>${n}</b><span>${LOC[k]}${KIT[k]?` · มาตรฐาน ${KIT[k]}`:''}</span></button>`}).join('');
+const al=[];
+(g.removed||[]).forEach(([s,i])=>day(i)>=30&&al.push(`${s} ถอดแล้ว ${day(i)} วัน ยังไม่ส่งคืน`));
+(g.person||[]).forEach(([s,i])=>day(i)>=7&&al.push(`${s} อยู่กับ ${i.who} ${day(i)} วัน`));
+$('#alerts').innerHTML=!Object.keys(items).length?'<div class="card">ยังไม่มีมิเตอร์ในทะเบียน เริ่มที่แท็บ บันทึก เลือก รับเข้าจาก บรก. เพื่อลงยอดตั้งต้น</div>':al.length?`<div class="card" style="border-color:var(--rd);margin:0 0 10px"><b>ต้องตามเรื่อง ${al.length} รายการ</b>${al.slice(0,10).map(x=>`<div class="er">${esc(x)}</div>`).join('')}</div>`:'';
+$('#detail').innerHTML=openK?`<div class="card"><b>${LOC[openK]}</b>${(g[openK]||[]).sort((a,b)=>a[1].t-b[1].t).map(([s,i])=>`<div class="it"><span>${esc(s)}</span><span class="mu">${esc(i.who||i.ref||'')} · ${day(i)} วัน</span></div>`).join('')||'<div class="mu">ไม่มีเครื่อง</div>'}</div>`:'';
+}
+$('#tiles').onclick=e=>{const b=e.target.closest('.tile');if(b){openK=openK===b.dataset.k?null:b.dataset.k;ov()}};
+
+const opt=a=>a.map(n=>`<option value="p:${n}">${n}</option>`).join('');
+function ra(){
+const a=ACT[act];
+$('#acts').innerHTML=Object.entries(ACT).map(([k,v])=>`<button class="chip${k===act?' on':''}" data-a="${k}">${v.t}</button>`).join('');
+$('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><optgroup label="ช่าง">${opt(TECH)}</optgroup><optgroup label="คนงาน / ผู้รับเหมา">${opt(WORK)}</optgroup></select>`:'';
+$('#refw').innerHTML=a.ref?`<div class="mu" style="margin-top:8px">${a.ref}</div><input id="ref">`:'';
+rb();
+}
+$('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b){act=b.dataset.a;ra()}};
+
+function chk(s){const it=items[s],cur=it?it.loc:null;return ACT[act].from.includes(cur)?null:it?`อยู่ที่ ${LOC[cur]}${it.who?' ('+it.who+')':''}`:'ยังไม่อยู่ในทะเบียน'}
+function rb(){
+$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
+$('#go').textContent=`บันทึก ${batch.filter(s=>!chk(s)).length} เครื่อง`;
+}
+function add(r){const s=nz(r);if(!s)return;if(batch.includes(s))return toast('สแกนซ้ำ '+s);batch.push(s);rb()}
+$('#batch').onclick=e=>{const b=e.target.closest('[data-x]');if(b){batch=batch.filter(s=>s!==b.dataset.x);rb()}};
+$('#addb').onclick=()=>{add($('#sn').value);$('#sn').value=''};
+$('#sn').onkeydown=e=>{if(e.key==='Enter')$('#addb').click()};
+$('#scb').onclick=()=>scan(add);
+
+$('#go').onclick=async()=>{
+const a=ACT[act],ok=batch.filter(s=>!chk(s));
+if(!ok.length)return toast('ไม่มีเครื่องที่บันทึกได้');
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึก');
+const ref=a.ref?$('#ref').value.trim():'';if(a.ref&&!ref)return toast('กรอก'+a.ref);
+let to=a.to,who='';
+if(a.dest){const v=$('#dest').value;if(v.startsWith('p:')){to='person';who=v.slice(2)}else to=v}
+const w=writeBatch(db),t=Date.now();
+ok.forEach(s=>{const from=items[s]?items[s].loc:null;
+w.set(doc(db,'meterItems',s),{loc:to,who,ref,t});
+w.set(doc(db,'meterMoves',t+'_'+s),{s,act,from,to,who,ref,by:b,t})});
+try{await w.commit();batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`)}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}
+};
+
+function rc(){
+const l=$('#cl').value,exp=Object.keys(items).filter(s=>items[s].loc===l),sc=new Set(cb),miss=exp.filter(s=>!sc.has(s)),ex=cb.filter(s=>!exp.includes(s));
+$('#cres').innerHTML=`<div class="card"><b>นับได้ ${cb.length} · ในทะเบียน ${exp.length}</b><div class="${miss.length||ex.length?'er':'ok'}">${miss.length||ex.length?`ขาด ${miss.length} · เกิน ${ex.length}`:'ตรงทะเบียน'}</div>${miss.map(s=>`<div class="it er"><span>ขาด ${esc(s)}</span><span>${esc(items[s].who||'')}</span></div>`).join('')}${ex.map(s=>`<div class="it er"><span>เกิน ${esc(s)}</span><span>${items[s]?LOC[items[s].loc]:'ไม่อยู่ในทะเบียน'}</span></div>`).join('')}</div>`;
+}
+function cadd(r){const s=nz(r);if(s&&!cb.includes(s)){cb.push(s);rc()}}
+$('#cl').onchange=()=>{cb=[];rc()};
+$('#cadd').onclick=()=>{cadd($('#cn').value);$('#cn').value=''};
+$('#cn').onkeydown=e=>{if(e.key==='Enter')$('#cadd').click()};
+$('#csc').onclick=()=>scan(cadd);
+$('#csave').onclick=async()=>{
+const l=$('#cl').value,b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก');
+const exp=Object.keys(items).filter(s=>items[s].loc===l),t=Date.now();
+try{await setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filter(s=>!cb.includes(s)),ex:cb.filter(s=>!exp.includes(s))});toast('บันทึกผลนับแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}
+};
+
+$('#hb').onclick=async()=>{
+const s=nz($('#hq').value);if(!s)return;
+const q=await getDocs(query(collection(db,'meterMoves'),where('s','==',s))),m=q.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t),i=items[s];
+$('#hres').innerHTML=`<div class="card"><b>${esc(s)}</b><div class="mu">${i?`ตอนนี้: ${LOC[i.loc]}${i.who?' ('+esc(i.who)+')':''}`:'ไม่พบในทะเบียน'}</div>${m.map(x=>`<div class="it"><span>${fmt(x.t)} ${ACT[x.act]?ACT[x.act].t:''}<br><span class="mu">${x.from?LOC[x.from]:'ภายนอก'} → ${LOC[x.to]}${x.who?' ('+esc(x.who)+')':''}${x.ref?' · '+esc(x.ref):''}</span></span><span class="mu">${esc(x.by)}</span></div>`).join('')}</div>`;
+};
+
+const SINCE=new Date(new URLSearchParams(location.search).get('since')||'2027-01-01'),K=s=>nz(String(s||'')).replace(/[^0-9A-Z]/g,'').replace(/^0+/,'');
+let tk=[];
+onSnapshot(collection(db,'ucube_tickets'),s=>{tk=s.docs.map(d=>d.data());ru()});
+function mism(){
+const m={},out=[],cnt={};Object.entries(items).forEach(([s,i])=>m[K(s)]=[s,i]);
+const live=tk.filter(t=>(t.updatedAt||0)>=SINCE.getTime()&&['field','sap'].includes(t.status));
+live.forEach(t=>{const n=K(t.newMeterNo);if(n)cnt[n]=(cnt[n]||0)+1});
+live.forEach(t=>{const n=K(t.newMeterNo),o=K(t.peanoMeter);
+if(!n)out.push({t,m:'ปิดสับเปลี่ยนแล้ว แต่ไม่ได้ลงเลขเครื่องใหม่'});
+else{if(cnt[n]>1)out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ซ้ำหลายใบงาน`});
+const e=m[n];
+if(!e)out.push({t,k:'new',s:nz(t.newMeterNo),m:`เครื่องใหม่ ${t.newMeterNo} ไม่อยู่ในทะเบียน`,fix:1});
+else if(e[1].loc!=='installed')out.push({t,k:'new',s:e[0],m:`เครื่องใหม่ ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:ACT.install.from.includes(e[1].loc)})}
+if(o){const e=m[o];
+if(!e)out.push({t,k:'old',s:nz(t.peanoMeter),m:`ตัวเก่า ${t.peanoMeter} ยังไม่รับเข้า`,fix:1});
+else if(!['removed','returned'].includes(e[1].loc))out.push({t,k:'old',s:e[0],m:`ตัวเก่า ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:e[1].loc==='installed'})}});
+return out}
+function ru(){
+const l=mism();$('#unav').textContent=l.length?`ucube (${l.length})`:'ucube';
+$('#usince').textContent='ใบงาน ucube ที่ปิดสับเปลี่ยนตั้งแต่ '+SINCE.toLocaleDateString('th-TH')+' เทียบกับทะเบียนมิเตอร์';
+const f=l.filter(x=>x.fix);
+$('#ures').innerHTML=l.length?`<button class="btn" id="ufa" style="width:100%;margin-top:8px"${f.length?'':' disabled'}>แก้ตามใบงานทั้งหมด ${f.length} รายการ</button>`+l.map((x,i)=>`<div class="card"><div class="it" style="border:0"><span>${esc(x.m)}<br><span class="mu">${esc(x.t.reqNo)} · ${esc(x.t.customerName||'')}</span></span>${x.fix?`<button class="chip" data-u="${i}">แก้</button>`:''}</div></div>`).join(''):'<div class="card ok">ucube ตรงกับทะเบียนทุกใบงาน</div>';
+$('#ures').onclick=e=>{const b=e.target.closest('[data-u]'),a=e.target.closest('#ufa');if(b)fixu([l[b.dataset.u]]);else if(a)fixu(f)}}
+async function fixu(list){
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก');
+const w=writeBatch(db),t=Date.now(),seen=new Set();let n=0;
+list.forEach(x=>{if(!x.fix||seen.has(x.k+x.s))return;seen.add(x.k+x.s);
+const from=items[x.s]?items[x.s].loc:null,to=x.k==='new'?'installed':'removed',act=x.k==='new'?'install':'pull',ref=x.t.reqNo;
+w.set(doc(db,'meterItems',x.s),{loc:to,who:'',ref,t});
+w.set(doc(db,'meterMoves',t+'_'+x.s+'_'+act),{s:x.s,act,from,to,who:'',ref,by:b,t,via:'ucube'});n++});
+if(!n)return;
+try{await w.commit();toast(`แก้แล้ว ${n} เครื่อง`)}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}}
+
+let qr,last='',lt=0;
+function scan(cbk){
+$('#scan').classList.add('on');qr=new Html5Qrcode('qr');
+qr.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},t=>{const n=Date.now();if(t===last&&n-lt<2500)return;last=t;lt=n;cbk(t);navigator.vibrate&&navigator.vibrate(60)},()=>{}).catch(()=>{toast('เปิดกล้องไม่ได้');stop()});
+}
+function stop(){const q=qr;qr=null;$('#scan').classList.remove('on');q&&q.stop().then(()=>q.clear()).catch(()=>{})}
+$('#scx').onclick=stop;
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{stop();document.querySelectorAll('nav button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#p'+b.dataset.p).classList.add('on')});
+
+$('#by').innerHTML='<option value="">เลือกชื่อ</option>'+TECH.map(n=>`<option>${n}</option>`).join('');
+$('#by').value=by;$('#by').onchange=e=>localStorage.setItem('ms-by',e.target.value);
+
+(async()=>{try{
+const n=new Date(),m=n.getHours()*60+n.getMinutes(),sl=m>=990?2:m>=510?1:m>=30?0:2,d=new Date(n);
+if(m<30)d.setDate(d.getDate()-1);
+const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const t=(await getDoc(doc(db,'shiftScheduleTeams','technician'))).data(),w=t.workers.find(x=>x.id===(t.techSchedule[k]||[])[sl]);
+if(w){const nm=w.name.replace(/^นาย/,'').split(' ')[0];$('#duty').textContent='เวรตอนนี้: '+nm;if(!$('#by').value&&TECH.includes(nm)){$('#by').value=nm}}
+}catch(e){}})();
+
+ra();rc();
+</script></body></html>
