@@ -3,6 +3,7 @@
 <title>คลังมิเตอร์ - PEA</title>
 <script>var t=localStorage.getItem('pea-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t)</script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1923;--sf:#162030;--s2:#1e2d3d;--bd:#2a3f55;--ac:#f5a623;--gr:#2ecc71;--rd:#e74c3c;--tx:#e8f0f8;--t2:#a9bdd1}
@@ -34,6 +35,18 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 #scan{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #scan.on{display:flex}#qr{width:min(100%,420px)}
 #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:10}
+#slip{display:none}
+@media print{@page{margin:15mm}html,body{background:#fff!important}body>*:not(#slip){display:none!important}
+#slip{display:block;color:#000;background:#fff;font:14px/1.6 Sarabun,'Noto Sans Thai',sans-serif}
+#slip h2{text-align:center}#slip .c{text-align:center}#slip table{width:100%;border-collapse:collapse;margin:10px 0}
+#slip th,#slip td{border:1px solid #000;padding:4px 6px;text-align:center}
+#slip .sg{display:flex;justify-content:space-between;margin-top:48px;text-align:center}#slip .sg div{width:32%}
+.rp{page:land;font-size:12px}.rp th,.rp td{padding:3px 4px}
+.tg{page:port;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:89mm;border-top:1px solid #000;border-left:1px solid #000;break-after:page}.tg:last-child{break-after:auto}
+.tag{border-right:1px solid #000;border-bottom:1px solid #000;padding:9mm 6mm;font-size:16px;line-height:2.3}
+.tag div{display:flex;gap:6px}.tag u{flex:1;text-decoration:none;border-bottom:1px dotted #000;padding-left:6px;min-height:1.2em}
+.tag .no{font-size:20px;font-weight:700}}
+@page land{size:A4 landscape;margin:10mm}@page port{size:A4 portrait;margin:10mm}
 </style></head><body>
 <header class="top"><a href="index.html">← กลับ</a><b>คลังมิเตอร์</b><div style="text-align:right;line-height:1.25"><span id="duty"></span><br><span id="net" class="wn"></span></div></header>
 
@@ -58,13 +71,21 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 
 <section class="pane" id="p3">
 <div class="row"><input id="hq" placeholder="เลขเครื่อง"><button class="btn" id="hb">ค้นหา</button></div>
-<div id="hres"></div></section>
+<div id="hres"></div>
+<div class="card"><b>ใบส่งคืน บรก.</b><div id="rl"></div></div></section>
 
 <section class="pane" id="p4"><div class="mu" id="usince"></div><div id="ures"></div></section>
 
-<nav><button class="on" data-p="0">ภาพรวม</button><button data-p="1">บันทึก</button><button data-p="2">นับคลัง</button><button data-p="4" id="unav">ucube</button><button data-p="3">ประวัติ</button></nav>
+<section class="pane" id="p5">
+<div class="card" style="margin-top:0"><b>ไฟล์มิเตอร์ชำรุดจาก SAP</b><div class="mu">ช่างดึงจาก SAP เป็น .xlsx แล้วนำเข้าที่นี่ ระบบอ่านยี่ห้อ ขนาด หน่วย สาเหตุให้เอง</div><input type="file" id="xf" accept=".xlsx,.xls"></div>
+<div class="row"><input id="fn" placeholder="เลขซากที่ค้นเจอ พิมพ์หรือสแกน"><button class="btn g" id="fadd">พบ</button><button class="btn" id="fsc">สแกน</button></div>
+<div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
+<div id="fl"></div></section>
+
+<nav><button class="on" data-p="0">ภาพรวม</button><button data-p="1">บันทึก</button><button data-p="2">นับคลัง</button><button data-p="4" id="unav">ucube</button><button data-p="5">ซาก</button><button data-p="3">ประวัติ</button></nav>
 <div id="scan"><div id="qr"></div><div class="row"><button class="btn g" id="tor">ไฟฉาย</button><button class="btn" id="scx">ปิดกล้อง</button></div></div>
 <div id="toast"></div>
+<div id="slip"></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -81,22 +102,22 @@ issue:{t:'จ่ายออกจากคลัง',from:['stock'],dest:1},
 back:{t:'คืนเข้าคลัง',from:HOLD,to:'stock'},
 install:{t:'ติดตั้งหน้างาน',from:['stock',...HOLD],to:'installed',ref:'เลขใบงาน / REQ_NO'},
 pull:{t:'รับตัวเก่าที่ถอด',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
-ret:{t:'ส่งคืน บรก.',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน'}};
+ret:{t:'ส่งคืน บรก.',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน (เว้นว่าง = ออกเลขให้เอง)'}};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
 const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-');
-const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{10}$/.test(s);
+const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{8,11}$/.test(s);
 const day=i=>Math.floor((Date.now()-i.t)/864e5);
 const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2800)};
-let items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
+let rets=[],items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
 
 let pend=false;
 function net(){$('#net').textContent=!navigator.onLine?'ออฟไลน์ · เก็บในเครื่อง':pend?'รอส่งขึ้นระบบ…':''}
 addEventListener('online',net);addEventListener('offline',net);
-onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru()});
+onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru();rf()});
 
 function ov(){
 const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([s,i]));
@@ -104,6 +125,7 @@ $('#tiles').innerHTML=Object.keys(LOC).map(k=>{const n=(g[k]||[]).length,low=KIT
 const al=[];
 (g.removed||[]).forEach(([s,i])=>day(i)>=30&&al.push(`${s} ถอดแล้ว ${day(i)} วัน ยังไม่ส่งคืน`));
 (g.person||[]).forEach(([s,i])=>day(i)>=7&&al.push(`${s} อยู่กับ ${i.who} ${day(i)} วัน`));
+rets.forEach(r=>!r.rcv&&Date.now()-r.t>14*864e5&&al.push(`ใบส่งคืน ${r.ref} รอ บรก. ยืนยันเกิน 14 วัน`));
 $('#alerts').innerHTML=!Object.keys(items).length?'<div class="card">ยังไม่มีมิเตอร์ในทะเบียน เริ่มที่แท็บ บันทึก เลือก รับเข้าจาก บรก. เพื่อลงยอดตั้งต้น</div>':al.length?`<div class="card" style="border-color:var(--rd);margin:0 0 10px"><b>ต้องตามเรื่อง ${al.length} รายการ</b>${al.slice(0,10).map(x=>`<div class="er">${esc(x)}</div>`).join('')}</div>`:'';
 $('#detail').innerHTML=openK?`<div class="card"><b>${LOC[openK]}</b>${(g[openK]||[]).sort((a,b)=>a[1].t-b[1].t).map(([s,i])=>`<div class="it"><span>${esc(s)}</span><span class="mu">${esc(i.who||i.ref||'')} · ${day(i)} วัน</span></div>`).join('')||'<div class="mu">ไม่มีเครื่อง</div>'}</div>`:'';
 }
@@ -115,13 +137,14 @@ const a=ACT[act];
 $('#acts').innerHTML=Object.entries(ACT).map(([k,v])=>`<button class="chip${k===act?' on':''}" data-a="${k}">${v.t}</button>`).join('');
 $('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><optgroup label="ช่าง">${opt(TECH)}</optgroup><optgroup label="คนงาน / ผู้รับเหมา">${opt(WORK)}</optgroup></select>`:'';
 $('#refw').innerHTML=a.ref?`<div class="mu" style="margin-top:8px">${a.ref}</div><input id="ref">`:'';
+if(act==='ret')$('#ref').placeholder=nextRef();
 rb();
 }
 $('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b){act=b.dataset.a;ra()}};
 
 function chk(s){const it=items[s],cur=it?it.loc:null;return ACT[act].from.includes(cur)?null:it?`อยู่ที่ ${LOC[cur]}${it.who?' ('+it.who+')':''}`:'ยังไม่อยู่ในทะเบียน'}
 function rb(){
-$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}${pea(s)?'':' <span class="wn">ไม่ใช่เลข 10 หลัก ตรวจก่อน</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
+$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}${pea(s)?'':' <span class="wn">ความยาวผิดปกติ (ปกติ 8-11 หลัก) ตรวจก่อน</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
 $('#go').textContent=`บันทึก ${batch.filter(s=>!chk(s)).length} เครื่อง`;
 }
 function add(r){if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(x=>add(x));const s=nz(r);if(!s)return;if(batch.includes(s))return toast('สแกนซ้ำ '+s);batch.push(s);rb()}
@@ -134,14 +157,16 @@ $('#go').onclick=async()=>{
 const a=ACT[act],ok=batch.filter(s=>!chk(s));
 if(!ok.length)return toast('ไม่มีเครื่องที่บันทึกได้');
 const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึก');
-const ref=a.ref?$('#ref').value.trim():'';if(a.ref&&!ref)return toast('กรอก'+a.ref);
+let ref=a.ref?$('#ref').value.trim():'';if(act==='ret'&&!ref)ref=nextRef();if(a.ref&&!ref)return toast('กรอก'+a.ref);
+if(act==='ret'&&rets.some(r=>rid(r.ref)===rid(ref)))return toast('เลขที่ใบส่งคืนนี้ถูกใช้แล้ว');
 let to=a.to,who='';
 if(a.dest){const v=$('#dest').value;if(v.startsWith('p:')){to='person';who=v.slice(2)}else to=v}
-const w=writeBatch(db),t=Date.now();
+const w=writeBatch(db),t=Date.now(),rows=act==='ret'?ok.map(s=>{const f=info[s]||{};return{s,ref:items[s].ref||'',t:items[s].t||0,brand:f.brand||'',type:f.type||'',phase:f.phase||'',amp:f.amp||'',inst1:f.inst1||'',inst:f.inst||'',wd:f.wd||'',units:f.units||'',cause:f.cause||''}}):0;
+if(rows)w.set(doc(db,'meterReturns',rid(ref)),{ref,t,by:b,items:rows});
 ok.forEach(s=>{const from=items[s]?items[s].loc:null;
 w.set(doc(db,'meterItems',s),{loc:to,who,ref,t});
 w.set(doc(db,'meterMoves',t+'_'+s),{s,act,from,to,who,ref,by:b,t})});
-w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'))
+w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'));if(rows)slip({ref,t,by:b,items:rows})
 };
 
 function rc(){
@@ -198,14 +223,77 @@ w.set(doc(db,'meterMoves',t+'_'+x.s+'_'+act),{s:x.s,act,from,to,who:'',ref,by:b,
 if(!n)return;
 w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast(`แก้แล้ว ${n} เครื่อง`)}
 
+const rid=r=>String(r).replace(/\//g,'-'),dt=x=>new Date(x).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+function nextRef(){const y=new Date().getFullYear()+543;return`คืน-${y}-${String(rets.filter(r=>String(r.ref).startsWith('คืน-'+y)).length+1).padStart(3,'0')}`}
+function slip(r){
+const c=['brand','type','phase','amp','inst1','inst','wd','units','cause'];
+$('#slip').innerHTML=`<div class="rp"><h2>รายงานการส่งคืนมิเตอร์</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้ ส่งคืน กฟส.บรก.</div>
+<p>เลขที่ ${esc(r.ref)} &nbsp;&nbsp; วันที่ ${dt(r.t)}</p>
+<table><tr><th>ลำดับ</th><th>หมายเลข PEA</th><th>บริษัทผู้ผลิต</th><th>ประเภทอุปกรณ์</th><th>เฟส สาย โวลต์</th><th>แอมป์</th><th>วันติดตั้งครั้งแรก</th><th>วันที่ติดตั้ง</th><th>วันที่ถอนคืน</th><th>หน่วยถอนคืน</th><th>สาเหตุถอนคืน</th></tr>${r.items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.s)}</td>${c.map(k=>`<td>${esc(k==='wd'&&!x.wd&&x.t?new Date(x.t).toLocaleDateString('th-TH'):x[k])}</td>`).join('')}</tr>`).join('')}</table>
+<p>รวมทั้งสิ้น ${r.items.length} เครื่อง</p>
+<div class="sg"><div>ผู้ส่ง<br><br>(${esc(r.by)})<br>วันที่ ........................</div><div>ผู้ตรวจสอบ<br><br>(........................)<br>วันที่ ........................</div><div>ผู้รับ (กฟส.บรก.)<br><br>(........................)<br>วันที่ ........................</div></div></div>`;
+setTimeout(()=>print(),200)}
+function rr(){
+$('#rl').innerHTML=rets.length?rets.map(r=>`<div class="it"><span>${esc(r.ref)} · ${new Date(r.t).toLocaleDateString('th-TH')} · ${r.items.length} เครื่อง<br><span class="${r.rcv?'ok':'wn'}">${r.rcv?`บรก. รับแล้ว ${new Date(r.rcv).toLocaleDateString('th-TH')} (${esc(r.rcvBy||'')})`:'รอ บรก. ยืนยันรับ'}</span></span><span><button class="chip" data-pr="${esc(rid(r.ref))}">พิมพ์</button>${r.rcv?'':` <button class="chip" data-rc="${esc(rid(r.ref))}">ยืนยันรับ</button>`}</span></div>`).join(''):'<div class="mu">ยังไม่มีใบส่งคืน</div>';
+if($('#ref')&&act==='ret')$('#ref').placeholder=nextRef()}
+$('#rl').onclick=e=>{const p=e.target.closest('[data-pr]'),c=e.target.closest('[data-rc]');
+if(p){const r=rets.find(x=>rid(x.ref)===p.dataset.pr);if(r)slip(r)}
+if(c){const n=prompt('ชื่อผู้รับของ กฟส.บรก.');if(n&&n.trim()){setDoc(doc(db,'meterReturns',c.dataset.rc),{rcv:Date.now(),rcvBy:n.trim()},{merge:true}).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกการรับแล้ว')}}};
+onSnapshot(collection(db,'meterReturns'),s=>{rets=s.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t);rr();ov()});
+
+let info={},sel=new Set();
+onSnapshot(collection(db,'meterInfo'),s=>{info={};s.forEach(d=>info[d.id]=d.data());rf()});
+const st=s=>{const i=items[s];return i&&i.loc==='removed'?'f':i&&i.loc==='returned'?'d':'m'};
+function rf(){
+const ks=Object.keys(info),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
+$('#fl').innerHTML=`<div class="card"><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}</div>${ks.length?'':'<div class="mu">ยังไม่มีไฟล์ SAP เลือกไฟล์ด้านบน</div>'}${[...f,...m].map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${esc(x.brand)} · ${esc(x.amp)} · ${esc(x.cause)}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}</div>`}
+$('#fl').onchange=e=>{const c=e.target.closest('[data-f]');if(c)c.checked?sel.add(c.dataset.f):sel.delete(c.dataset.f)};
+$('#fl').onclick=e=>{if(e.target.id==='fsa'){Object.keys(info).filter(s=>st(s)==='f').forEach(s=>sel.add(s));rf()}};
+function found(r){
+if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');
+const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(found);
+const s=nz(r);if(!s)return;
+if(!info[s])return toast(s+' ไม่อยู่ในรายการ SAP');
+const k=st(s);if(k==='d')return toast(s+' ส่งคืนไปแล้ว');
+if(k==='m'){const it=items[s];if(it&&it.loc!=='installed')return toast(`${s} อยู่ที่ ${LOC[it.loc]} ไม่ใช่ซาก`);
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+const w=writeBatch(db),t=Date.now();
+w.set(doc(db,'meterItems',s),{loc:'removed',who:'',ref:'SAP',t});
+w.set(doc(db,'meterMoves',t+'_'+s+'_pull'),{s,act:'pull',from:it?it.loc:null,to:'removed',who:'',ref:'SAP',by:b,t,via:'sap'});
+w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message))}
+sel.add(s);toast('พบซาก '+s);rf()}
+$('#fadd').onclick=()=>{found($('#fn').value);$('#fn').value=''};
+$('#fn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length>=4)){e.preventDefault();$('#fadd').click()}};
+$('#fsc').onclick=()=>scan(found);
+const pick=()=>[...sel].filter(s=>st(s)==='f');
+function tags(l){
+const pg=[];for(let i=0;i<l.length;i+=6)pg.push(l.slice(i,i+6));
+$('#slip').innerHTML=pg.map(p=>`<div class="tg">${p.map(s=>{const x=info[s]||{};return`<div class="tag"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('')}</div>`).join('');
+setTimeout(()=>print(),200)}
+$('#ftag').onclick=()=>{const l=pick();l.length?tags(l):toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน')};
+$('#fret').onclick=()=>{const l=pick();if(!l.length)return toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน');act='ret';batch=l;ra();document.querySelector('nav button[data-p="1"]').click()};
+function parseSap(wb){
+const K=[['pea','หมายเลข PEA'],['brand','บริษัทผู้ผลิต'],['type','ประเภทอุปกรณ์'],['phase','เฟส'],['amp','แอมป์'],['inst1','วันติดตั้งครั้งแรก'],['inst','วันที่ติดตั้ง'],['wd','วันที่ถอนคืน'],['units','หน่วยถอนคืน'],['cause','สาเหตุ']],out=[];let col={};
+Object.values(wb.Sheets).forEach(ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).forEach(r=>{
+if(r.some(c=>String(c).includes('หมายเลข PEA'))){col={};r.forEach((c,i)=>K.forEach(([k,m])=>{if(String(c).includes(m)&&col[k]===undefined)col[k]=i}));return}
+const s=nz(String(r[col.pea]??'').replace(/,/g,''));if(!/^\d{8,11}$/.test(s))return;
+const g=k=>String(r[col[k]]??'').trim(),o={t:Date.now()};K.slice(1).forEach(([k])=>o[k]=g(k));out.push([s,o])}));
+return out}
+$('#xf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+try{const rows=parseSap(XLSX.read(await f.arrayBuffer(),{type:'array'}));
+if(!rows.length)toast('ไม่พบเลข PEA ในไฟล์ ตรวจว่ามีหัวตาราง หมายเลข PEA');
+else{for(let i=0;i<rows.length;i+=400){const w=writeBatch(db);rows.slice(i,i+400).forEach(([s,o])=>w.set(doc(db,'meterInfo',s),o,{merge:true}));w.commit().catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}toast(`นำเข้า ${rows.length} รายการ`)}}
+catch(x){toast('อ่านไฟล์ไม่ได้: '+x.message)}e.target.value=''};
+
 let buf='',bt=0;
 document.addEventListener('keydown',e=>{
 if(['INPUT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return;
 const n=Date.now();if(n-bt>100)buf='';bt=n;
 if(e.key==='Enter'||e.key==='Tab'){if(buf.length>=4){e.preventDefault();hw(buf)}buf='';return}
-if(e.key.length===1)buf+=e.key});
+const m=(e.code||'').match(/^(?:Digit|Numpad)(\d)$|^Key([A-Z])$/);
+if(m)buf+=m[1]||m[2];else if(e.code==='Minus'||e.code==='NumpadSubtract')buf+='-';else if(e.key.length===1)buf+=e.key});
 function hw(s){const p=document.querySelector('.pane.on').id;
-if(p==='p1')add(s);else if(p==='p2')cadd(s);else if(p==='p3'){$('#hq').value=nz(s);$('#hb').click()}else toast('เปิดแท็บ บันทึก หรือ นับคลัง ก่อนสแกน')}
+if(p==='p1')add(s);else if(p==='p2')cadd(s);else if(p==='p3'){$('#hq').value=nz(s);$('#hb').click()}else if(p==='p5')found(s);else toast('เปิดแท็บ บันทึก หรือ นับคลัง ก่อนสแกน')}
 $('#by').addEventListener('change',e=>e.target.blur());
 
 let qr,last='',lt=0;
