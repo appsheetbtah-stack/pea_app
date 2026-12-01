@@ -30,12 +30,12 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .chip{border:1px solid var(--bd);background:var(--sf);color:var(--t2);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .chip.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:700}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
-.it:last-child{border:0}.er{color:var(--rd);font-size:13px}.ok{color:var(--gr)}.mu{color:var(--t2);font-size:13px}
+.it:last-child{border:0}.er{color:var(--rd);font-size:13px}.ok{color:var(--gr)}.mu{color:var(--t2);font-size:13px}.wn{color:var(--ac);font-size:13px}
 #scan{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #scan.on{display:flex}#qr{width:min(100%,420px)}
 #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:10}
 </style></head><body>
-<header class="top"><a href="index.html">← กลับ</a><b>คลังมิเตอร์</b><span id="duty"></span></header>
+<header class="top"><a href="index.html">← กลับ</a><b>คลังมิเตอร์</b><div style="text-align:right;line-height:1.25"><span id="duty"></span><br><span id="net" class="wn"></span></div></header>
 
 <section class="pane on" id="p0"><div id="alerts"></div><div class="tiles" id="tiles"></div><div id="detail"></div></section>
 
@@ -63,13 +63,14 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 <section class="pane" id="p4"><div class="mu" id="usince"></div><div id="ures"></div></section>
 
 <nav><button class="on" data-p="0">ภาพรวม</button><button data-p="1">บันทึก</button><button data-p="2">นับคลัง</button><button data-p="4" id="unav">ucube</button><button data-p="3">ประวัติ</button></nav>
-<div id="scan"><div id="qr"></div><button class="btn" id="scx">ปิดกล้อง</button></div>
+<div id="scan"><div id="qr"></div><div class="row"><button class="btn g" id="tor">ไฟฉาย</button><button class="btn" id="scx">ปิดกล้อง</button></div></div>
 <div id="toast"></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import{getFirestore,collection,onSnapshot,doc,setDoc,getDoc,getDocs,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-const db=getFirestore(initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"}));
+import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,onSnapshot,doc,setDoc,getDoc,getDocs,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"});
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 
 const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',returned:'ส่งคืน บรก. แล้ว'};
 const HOLD=['truck','pickup','person'],KIT={truck:4};
@@ -84,13 +85,18 @@ ret:{t:'ส่งคืน บรก.',from:['removed'],to:'returned',ref:'เ�
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const nz=s=>s.trim().toUpperCase().replace(/\//g,'-');
+const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
+const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-');
+const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{10}$/.test(s);
 const day=i=>Math.floor((Date.now()-i.t)/864e5);
 const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2800)};
 let items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
 
-onSnapshot(collection(db,'meterItems'),s=>{items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru()});
+let pend=false;
+function net(){$('#net').textContent=!navigator.onLine?'ออฟไลน์ · เก็บในเครื่อง':pend?'รอส่งขึ้นระบบ…':''}
+addEventListener('online',net);addEventListener('offline',net);
+onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru()});
 
 function ov(){
 const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([s,i]));
@@ -115,13 +121,13 @@ $('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b){act=b.dataset.
 
 function chk(s){const it=items[s],cur=it?it.loc:null;return ACT[act].from.includes(cur)?null:it?`อยู่ที่ ${LOC[cur]}${it.who?' ('+it.who+')':''}`:'ยังไม่อยู่ในทะเบียน'}
 function rb(){
-$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
+$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}${pea(s)?'':' <span class="wn">ไม่ใช่เลข 10 หลัก ตรวจก่อน</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
 $('#go').textContent=`บันทึก ${batch.filter(s=>!chk(s)).length} เครื่อง`;
 }
-function add(r){const s=nz(r);if(!s)return;if(batch.includes(s))return toast('สแกนซ้ำ '+s);batch.push(s);rb()}
+function add(r){if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(x=>add(x));const s=nz(r);if(!s)return;if(batch.includes(s))return toast('สแกนซ้ำ '+s);batch.push(s);rb()}
 $('#batch').onclick=e=>{const b=e.target.closest('[data-x]');if(b){batch=batch.filter(s=>s!==b.dataset.x);rb()}};
 $('#addb').onclick=()=>{add($('#sn').value);$('#sn').value=''};
-$('#sn').onkeydown=e=>{if(e.key==='Enter')$('#addb').click()};
+$('#sn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length>=4)){e.preventDefault();$('#addb').click()}};
 $('#scb').onclick=()=>scan(add);
 
 $('#go').onclick=async()=>{
@@ -135,22 +141,22 @@ const w=writeBatch(db),t=Date.now();
 ok.forEach(s=>{const from=items[s]?items[s].loc:null;
 w.set(doc(db,'meterItems',s),{loc:to,who,ref,t});
 w.set(doc(db,'meterMoves',t+'_'+s),{s,act,from,to,who,ref,by:b,t})});
-try{await w.commit();batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`)}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}
+w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'))
 };
 
 function rc(){
 const l=$('#cl').value,exp=Object.keys(items).filter(s=>items[s].loc===l),sc=new Set(cb),miss=exp.filter(s=>!sc.has(s)),ex=cb.filter(s=>!exp.includes(s));
 $('#cres').innerHTML=`<div class="card"><b>นับได้ ${cb.length} · ในทะเบียน ${exp.length}</b><div class="${miss.length||ex.length?'er':'ok'}">${miss.length||ex.length?`ขาด ${miss.length} · เกิน ${ex.length}`:'ตรงทะเบียน'}</div>${miss.map(s=>`<div class="it er"><span>ขาด ${esc(s)}</span><span>${esc(items[s].who||'')}</span></div>`).join('')}${ex.map(s=>`<div class="it er"><span>เกิน ${esc(s)}</span><span>${items[s]?LOC[items[s].loc]:'ไม่อยู่ในทะเบียน'}</span></div>`).join('')}</div>`;
 }
-function cadd(r){const s=nz(r);if(s&&!cb.includes(s)){cb.push(s);rc()}}
+function cadd(r){if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(x=>cadd(x));const s=nz(r);if(s&&!cb.includes(s)){cb.push(s);rc()}}
 $('#cl').onchange=()=>{cb=[];rc()};
 $('#cadd').onclick=()=>{cadd($('#cn').value);$('#cn').value=''};
-$('#cn').onkeydown=e=>{if(e.key==='Enter')$('#cadd').click()};
+$('#cn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length>=4)){e.preventDefault();$('#cadd').click()}};
 $('#csc').onclick=()=>scan(cadd);
 $('#csave').onclick=async()=>{
 const l=$('#cl').value,b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก');
 const exp=Object.keys(items).filter(s=>items[s].loc===l),t=Date.now();
-try{await setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filter(s=>!cb.includes(s)),ex:cb.filter(s=>!exp.includes(s))});toast('บันทึกผลนับแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}
+setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filter(s=>!cb.includes(s)),ex:cb.filter(s=>!exp.includes(s))}).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกผลนับแล้ว')
 };
 
 $('#hb').onclick=async()=>{
@@ -190,15 +196,26 @@ const from=items[x.s]?items[x.s].loc:null,to=x.k==='new'?'installed':'removed',a
 w.set(doc(db,'meterItems',x.s),{loc:to,who:'',ref,t});
 w.set(doc(db,'meterMoves',t+'_'+x.s+'_'+act),{s:x.s,act,from,to,who:'',ref,by:b,t,via:'ucube'});n++});
 if(!n)return;
-try{await w.commit();toast(`แก้แล้ว ${n} เครื่อง`)}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}}
+w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast(`แก้แล้ว ${n} เครื่อง`)}
+
+let buf='',bt=0;
+document.addEventListener('keydown',e=>{
+if(['INPUT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return;
+const n=Date.now();if(n-bt>100)buf='';bt=n;
+if(e.key==='Enter'||e.key==='Tab'){if(buf.length>=4){e.preventDefault();hw(buf)}buf='';return}
+if(e.key.length===1)buf+=e.key});
+function hw(s){const p=document.querySelector('.pane.on').id;
+if(p==='p1')add(s);else if(p==='p2')cadd(s);else if(p==='p3'){$('#hq').value=nz(s);$('#hb').click()}else toast('เปิดแท็บ บันทึก หรือ นับคลัง ก่อนสแกน')}
+$('#by').addEventListener('change',e=>e.target.blur());
 
 let qr,last='',lt=0;
 function scan(cbk){
-$('#scan').classList.add('on');qr=new Html5Qrcode('qr');
-qr.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},t=>{const n=Date.now();if(t===last&&n-lt<2500)return;last=t;lt=n;cbk(t);navigator.vibrate&&navigator.vibrate(60)},()=>{}).catch(()=>{toast('เปิดกล้องไม่ได้');stop()});
+$('#scan').classList.add('on');qr=new Html5Qrcode('qr',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.round(w*.9),height:Math.round(h*.45)})},t=>{const n=Date.now();if(t===last&&n-lt<2500)return;last=t;lt=n;cbk(t);navigator.vibrate&&navigator.vibrate(60)},()=>{}).catch(()=>{toast('เปิดกล้องไม่ได้');stop()});
 }
-function stop(){const q=qr;qr=null;$('#scan').classList.remove('on');q&&q.stop().then(()=>q.clear()).catch(()=>{})}
+function stop(){tor=false;const q=qr;qr=null;$('#scan').classList.remove('on');q&&q.stop().then(()=>q.clear()).catch(()=>{})}
 $('#scx').onclick=stop;
+let tor=false;$('#tor').onclick=async()=>{try{tor=!tor;await qr.applyVideoConstraints({advanced:[{torch:tor}]})}catch(e){tor=false;toast('เครื่องนี้เปิดไฟฉายไม่ได้')}};
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{stop();document.querySelectorAll('nav button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#p'+b.dataset.p).classList.add('on')});
 
