@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คู่มือ - คลังมิเตอร์ PEA</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--tx:#1d2733;--t2:#5b6b7d;--bd:#d2dae4;--ac:#d97f0a}
+@media (prefers-color-scheme:dark){:root{--bg:#1f232b;--tx:#f2f3f5;--t2:#a9bdd1;--bd:#3a4150;--ac:#f5a623}}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 Sarabun,'Noto Sans Thai',Tahoma,sans-serif}
+header{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--bd);background:var(--bg);z-index:2}
+header a{color:var(--t2);text-decoration:none;border:1px solid var(--bd);border-radius:6px;padding:5px 10px;font-size:13px;white-space:nowrap}
+header b{white-space:nowrap}@media(max-width:520px){header b{display:none}}
+.tabs{display:flex;gap:6px;margin-left:auto;overflow-x:auto}
+.tabs button{border:1px solid var(--bd);background:var(--bg);color:var(--t2);border-radius:99px;padding:5px 12px;font:600 13px Sarabun,sans-serif;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#111}
+main{position:fixed;top:52px;bottom:0;left:0;right:0}
+.fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
+.fr.off,.pn.off{visibility:hidden;pointer-events:none}
+.pn{position:absolute;inset:0;overflow:auto;padding:16px;max-width:760px;margin:0 auto}
+.pn h2{margin:0 0 8px;font-size:20px}.pn li{margin:6px 0}
+.d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style></head><body>
+<header><a href="meter-stock.html">← กลับ</a><b>คู่มือ</b>
+<div class="tabs"><button class="on" data-i="0">คู่มือ</button><button data-i="1">แอนิเมชัน</button><button data-i="2">แถบสถานะ</button></div></header>
+<main>
+<iframe class="fr" id="f0" title="คู่มือการใช้งาน" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;th&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
+&lt;title&gt;คู่มือเข้าใจแอป คลังมิเตอร์ PEA&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+:root{--bg:#f1f3f7;--sf:#fff;--bd:#d5dce6;--tx:#14202d;--t2:#586879;--ac:#c26d00;--soft:#fdf1de;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=&quot;light&quot;]){--bg:#0f1923;--sf:#162030;--bd:#2a3f55;--tx:#e8f0f8;--t2:#a9bdd1;--ac:#f5a623;--soft:#2a2418}}
+:root[data-theme=&quot;dark&quot;]{--bg:#0f1923;--sf:#162030;--bd:#2a3f55;--tx:#e8f0f8;--t2:#a9bdd1;--ac:#f5a623;--soft:#2a2418}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.7 Sarabun,&#x27;Noto Sans Thai&#x27;,Tahoma,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;line-height:1.3;margin:8px 0 6px}
+h2{font-size:21px;margin:0 0 4px;padding-left:10px;border-left:4px solid var(--ac)}
+p{margin:6px 0}.mu{color:var(--t2);font-size:14px}
+section{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-top:16px}
+.dg{overflow-x:auto;margin:12px 0;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+.dg pre{margin:0;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+nav a{color:var(--tx);text-decoration:none;border:1px solid var(--bd);background:var(--sf);border-radius:99px;padding:3px 12px;font-size:14px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--soft)}
+.note{background:var(--soft);border-left:4px solid var(--ac);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:15px}
+ul{margin:6px 0;padding-left:22px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;
+&lt;h1&gt;คู่มือเข้าใจแอป “คลังมิเตอร์” (meter-stock)&lt;/h1&gt;
+&lt;p class=&quot;mu&quot;&gt;สรุปจากการอ่านโค้ดทั้งไฟล์ — ใช้งานโดยช่างของ กฟส.บ้านทุ่งอ้ายโห้ เพื่อติดตามมิเตอร์ว่าอยู่ที่ไหน ใครถือ และส่งคืน กฟส.บรก. ครบหรือยัง&lt;/p&gt;
+&lt;nav&gt;&lt;a href=&quot;#s1&quot;&gt;ภาพรวม&lt;/a&gt;&lt;a href=&quot;#s2&quot;&gt;วงจรชีวิตมิเตอร์&lt;/a&gt;&lt;a href=&quot;#s3&quot;&gt;แท็บบันทึก&lt;/a&gt;&lt;a href=&quot;#s4&quot;&gt;แท็บนับคลัง&lt;/a&gt;&lt;a href=&quot;#s5&quot;&gt;แท็บซาก&lt;/a&gt;&lt;a href=&quot;#s6&quot;&gt;ใบส่งคืน&lt;/a&gt;&lt;a href=&quot;#s7&quot;&gt;แท็บ ucube&lt;/a&gt;&lt;a href=&quot;#s8&quot;&gt;การแจ้งเตือน&lt;/a&gt;&lt;a href=&quot;#s9&quot;&gt;ข้อมูลในระบบ&lt;/a&gt;&lt;a href=&quot;#s10&quot;&gt;ข้อสังเกต&lt;/a&gt;&lt;/nav&gt;
+
+&lt;section id=&quot;s1&quot;&gt;&lt;h2&gt;1) ภาพรวมการทำงาน&lt;/h2&gt;
+&lt;p&gt;แอปเป็นหน้าเว็บไฟล์เดียว ใช้ &lt;b&gt;Firebase Firestore&lt;/b&gt; เป็นฐานข้อมูลที่ซิงก์สดระหว่างทุกเครื่อง และเก็บแคชในเครื่องจึงใช้ออฟไลน์ได้ แกนกลางคือ “ทะเบียนมิเตอร์” ที่จำว่าเลขเครื่องแต่ละตัวอยู่ที่ไหน และ “ประวัติการเคลื่อนไหว” ที่เก็บทุกครั้งที่ย้าย&lt;/p&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart LR
+ subgraph IN[&quot;ช่องทางรับเลขเครื่อง&quot;]
+  K[&quot;พิมพ์เอง&quot;]
+  C[&quot;กล้องมือถือ QR / บาร์โค้ด&quot;]
+  H[&quot;เครื่องสแกนบาร์โค้ด USB&quot;]
+ end
+ IN --&gt; N[&quot;ล้างเลขด้วย nz()&lt;br/&gt;แปลงแป้นพิมพ์ไทยเป็นตัวเลข&lt;br/&gt;ตัดรหัสนำหน้า ตัวพิมพ์ใหญ่ / เป็น -&quot;]
+ N --&gt; APP
+ subgraph APP[&quot;6 แท็บ&quot;]
+  A0[&quot;ภาพรวม&quot;]
+  A1[&quot;บันทึก&quot;]
+  A2[&quot;นับคลัง&quot;]
+  A4[&quot;ucube&quot;]
+  A5[&quot;ซาก&quot;]
+  A3[&quot;ประวัติ&quot;]
+ end
+ APP &lt;--&gt;|&quot;onSnapshot อ่านสด / writeBatch เขียน&quot;| FS[(&quot;Firestore&lt;br/&gt;pea-system&quot;)]
+ UC[&quot;ใบงาน ucube_tickets&lt;br/&gt;จากระบบอื่น อ่านอย่างเดียว&quot;] --&gt; FS
+ SH[&quot;ตารางเวร shiftScheduleTeams&lt;br/&gt;อ่านอย่างเดียว&quot;] --&gt; FS
+ SAP[&quot;ไฟล์ SAP .xlsx&quot;] --&gt; A5
+ APP --&gt; PR[&quot;พิมพ์ใบส่งคืน / ใบติดมิเตอร์&quot;]
+&lt;/pre&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot;&gt;ตั้งค่าตอนเปิดแอป: เลือกผู้บันทึกอัตโนมัติจาก &lt;b&gt;ช่างเวรตอนนี้&lt;/b&gt; (00:30–08:30, 08:30–16:30, 16:30–00:30) ถ้าชื่ออยู่ในรายชื่อช่าง และจำชื่อที่เลือกไว้ในเครื่อง&lt;/div&gt;
+&lt;/section&gt;
+
+&lt;section id=&quot;s2&quot;&gt;&lt;h2&gt;2) วงจรชีวิตของมิเตอร์ 1 เครื่อง&lt;/h2&gt;
+&lt;p&gt;ทุกเครื่องอยู่ใน “สถานะ” (loc) เดียวเสมอ และแต่ละการกระทำย้ายได้เฉพาะจากสถานะที่กำหนดเท่านั้น นี่คือกฎหลักที่กันข้อมูลมั่ว&lt;/p&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+stateDiagram-v2
+ direction LR
+ state &quot;คลัง ทอห.&quot; as stock
+ state &quot;รถแก้ไฟ&quot; as truck
+ state &quot;รถกระบะ&quot; as pickup
+ state &quot;อยู่กับบุคคล&quot; as person
+ state &quot;ติดตั้งแล้ว&quot; as installed
+ state &quot;ถอดแล้ว รอส่งคืน&quot; as removed
+ state &quot;ส่งคืน บรก. แล้ว&quot; as returned
+ [*] --&gt; stock : รับเข้าจาก บรก.
+ stock --&gt; truck : จ่ายออก
+ stock --&gt; pickup : จ่ายออก
+ stock --&gt; person : จ่ายออก
+ truck --&gt; stock : คืนเข้าคลัง
+ pickup --&gt; stock : คืนเข้าคลัง
+ person --&gt; stock : คืนเข้าคลัง
+ stock --&gt; installed : ติดตั้งหน้างาน
+ truck --&gt; installed : ติดตั้งหน้างาน
+ pickup --&gt; installed : ติดตั้งหน้างาน
+ person --&gt; installed : ติดตั้งหน้างาน
+ [*] --&gt; removed : รับตัวเก่าที่ถอด
+ installed --&gt; removed : รับตัวเก่าที่ถอด
+ removed --&gt; returned : ส่งคืน บรก.
+ returned --&gt; [*]
+&lt;/pre&gt;&lt;/div&gt;
+&lt;div class=&quot;tw&quot;&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;การกระทำ&lt;/th&gt;&lt;th&gt;ต้องอยู่ที่&lt;/th&gt;&lt;th&gt;ไปที่&lt;/th&gt;&lt;th&gt;ต้องกรอกเพิ่ม&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;รับเข้าจาก บรก.&lt;/td&gt;&lt;td&gt;ยังไม่อยู่ในทะเบียน&lt;/td&gt;&lt;td&gt;คลัง ทอห.&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;จ่ายออกจากคลัง&lt;/td&gt;&lt;td&gt;คลัง&lt;/td&gt;&lt;td&gt;รถแก้ไฟ / รถกระบะ / ช่าง / คนงาน&lt;/td&gt;&lt;td&gt;ปลายทาง&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;คืนเข้าคลัง&lt;/td&gt;&lt;td&gt;รถ หรือ บุคคล&lt;/td&gt;&lt;td&gt;คลัง&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ติดตั้งหน้างาน&lt;/td&gt;&lt;td&gt;คลัง รถ หรือ บุคคล&lt;/td&gt;&lt;td&gt;ติดตั้งแล้ว&lt;/td&gt;&lt;td&gt;เลขใบงาน / REQ_NO&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;รับตัวเก่าที่ถอด&lt;/td&gt;&lt;td&gt;ยังไม่อยู่ในทะเบียน หรือ ติดตั้งแล้ว&lt;/td&gt;&lt;td&gt;ถอดแล้ว รอส่งคืน&lt;/td&gt;&lt;td&gt;เลขใบงาน / REQ_NO&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ส่งคืน บรก.&lt;/td&gt;&lt;td&gt;ถอดแล้ว รอส่งคืน&lt;/td&gt;&lt;td&gt;ส่งคืนแล้ว&lt;/td&gt;&lt;td&gt;เลขใบส่งคืน (ว่าง = ออกให้เอง)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;/section&gt;
+
+&lt;section id=&quot;s3&quot;&gt;&lt;h2&gt;3) แท็บ “บันทึก” — ขั้นตอนละเอียด&lt;/h2&gt;
+&lt;p&gt;บันทึกเป็นชุด (ตะกร้า) สแกนหลายเครื่องแล้วกดบันทึกครั้งเดียว ระบบตรวจทีละเครื่องก่อนว่าทำรายการนี้ได้หรือไม่ เครื่องที่ผิดเงื่อนไขจะขึ้นสีแดงและไม่ถูกบันทึก&lt;/p&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart TD
+ S([&quot;เปิดแท็บ บันทึก&quot;]) --&gt; A[&quot;เลือกประเภทการกระทำ 1 ใน 6&quot;]
+ A --&gt; D{&quot;ประเภทต้องการข้อมูลเพิ่ม?&quot;}
+ D --&gt;|&quot;จ่ายออก&quot;| D1[&quot;เลือกปลายทาง: รถ ช่าง คนงาน&quot;]
+ D --&gt;|&quot;ติดตั้ง / รับตัวเก่า&quot;| D2[&quot;กรอกเลขใบงาน REQ_NO&quot;]
+ D --&gt;|&quot;ส่งคืน&quot;| D3[&quot;กรอกเลขใบส่งคืน หรือเว้นว่าง&lt;br/&gt;ระบบออกเลข คืน-ปี พ.ศ.-001&quot;]
+ D --&gt;|&quot;รับเข้า / คืนเข้าคลัง&quot;| E
+ D1 --&gt; E
+ D2 --&gt; E
+ D3 --&gt; E
+ E[&quot;เลือกผู้บันทึก&quot;] --&gt; F[&quot;สแกนหรือพิมพ์เลขเครื่อง&lt;br/&gt;ใส่ตะกร้า&quot;]
+ F --&gt; F1{&quot;ผ่านด่านแรก?&quot;}
+ F1 --&gt;|&quot;เป็นลิงก์ QR&quot;| F2[&quot;ข้าม แจ้งให้สแกนบาร์โค้ดเลข PEA&quot;]
+ F1 --&gt;|&quot;ซ้ำในตะกร้า&quot;| F3[&quot;แจ้ง สแกนซ้ำ&quot;]
+ F1 --&gt;|&quot;ผ่าน&quot;| G{&quot;ตำแหน่งปัจจุบันอยู่ในต้นทางที่อนุญาต?&quot;}
+ G --&gt;|&quot;ใช่&quot;| H[&quot;ขึ้น ✓ นับเข้าปุ่ม บันทึก N เครื่อง&quot;]
+ G --&gt;|&quot;ไม่ใช่&quot;| I[&quot;ขึ้นแดง เช่น อยู่ที่ รถแก้ไฟ&lt;br/&gt;หรือ ยังไม่อยู่ในทะเบียน&quot;]
+ H --&gt; W{&quot;เลขไม่ใช่ 8-11 หลัก?&quot;}
+ W --&gt;|&quot;ใช่&quot;| W1[&quot;เตือนสีส้ม ให้ตรวจก่อน&quot;]
+ W --&gt;|&quot;ไม่&quot;| J
+ W1 --&gt; J[&quot;กด บันทึก&quot;]
+ J --&gt; K{&quot;เลือกผู้บันทึกแล้ว?&lt;br/&gt;กรอกเลขใบงานแล้ว?&lt;br/&gt;เลขใบส่งคืนไม่ซ้ำ?&quot;}
+ K --&gt;|&quot;ไม่ผ่าน&quot;| L[&quot;แจ้งเตือน ไม่เขียนข้อมูล&quot;]
+ K --&gt;|&quot;ผ่าน&quot;| M[&quot;writeBatch ครั้งเดียว&lt;br/&gt;meterItems: อัปเดตตำแหน่ง&lt;br/&gt;meterMoves: เพิ่มประวัติ&quot;]
+ M --&gt; N{&quot;ประเภท = ส่งคืน?&quot;}
+ N --&gt;|&quot;ใช่&quot;| O[&quot;สร้าง meterReturns&lt;br/&gt;แล้วเปิดหน้าพิมพ์ใบส่งคืน&quot;]
+ N --&gt;|&quot;ไม่&quot;| P([&quot;ล้างเครื่องที่บันทึกแล้วออกจากตะกร้า&quot;])
+ O --&gt; P
+ M -.-&gt;|&quot;ถ้าออฟไลน์&quot;| Q[&quot;เก็บในเครื่อง ส่งขึ้นระบบเมื่อมีสัญญาณ&lt;br/&gt;มุมบนแสดง รอส่งขึ้นระบบ&quot;]
+&lt;/pre&gt;&lt;/div&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s4&quot;&gt;&lt;h2&gt;4) แท็บ “นับคลัง” — ตรวจของจริงเทียบทะเบียน&lt;/h2&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart TD
+ A[&quot;เลือกที่นับ: คลัง / รถแก้ไฟ / รถกระบะ / ถอดแล้วรอส่งคืน&quot;] --&gt; B[&quot;สแกนเครื่องที่เจอจริงทีละตัว&quot;]
+ B --&gt; C[&quot;ระบบดึงรายชื่อที่ทะเบียนบอกว่าควรอยู่ที่นั่น&quot;]
+ C --&gt; D{&quot;เทียบ 2 ชุด&quot;}
+ D --&gt;|&quot;ในทะเบียน แต่ไม่ได้สแกน&quot;| E[&quot;ขาด: แดง พร้อมชื่อผู้ถือ&quot;]
+ D --&gt;|&quot;สแกนแต่ทะเบียนว่าอยู่ที่อื่น&quot;| F[&quot;เกิน: แดง บอกตำแหน่งตามทะเบียน&quot;]
+ D --&gt;|&quot;ตรงกันหมด&quot;| G[&quot;ตรงทะเบียน: เขียว&quot;]
+ E --&gt; H[&quot;กด บันทึกผลนับ&quot;]
+ F --&gt; H
+ G --&gt; H
+ H --&gt; I[(&quot;meterCounts: ที่นับ ผู้นับ เวลา จำนวน รายการขาด รายการเกิน&quot;)]
+&lt;/pre&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot;&gt;การนับเป็นการ “ตรวจสอบและเก็บหลักฐาน” เท่านั้น ไม่แก้ตำแหน่งในทะเบียนให้อัตโนมัติ ต้องไปบันทึกการย้ายในแท็บ บันทึกเอง&lt;/div&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s5&quot;&gt;&lt;h2&gt;5) แท็บ “ซาก” — ตามหามิเตอร์ชำรุดจากรายการ SAP&lt;/h2&gt;
+&lt;p&gt;ใช้เมื่อ SAP มีรายการมิเตอร์ที่ถอดแล้วต้องส่งคืน ช่างนำเข้าไฟล์ แล้วไล่ค้นหาซากจริงให้ครบ&lt;/p&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart TD
+ A[&quot;เลือกไฟล์ .xlsx จาก SAP&quot;] --&gt; B[&quot;parseSap: หาแถวหัวตาราง หมายเลข PEA&lt;br/&gt;อ่านยี่ห้อ แอมป์ วันที่ หน่วย สาเหตุ&quot;]
+ B --&gt; C[&quot;เก็บเฉพาะเลข PEA 8-11 หลัก&lt;br/&gt;เขียน meterInfo ชุดละ 400&quot;]
+ C --&gt; D[&quot;รายการ SAP แยก 3 กลุ่ม&quot;]
+ D --&gt; D1[&quot;พบแล้ว: ทะเบียนเป็น ถอดแล้ว&quot;]
+ D --&gt; D2[&quot;ยังไม่พบ&quot;]
+ D --&gt; D3[&quot;ส่งคืนแล้ว&quot;]
+ D2 --&gt; E[&quot;ช่างสแกนซากที่ค้นเจอ&quot;]
+ E --&gt; F{&quot;เลขนี้อยู่ในรายการ SAP?&quot;}
+ F --&gt;|&quot;ไม่&quot;| F1[&quot;แจ้ง ไม่อยู่ในรายการ SAP&quot;]
+ F --&gt;|&quot;ส่งคืนแล้ว&quot;| F2[&quot;แจ้ง ส่งคืนไปแล้ว&quot;]
+ F --&gt;|&quot;ใช่&quot;| G{&quot;ตำแหน่งในทะเบียน?&quot;}
+ G --&gt;|&quot;ติดตั้งแล้ว หรือไม่มีในทะเบียน&quot;| H[&quot;ย้ายเป็น ถอดแล้ว อัตโนมัติ&lt;br/&gt;บันทึกประวัติ via sap, ใบงาน SAP&quot;]
+ G --&gt;|&quot;อยู่คลัง รถ หรือคน&quot;| G1[&quot;ปฏิเสธ ไม่ใช่ซาก&quot;]
+ G --&gt;|&quot;ถอดแล้ว&quot;| I
+ H --&gt; I[&quot;ติ๊กเลือกซาก&quot;]
+ I --&gt; J[&quot;พิมพ์ใบติดมิเตอร์&lt;br/&gt;A4 แนวตั้ง 6 ใบ/หน้า&quot;]
+ I --&gt; K[&quot;ไปส่งคืน บรก.&lt;br/&gt;ตะกร้าถูกเติม ประเภท = ส่งคืน&quot;]
+&lt;/pre&gt;&lt;/div&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s6&quot;&gt;&lt;h2&gt;6) ใบส่งคืน บรก. และการยืนยันรับ&lt;/h2&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart LR
+ A[&quot;กดบันทึกประเภท ส่งคืน&quot;] --&gt; B[&quot;ดึงรายละเอียดเครื่องจาก meterInfo&lt;br/&gt;ยี่ห้อ แอมป์ สาเหตุ ฯลฯ&quot;]
+ B --&gt; C[&quot;บันทึก meterReturns&lt;br/&gt;ไอดี = เลขใบส่งคืน&quot;]
+ C --&gt; D[&quot;พิมพ์ A4 แนวนอน&lt;br/&gt;ลายเซ็น ผู้ส่ง / ผู้ตรวจสอบ / ผู้รับ&quot;]
+ D --&gt; E[&quot;แท็บ ประวัติ: รอ บรก. ยืนยันรับ&quot;]
+ E --&gt; F[&quot;กด ยืนยันรับ ใส่ชื่อผู้รับ&quot;]
+ F --&gt; G[&quot;บันทึก rcv, rcvBy&lt;br/&gt;ขึ้น บรก. รับแล้ว&quot;]
+ E -.-&gt;|&quot;เกิน 14 วัน&quot;| H[&quot;เตือนแดงที่หน้าภาพรวม&quot;]
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p class=&quot;mu&quot;&gt;แท็บ “ประวัติ” ยังค้นเลขเครื่องหนึ่งเครื่องเพื่อดูตำแหน่งปัจจุบันและไทม์ไลน์การย้ายทั้งหมด (ใคร ทำอะไร เมื่อไร จากที่ไหนไปที่ไหน)&lt;/p&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s7&quot;&gt;&lt;h2&gt;7) แท็บ “ucube” — เทียบใบงานกับทะเบียนมิเตอร์&lt;/h2&gt;
+&lt;p&gt;ตรวจว่าใบงานสับเปลี่ยนมิเตอร์ที่ปิดแล้วในระบบ ucube ตรงกับที่ทะเบียนคลังบันทึกไว้หรือไม่ มีปุ่ม “แก้” ให้ทำตามใบงาน&lt;/p&gt;
+&lt;div class=&quot;dg&quot;&gt;&lt;pre class=&quot;mermaid&quot;&gt;
+flowchart TD
+ A[&quot;ใบงาน ucube_tickets&quot;] --&gt; B[&quot;กรอง: สถานะ field หรือ sap&lt;br/&gt;และอัปเดตตั้งแต่วันที่ SINCE&quot;]
+ B --&gt; C{&quot;มีเลขเครื่องใหม่?&quot;}
+ C --&gt;|&quot;ไม่มี&quot;| C1[&quot;เตือน ปิดแล้วแต่ไม่ลงเลขเครื่องใหม่&lt;br/&gt;แก้ไม่ได้&quot;]
+ C --&gt;|&quot;มี&quot;| D{&quot;เลขใหม่ซ้ำหลายใบงาน?&quot;}
+ D --&gt;|&quot;ใช่&quot;| D1[&quot;เตือน เลขซ้ำ แก้ไม่ได้&quot;]
+ D --&gt;|&quot;ไม่&quot;| E{&quot;เครื่องใหม่ในทะเบียน?&quot;}
+ E --&gt;|&quot;ไม่มี&quot;| E1[&quot;เตือน + ปุ่มแก้&lt;br/&gt;บันทึก ติดตั้งแล้ว&quot;]
+ E --&gt;|&quot;มี แต่ยังไม่ติดตั้ง&quot;| E2[&quot;เตือน ยังอยู่ที่ ... + ปุ่มแก้&lt;br/&gt;ถ้าอยู่คลัง รถ หรือคน&quot;]
+ E --&gt;|&quot;ติดตั้งแล้ว&quot;| OK1[&quot;ตรง&quot;]
+ C --&gt; F{&quot;ตัวเก่า peanoMeter&lt;br/&gt;อยู่ในทะเบียนเป็น ถอดแล้ว / ส่งคืนแล้ว?&quot;}
+ F --&gt;|&quot;ไม่มีในทะเบียน&quot;| F1[&quot;เตือน ยังไม่รับเข้า + ปุ่มแก้&lt;br/&gt;บันทึก ถอดแล้ว&quot;]
+ F --&gt;|&quot;ยังติดตั้งแล้ว&quot;| F2[&quot;เตือน + ปุ่มแก้ → ถอดแล้ว&quot;]
+ F --&gt;|&quot;อยู่ที่อื่นที่ไม่ใช่ติดตั้ง&quot;| F3[&quot;เตือนอย่างเดียว ตรวจเอง&quot;]
+ F --&gt;|&quot;ใช่&quot;| OK2[&quot;ตรง&quot;]
+ E1 --&gt; G[&quot;ปุ่ม แก้ตามใบงานทั้งหมด&lt;br/&gt;writeBatch + ประวัติ via ucube&quot;]
+ E2 --&gt; G
+ F1 --&gt; G
+ F2 --&gt; G
+&lt;/pre&gt;&lt;/div&gt;
+&lt;div class=&quot;note&quot;&gt;เลขเครื่องเทียบกันด้วยฟังก์ชัน K() ที่ตัดอักขระพิเศษและเลข 0 นำหน้า เพื่อให้รูปแบบต่างระบบเทียบกันได้ และจะเห็นเลขในวงเล็บที่ป้ายแท็บ เช่น ucube (3)&lt;/div&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s8&quot;&gt;&lt;h2&gt;8) หน้า “ภาพรวม” และการแจ้งเตือน&lt;/h2&gt;
+&lt;p&gt;มีช่องตัวเลข 1 ช่องต่อสถานะ กดแล้วดูรายการเครื่องเรียงตามเวลา และมีกล่อง “ต้องตามเรื่อง” เมื่อเข้าเงื่อนไขด้านล่าง&lt;/p&gt;
+&lt;div class=&quot;tw&quot;&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;เงื่อนไข&lt;/th&gt;&lt;th&gt;ข้อความเตือน&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;รถแก้ไฟมีมิเตอร์น้อยกว่า 4 เครื่อง (มาตรฐาน)&lt;/td&gt;&lt;td&gt;ช่องรถแก้ไฟเป็นกรอบแดง&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ถอดแล้ว ยังไม่ส่งคืน ≥ 30 วัน&lt;/td&gt;&lt;td&gt;เลขเครื่อง ถอดแล้ว N วัน ยังไม่ส่งคืน&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;อยู่กับบุคคล ≥ 7 วัน&lt;/td&gt;&lt;td&gt;เลขเครื่อง อยู่กับ ชื่อ N วัน&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ใบส่งคืนรอ บรก. ยืนยัน &amp;gt; 14 วัน&lt;/td&gt;&lt;td&gt;ใบส่งคืน … รอ บรก. ยืนยันเกิน 14 วัน&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ทะเบียนว่าง&lt;/td&gt;&lt;td&gt;แนะนำให้เริ่มด้วย “รับเข้าจาก บรก.” เพื่อลงยอดตั้งต้น&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s9&quot;&gt;&lt;h2&gt;9) ข้อมูลที่เก็บใน Firestore&lt;/h2&gt;
+&lt;div class=&quot;tw&quot;&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Collection&lt;/th&gt;&lt;th&gt;ไอดีเอกสาร&lt;/th&gt;&lt;th&gt;เก็บอะไร&lt;/th&gt;&lt;th&gt;ใครเขียน&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meterItems&lt;/td&gt;&lt;td&gt;เลขเครื่อง&lt;/td&gt;&lt;td&gt;ตำแหน่งปัจจุบัน loc, ผู้ถือ who, อ้างอิง ref, เวลา t&lt;/td&gt;&lt;td&gt;แท็บบันทึก, ซาก, ucube&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meterMoves&lt;/td&gt;&lt;td&gt;เวลา_เลขเครื่อง&lt;/td&gt;&lt;td&gt;ประวัติทุกครั้ง: การกระทำ ต้นทาง ปลายทาง ผู้บันทึก ช่องทาง (sap/ucube)&lt;/td&gt;&lt;td&gt;เหมือนข้างบน&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meterReturns&lt;/td&gt;&lt;td&gt;เลขใบส่งคืน&lt;/td&gt;&lt;td&gt;รายการเครื่องพร้อมรายละเอียด, ผู้ส่ง, วันรับ rcv, ผู้รับ rcvBy&lt;/td&gt;&lt;td&gt;บันทึก (ส่งคืน), ยืนยันรับ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meterCounts&lt;/td&gt;&lt;td&gt;เวลา&lt;/td&gt;&lt;td&gt;ผลนับ: ที่นับ จำนวน รายการขาด รายการเกิน&lt;/td&gt;&lt;td&gt;นับคลัง&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meterInfo&lt;/td&gt;&lt;td&gt;เลขเครื่อง&lt;/td&gt;&lt;td&gt;ข้อมูลจาก SAP: ยี่ห้อ ประเภท เฟส แอมป์ วันที่ หน่วย สาเหตุ&lt;/td&gt;&lt;td&gt;นำเข้า xlsx&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;ucube_tickets&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ใบงานสับเปลี่ยน (reqNo, newMeterNo, peanoMeter, status)&lt;/td&gt;&lt;td&gt;ระบบอื่น (อ่านอย่างเดียว)&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;shiftScheduleTeams&lt;/td&gt;&lt;td&gt;technician&lt;/td&gt;&lt;td&gt;ตารางเวรช่าง ใช้เลือกผู้บันทึกอัตโนมัติ&lt;/td&gt;&lt;td&gt;ระบบอื่น (อ่านอย่างเดียว)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p class=&quot;mu&quot;&gt;เลขเครื่องถูกทำให้เป็นรูปแบบเดียวกันก่อนเก็บ (ตัวพิมพ์ใหญ่ / → - ) และเรียกดูแบบสดผ่าน onSnapshot ทุกเครื่องจึงเห็นข้อมูลตรงกันทันที&lt;/p&gt;&lt;/section&gt;
+
+&lt;section id=&quot;s10&quot;&gt;&lt;h2&gt;10) ข้อสังเกตจากการอ่านโค้ด&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;b&gt;ucube เริ่มนับจากวันที่ 1 ม.ค. 2027&lt;/b&gt; ตามค่าเริ่มต้น (SINCE) ก่อนถึงวันนั้นแท็บจะแสดงว่าตรงกันทั้งหมด ถ้าต้องการทดสอบเร็วกว่านั้นเปิดหน้าด้วย &lt;code&gt;?since=2026-12-01&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;การเขียนข้อมูลยิงแล้วไม่รอผล (แจ้งผิดพลาดผ่านข้อความเตือน) และใช้หลัก “เขียนทับล่าสุดชนะ” ถ้า 2 คนย้ายเครื่องเดียวกันพร้อมกัน ข้อมูลคนหลังจะทับ แต่ประวัติ meterMoves จะเหลือทั้งสองรายการ&lt;/li&gt;
+&lt;li&gt;ตรวจสิทธิ์ผู้ใช้ไม่มีในหน้านี้ ความปลอดภัยทั้งหมดขึ้นกับ Firestore Security Rules ของโปรเจกต์ ควรตรวจว่าตั้งกฎไว้เหมาะสม&lt;/li&gt;
+&lt;li&gt;รายชื่อช่างและคนงานเขียนตายตัวในโค้ด (TECH, WORK) การเพิ่มคนต้องแก้ไฟล์&lt;/li&gt;
+&lt;li&gt;เครื่องสแกน USB ใช้ได้เมื่อไม่ได้โฟกัสช่องกรอก ระบบดักการพิมพ์ที่เร็วกว่า 100 มิลลิวินาทีต่อตัวอักษรแล้วส่งไปแท็บที่เปิดอยู่ (บันทึก นับคลัง ประวัติ ซาก)&lt;/li&gt;
+&lt;/ul&gt;&lt;/section&gt;
+&lt;/main&gt;
+&lt;!--claude-mermaid-runtime-begin:3847--&gt;
+&lt;style&gt;.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}&lt;/style&gt;
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/mermaid@11.16.1/dist/mermaid.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;(function(){
+var CFG={&quot;palettes&quot;:{&quot;light&quot;:{&quot;surface&quot;:&quot;#f4efe4&quot;,&quot;text&quot;:&quot;#42392e&quot;,&quot;line&quot;:&quot;#8a7f6d&quot;,&quot;border&quot;:&quot;#7a6c52&quot;,&quot;bg&quot;:&quot;#fffdf8&quot;},&quot;dark&quot;:{&quot;surface&quot;:&quot;#262b34&quot;,&quot;text&quot;:&quot;#f2f3f5&quot;,&quot;line&quot;:&quot;#a8adb8&quot;,&quot;border&quot;:&quot;#9aa4b8&quot;,&quot;bg&quot;:&quot;#1f232b&quot;}}};
+if(typeof mermaid===&#x27;undefined&#x27;)return;
+var pres=Array.prototype.slice.call(document.querySelectorAll(&#x27;pre.mermaid&#x27;)).filter(function(p){if(p.hasAttribute(&#x27;data-claude-mermaid-claimed&#x27;))return false;p.setAttribute(&#x27;data-claude-mermaid-claimed&#x27;,&#x27;1&#x27;);return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;):null;
+var root=document.documentElement;
+function source(el){
+var out=&#x27;&#x27;;
+for(var n=el.firstChild;n;n=n.nextSibling){
+if(n.nodeType===3)out+=n.data;
+else if(n.nodeName===&#x27;BR&#x27;)out+=&#x27;&lt;br&gt;&#x27;;
+else if(n.nodeType===1)out+=(out.slice(-1)===&#x27;&lt;&#x27;&amp;&amp;n.textContent[0]===&#x27;&gt;&#x27;?&#x27;&lt;&#x27;+n.localName+&#x27;&gt;&#x27;:&#x27;&#x27;)+source(n);
+}
+return out;
+}
+var items=pres.map(function(pre){
+var mount=document.createElement(&#x27;div&#x27;);mount.className=&#x27;mermaid-diagram&#x27;;
+return {pre:pre,mount:mount,src:source(pre),text:pre.textContent};
+});
+var seq=0;
+var renderGen=0;
+var lastKey=&#x27;&#x27;;
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i&lt;els.length;i++){
+var c=els[i]&amp;&amp;getComputedStyle(els[i]).backgroundColor;
+if(c&amp;&amp;c!==&#x27;transparent&#x27;&amp;&amp;c!==&#x27;rgba(0, 0, 0, 0)&#x27;)return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute(&#x27;data-theme&#x27;);
+var dark=theme===&#x27;dark&#x27;||(!!(mq&amp;&amp;mq.matches)&amp;&amp;theme!==&#x27;light&#x27;);
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?&#x27;d&#x27;:&#x27;l&#x27;)+&#x27;|&#x27;+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||&#x27;sans-serif&#x27;;
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:&#x27;strict&#x27;,theme:&#x27;base&#x27;,
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:&#x27;rgba(127,127,127,0.07)&#x27;,titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:&#x27;rgba(127,127,127,0.07)&#x27;,
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:&#x27;rgba(127,127,127,0.07)&#x27;,
+fontSize:&#x27;16px&#x27;,fontFamily:font},
+themeCSS:&#x27;.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }&#x27;
+});
+items.forEach(function(it){
+var id=&#x27;claude-mermaid-&#x27;+seq++;
+mermaid.render(id,it.src).catch(function(e){
+if(it.src===it.text)throw e;
+return mermaid.render(id,it.text);
+}).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&amp;&amp;prev.className===&#x27;mermaid-diagram&#x27;&amp;&amp;prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display=&#x27;none&#x27;;
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById(&#x27;d&#x27;+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display=&#x27;&#x27;;
+});
+});
+}
+render();
+if(mq&amp;&amp;mq.addEventListener)mq.addEventListener(&#x27;change&#x27;,render);
+if(typeof MutationObserver!==&#x27;undefined&#x27;)new MutationObserver(render).observe(root,{attributes:true,attributeFilter:[&#x27;data-theme&#x27;]});
+})();&lt;/script&gt;
+&lt;!--claude-mermaid-runtime-end--&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+<iframe class="fr off" id="f1" title="แอนิเมชันการไหล" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;th&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
+&lt;title&gt;แอนิเมชันการไหลบนโฟลว์ชาร์ต คลังมิเตอร์&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+:root{--bg:#f1f3f7;--sf:#fff;--bd:#c3ccd8;--tx:#14202d;--t2:#586879;--ac:#c26d00;--soft:#fdf1de;--new:#2f6fd0;--bad:#d64545;--gone:#8793a1;--ok:#2e9e5b;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root:not([data-theme=&quot;light&quot;]){--bg:#0f1923;--sf:#162030;--bd:#33495f;--tx:#e8f0f8;--t2:#a9bdd1;--ac:#f5a623;--soft:#2a2418;--new:#5aa0ff;--bad:#ff6b6b;--gone:#7f8fa1;--ok:#43c47a}}
+:root[data-theme=&quot;dark&quot;]{--bg:#0f1923;--sf:#162030;--bd:#33495f;--tx:#e8f0f8;--t2:#a9bdd1;--ac:#f5a623;--soft:#2a2418;--new:#5aa0ff;--bad:#ff6b6b;--gone:#7f8fa1;--ok:#43c47a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 Sarabun,&#x27;Noto Sans Thai&#x27;,Tahoma,sans-serif}
+main{max-width:800px;margin:0 auto;padding:0 12px 40px}
+h1{font-size:22px;margin:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 6px}
+.panel{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--bd)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:700 14px Sarabun,sans-serif;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.p{background:var(--ac);color:#111;border-color:var(--ac)}button:disabled{opacity:.4;cursor:default}
+select{flex:1;min-width:150px}
+.cap{display:flex;gap:10px;align-items:flex-start;margin-top:8px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.mm{width:44px;height:44px;flex:none}
+.cap b{font-size:16px}.cap p{margin:0;font-size:14px;color:var(--tx)}.cap .r{font-size:13px;color:var(--ac);font-weight:700}.cap .k{font-size:12px;color:var(--t2)}
+svg#sv{width:100%;height:auto;display:block;margin-top:8px}
+svg text{font-family:inherit;fill:var(--tx);font-size:13.5px;text-anchor:middle}
+.nd rect{fill:var(--sf);stroke:var(--bd);stroke-width:2;transition:fill .3s,stroke .3s}
+.nd.s rect{fill:var(--soft)}.nd.u rect{stroke-dasharray:5 4}
+.nd.vis rect{stroke:var(--ac)}
+.nd.on rect{stroke:var(--ac);stroke-width:4;fill:var(--soft)}
+.nd.fl rect{stroke:var(--ac);stroke-width:4;animation:fl .6s 3}
+@keyframes fl{50%{fill:var(--soft)}}
+.ed{fill:none;stroke:var(--t2);stroke-width:1.8;opacity:.7;marker-end:url(#ar)}
+.ed.u{stroke-dasharray:4 4}
+.ed.done{stroke:var(--ac);stroke-width:3.2;opacity:1;marker-end:url(#ard)}
+.lb{font-size:12px!important;fill:var(--t2)!important;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#dot{fill:var(--ac);stroke:var(--sf);stroke-width:2;opacity:0}
+.tb{fill:var(--sf);stroke-width:3.5}.mm.new .tb{stroke:var(--new)}.mm.bad .tb{stroke:var(--bad)}.mm.gone .tb{stroke:var(--gone)}.mm.ok .tb{stroke:var(--ok)}
+.mm line{stroke:var(--new);stroke-width:3.5;stroke-linecap:round}.mm.bad line{stroke:var(--bad)}.mm.gone line{stroke:var(--gone)}.mm.ok line{stroke:var(--ok)}
+.mm .hub{fill:var(--tx)}.nl{transform-box:fill-box;transform-origin:center}.mm.run .nl{animation:sp 1.4s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.leg{font-size:13px;color:var(--t2);margin:8px 0 0}
+@media(prefers-reduced-motion:reduce){.mm.run .nl,.nd.fl rect{animation:none}}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;
+&lt;h1&gt;แอนิเมชันการไหลบนโฟลว์ชาร์ต&lt;/h1&gt;
+&lt;div class=&quot;panel&quot;&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;select id=&quot;sc&quot; aria-label=&quot;เลือกเส้นทาง&quot;&gt;&lt;/select&gt;&lt;button id=&quot;pv&quot;&gt;←&lt;/button&gt;&lt;button class=&quot;p&quot; id=&quot;pl&quot;&gt;เล่น&lt;/button&gt;&lt;button id=&quot;nx&quot;&gt;→&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;cap&quot;&gt;&lt;svg class=&quot;mm new&quot; id=&quot;mm&quot; viewBox=&quot;-24 -24 48 48&quot;&gt;&lt;circle class=&quot;tb&quot; r=&quot;20&quot;/&gt;&lt;g class=&quot;nl&quot;&gt;&lt;line y1=&quot;-11&quot; y2=&quot;11&quot;/&gt;&lt;/g&gt;&lt;circle class=&quot;hub&quot; r=&quot;3&quot;/&gt;&lt;/svg&gt;
+&lt;div&gt;&lt;div class=&quot;k&quot; id=&quot;k&quot;&gt;&lt;/div&gt;&lt;b id=&quot;t&quot;&gt;&lt;/b&gt;&lt;p id=&quot;d&quot;&gt;&lt;/p&gt;&lt;div class=&quot;r&quot; id=&quot;r&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;svg id=&quot;sv&quot; viewBox=&quot;0 0 760 1040&quot; role=&quot;img&quot; aria-label=&quot;โฟลว์ชาร์ตวงจรชีวิตมิเตอร์&quot;&gt;
+&lt;defs&gt;&lt;marker id=&quot;ar&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; style=&quot;fill:var(--t2)&quot;/&gt;&lt;/marker&gt;&lt;marker id=&quot;ard&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; style=&quot;fill:var(--ac)&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+&lt;g id=&quot;eg&quot;&gt;&lt;/g&gt;&lt;g id=&quot;lg&quot;&gt;&lt;/g&gt;&lt;g id=&quot;ng&quot;&gt;&lt;/g&gt;&lt;circle id=&quot;dot&quot; r=&quot;8&quot; cx=&quot;0&quot; cy=&quot;0&quot;/&gt;&lt;/svg&gt;
+&lt;p class=&quot;leg&quot;&gt;กล่องมน = สถานะในทะเบียน · กล่องเหลี่ยม = สิ่งที่ช่างกดบันทึก · กล่องเส้นประ = ส่วนที่มาจาก ucube · จุดส้ม = มิเตอร์กำลังเดินทาง&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const $=i=&gt;document.getElementById(i),rm=matchMedia(&#x27;(prefers-reduced-motion: reduce)&#x27;).matches;
+const N={
+A:{x:250,y:40,k:&#x27;p&#x27;,l:[&#x27;บรก. ส่งมิเตอร์ใหม่มา&#x27;],c:&#x27;new&#x27;,t:&#x27;เริ่มต้น&#x27;,d:&#x27;มิเตอร์ใหม่ยังอยู่กับ บรก. ระบบยังไม่รู้จักเครื่องนี้&#x27;,r:&#x27;ยังไม่อยู่ในทะเบียน&#x27;},
+B:{x:250,y:110,k:&#x27;a&#x27;,l:[&#x27;รับเข้าจาก บรก.&#x27;],c:&#x27;new&#x27;,t:&#x27;รับเข้าจาก บรก.&#x27;,d:&#x27;ช่างสแกนเลข PEA ที่แท็บ บันทึก เลือก รับเข้าจาก บรก. แล้วกดบันทึก&#x27;,r:&#x27;เขียน meterItems และ meterMoves&#x27;},
+C:{x:250,y:180,k:&#x27;s&#x27;,l:[&#x27;คลัง ทอห.&#x27;],c:&#x27;new&#x27;,t:&#x27;อยู่ในคลัง&#x27;,d:&#x27;เครื่องเข้าทะเบียนเป็นครั้งแรก เริ่มนับอายุที่อยู่ในคลัง&#x27;,r:&#x27;สถานะ: คลัง ทอห.&#x27;},
+D:{x:250,y:250,k:&#x27;a&#x27;,l:[&#x27;จ่ายออก ไปรถ / ช่าง&#x27;],c:&#x27;new&#x27;,t:&#x27;จ่ายออกจากคลัง&#x27;,d:&#x27;เบิกไปไว้ที่รถแก้ไฟ รถกระบะ หรือให้ช่างถือ แท็บ บันทึก › จ่ายออกจากคลัง&#x27;,r:&#x27;เขียน meterItems และ meterMoves&#x27;},
+E:{x:250,y:320,k:&#x27;s&#x27;,l:[&#x27;รถ / กระบะ / บุคคล&#x27;],c:&#x27;new&#x27;,t:&#x27;อยู่กับรถหรือช่าง&#x27;,d:&#x27;ถ้าอยู่กับบุคคลเกิน 7 วัน ระบบเตือน&#x27;,r:&#x27;สถานะ: รถแก้ไฟ / รถกระบะ / อยู่กับบุคคล&#x27;},
+F:{x:250,y:400,k:&#x27;a&#x27;,l:[&#x27;ติดตั้งหน้างาน (REQ_NO)&#x27;],c:&#x27;new&#x27;,t:&#x27;ติดตั้งหน้างาน&#x27;,d:&#x27;เปลี่ยนมิเตอร์ที่บ้านลูกค้า ต้องใส่เลขใบงาน REQ_NO ช่างปิดใบงานใน ucube ด้วย (เส้นประ)&#x27;,r:&#x27;เขียน meterItems และ meterMoves พร้อม REQ_NO&#x27;},
+G:{x:250,y:470,k:&#x27;s&#x27;,l:[&#x27;ติดตั้งแล้ว&#x27;],c:&#x27;new run&#x27;,t:&#x27;ใช้งานอยู่&#x27;,d:&#x27;เครื่องทำงานที่บ้านลูกค้า (เข็มหมุน)&#x27;,r:&#x27;สถานะ: ติดตั้งแล้ว&#x27;},
+H:{x:250,y:550,k:&#x27;a&#x27;,l:[&#x27;ถอดกลับ: ชำรุด / สับเปลี่ยน&#x27;],c:&#x27;bad&#x27;,t:&#x27;ชำรุดหรือถึงเวลาสับเปลี่ยน&#x27;,d:&#x27;ช่างถอดเครื่องกลับมา ช่วงนี้ทะเบียนยังเป็น ติดตั้งแล้ว จนกว่าจะมีคนบันทึกการถอด&#x27;,r:&#x27;ยังไม่มีการเขียนข้อมูลในคลังมิเตอร์&#x27;},
+I:{x:250,y:630,k:&#x27;a&#x27;,l:[&#x27;รับตัวเก่าที่ถอด&#x27;],c:&#x27;gone&#x27;,t:&#x27;บันทึกรับตัวเก่า&#x27;,d:&#x27;แท็บ บันทึก › รับตัวเก่าที่ถอด ใส่เลขใบงาน&#x27;,r:&#x27;เขียน meterItems และ meterMoves&#x27;},
+J:{x:250,y:710,k:&#x27;s&#x27;,l:[&#x27;ถอดแล้ว รอส่งคืน&#x27;],c:&#x27;gone&#x27;,t:&#x27;รอส่งคืน&#x27;,d:&#x27;ถอดแล้วเกิน 30 วันยังไม่ส่งคืน ระบบเตือนแดงที่หน้าภาพรวม&#x27;,r:&#x27;สถานะ: ถอดแล้ว รอส่งคืน&#x27;},
+K:{x:250,y:790,k:&#x27;a&#x27;,l:[&#x27;ออกใบส่งคืน บรก.&#x27;],c:&#x27;gone&#x27;,t:&#x27;ออกใบส่งคืน&#x27;,d:&#x27;รวมซากเป็นใบเดียว เลขอัตโนมัติ เช่น คืน-2569-001 ดึงรายละเอียดจาก SAP แล้วพิมพ์ให้เซ็น&#x27;,r:&#x27;เขียน meterReturns, meterItems, meterMoves&#x27;},
+L:{x:250,y:860,k:&#x27;s&#x27;,l:[&#x27;ส่งคืน บรก. แล้ว&#x27;],c:&#x27;ok&#x27;,t:&#x27;ส่งคืนแล้ว&#x27;,d:&#x27;ใบส่งคืนรอ บรก. ยืนยัน ถ้าเกิน 14 วัน ระบบเตือนแดง&#x27;,r:&#x27;สถานะ: ส่งคืน บรก. แล้ว&#x27;},
+M:{x:250,y:930,k:&#x27;a&#x27;,l:[&#x27;ยืนยันรับ&#x27;],c:&#x27;ok&#x27;,t:&#x27;ยืนยันรับ&#x27;,d:&#x27;แท็บ ประวัติ › ใบส่งคืน › ยืนยันรับ ใส่ชื่อผู้รับของ บรก.&#x27;,r:&#x27;meterReturns เพิ่ม rcv และ rcvBy&#x27;},
+Z:{x:250,y:1000,k:&#x27;p&#x27;,l:[&#x27;จบวงจร&#x27;],c:&#x27;ok&#x27;,t:&#x27;จบวงจร&#x27;,d:&#x27;เครื่องนี้ปิดแฟ้มในทะเบียน ประวัติทั้งหมดค้นได้ที่แท็บ ประวัติ&#x27;,r:&#x27;สถานะ: ส่งคืน บรก. แล้ว (สิ้นสุด)&#x27;},
+U:{x:580,y:435,k:&#x27;u&#x27;,l:[&#x27;ucube: ช่างปิดใบงาน&#x27;,&#x27;ลงเลขตัวใหม่ (field)&#x27;],c:&#x27;new&#x27;},
+X:{x:580,y:590,k:&#x27;u a&#x27;,l:[&#x27;แท็บ ucube เตือน&#x27;,&#x27;กด แก้ ระบบย้ายให้&#x27;],c:&#x27;gone&#x27;,t:&#x27;ucube ช่วยจับ&#x27;,d:&#x27;ถ้าลืมบันทึก แท็บ ucube จะเตือนว่าตัวเก่ายังเป็น ติดตั้งแล้ว กด แก้ ระบบย้ายเป็น ถอดแล้ว ให้&#x27;,r:&#x27;เขียน meterItems และ meterMoves (ช่องทาง ucube)&#x27;},
+S:{x:580,y:680,k:&#x27;a&#x27;,l:[&#x27;แท็บ ซาก: สแกนพบซาก&#x27;,&#x27;(เลขต้องอยู่ใน SAP)&#x27;],c:&#x27;gone&#x27;,t:&#x27;บันทึกผ่านแท็บ ซาก&#x27;,d:&#x27;สแกนซากที่ค้นเจอ ระบบย้ายเป็น ถอดแล้ว ให้เอง และพิมพ์ใบติดมิเตอร์ได้&#x27;,r:&#x27;เขียน meterItems และ meterMoves (ช่องทาง sap)&#x27;}};
+const SP=&#x27;ABCDEFGHIJKLMZ&#x27;;
+const E=[...[...SP].slice(1).map((b,i)=&gt;[SP[i],b]),[&#x27;E&#x27;,&#x27;C&#x27;,[70,250],&#x27;คืนเข้าคลัง&#x27;],[&#x27;C&#x27;,&#x27;F&#x27;,[455,290],&#x27;ติดตั้งจากคลังตรง&#x27;],[&#x27;H&#x27;,&#x27;X&#x27;,0,&#x27;ลืมบันทึก&#x27;],[&#x27;X&#x27;,&#x27;J&#x27;],[&#x27;H&#x27;,&#x27;S&#x27;,0,&#x27;ใช้แท็บ ซาก&#x27;],[&#x27;S&#x27;,&#x27;J&#x27;],[&#x27;F&#x27;,&#x27;U&#x27;,0,&#x27;&#x27;,&#x27;u&#x27;],[&#x27;U&#x27;,&#x27;X&#x27;,0,&#x27;&#x27;,&#x27;u&#x27;]];
+const EC={EC:[&#x27;ไม่ได้ใช้ จึงคืนเข้าคลัง&#x27;,&#x27;แท็บ บันทึก › คืนเข้าคลัง เครื่องกลับเป็น คลัง ทอห.&#x27;],CF:[&#x27;ติดตั้งจากคลังโดยตรง&#x27;,&#x27;ข้ามการจ่ายออก ติดตั้งได้เลยจากคลัง&#x27;]};
+const SC={n:[&#x27;เส้นทางปกติ&#x27;,&#x27;ABCDEFGHIJKLMZ&#x27;],l:[&#x27;เบิกไปแล้วไม่ได้ใช้ (คืนเข้าคลัง)&#x27;,&#x27;ABCDECDEFGHIJKLMZ&#x27;],d:[&#x27;ติดตั้งจากคลังโดยตรง&#x27;,&#x27;ABCFGHIJKLMZ&#x27;],f:[&#x27;ลืมบันทึกการถอด (ucube ช่วยจับ)&#x27;,&#x27;ABCDEFGHXJKLMZ&#x27;],s:[&#x27;ถอดผ่านแท็บ ซาก&#x27;,&#x27;ABCDEFGHSJKLMZ&#x27;]};
+Object.values(N).forEach(n=&gt;{const s=n.x&gt;400;n.w=s?230:220;n.h=s?44:38});
+function clip(n,tx,ty){const dx=tx-n.x,dy=ty-n.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,s=Math.min(n.w/2/Math.abs(ux||1e-9),n.h/2/Math.abs(uy||1e-9));return[n.x+ux*(s+3),n.y+uy*(s+3)]}
+$(&#x27;eg&#x27;).innerHTML=E.map(([a,b,c,,u])=&gt;{const A=N[a],B=N[b],s=clip(A,c?c[0]:B.x,c?c[1]:B.y),e=clip(B,c?c[0]:A.x,c?c[1]:A.y);
+return`&lt;path class=&quot;ed ${u||&#x27;&#x27;}&quot; id=&quot;e_${a}${b}&quot; d=&quot;M${s} ${c?&#x27;Q&#x27;+c:&#x27;L&#x27;} ${e}&quot;/&gt;`}).join(&#x27;&#x27;);
+$(&#x27;lg&#x27;).innerHTML=E.filter(e=&gt;e[3]).map(([a,b])=&gt;{const p=$(&#x27;e_&#x27;+a+b),m=p.getPointAtLength(p.getTotalLength()/2);return`&lt;text class=&quot;lb&quot; x=&quot;${m.x}&quot; y=&quot;${m.y-6}&quot;&gt;${E.find(e=&gt;e[0]===a&amp;&amp;e[1]===b)[3]}&lt;/text&gt;`}).join(&#x27;&#x27;);
+$(&#x27;ng&#x27;).innerHTML=Object.entries(N).map(([id,n])=&gt;`&lt;g class=&quot;nd ${n.k}&quot; data-id=&quot;${id}&quot;&gt;&lt;rect x=&quot;${n.x-n.w/2}&quot; y=&quot;${n.y-n.h/2}&quot; width=&quot;${n.w}&quot; height=&quot;${n.h}&quot; rx=&quot;${n.k===&#x27;s&#x27;||n.k===&#x27;p&#x27;?19:8}&quot;/&gt;${n.l.map((t,i)=&gt;`&lt;text x=&quot;${n.x}&quot; y=&quot;${n.y+(i-(n.l.length-1)/2)*16+5}&quot;&gt;${t}&lt;/text&gt;`).join(&#x27;&#x27;)}&lt;/g&gt;`).join(&#x27;&#x27;);
+$(&#x27;sc&#x27;).innerHTML=Object.entries(SC).map(([k,v])=&gt;`&lt;option value=&quot;${k}&quot;&gt;${v[0]}&lt;/option&gt;`).join(&#x27;&#x27;);
+let P=[],cur=0,tm=null,raf;
+function fly(id){const p=$(&#x27;e_&#x27;+id),L=p.getTotalLength(),t0=performance.now(),dot=$(&#x27;dot&#x27;);cancelAnimationFrame(raf);dot.style.opacity=1;
+(function f(t){const u=Math.min(1,(t-t0)/900),q=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2,pt=p.getPointAtLength(L*q);dot.setAttribute(&#x27;cx&#x27;,pt.x);dot.setAttribute(&#x27;cy&#x27;,pt.y);if(u&lt;1)raf=requestAnimationFrame(f);else dot.style.opacity=0})(t0)}
+function goTo(k,an){const prev=cur;k=Math.max(0,Math.min(P.length-1,k));cur=k;
+const V=new Set(P.slice(0,k+1)),pr=new Set(P.slice(0,k).map((x,j)=&gt;x+P[j+1])),id=P[k];
+document.querySelectorAll(&#x27;.nd&#x27;).forEach(g=&gt;{const i=g.dataset.id;g.classList.toggle(&#x27;on&#x27;,i===id);g.classList.toggle(&#x27;vis&#x27;,V.has(i)||(i===&#x27;U&#x27;&amp;&amp;V.has(&#x27;F&#x27;)))});
+E.forEach(([a,b])=&gt;$(&#x27;e_&#x27;+a+b).classList.toggle(&#x27;done&#x27;,pr.has(a+b)||(a+b===&#x27;FU&#x27;&amp;&amp;V.has(&#x27;F&#x27;))||(a+b===&#x27;UX&#x27;&amp;&amp;V.has(&#x27;X&#x27;)&amp;&amp;V.has(&#x27;F&#x27;))));
+if(an&amp;&amp;id===&#x27;F&#x27;){const u=document.querySelector(&#x27;.nd[data-id=&quot;U&quot;]&#x27;);u.classList.remove(&#x27;fl&#x27;);void u.getBoundingClientRect();u.classList.add(&#x27;fl&#x27;)}
+if(an&amp;&amp;!rm&amp;&amp;k===prev+1)fly(P[k-1]+id);
+const n=N[id],ov=k?EC[P[k-1]+id]:0;
+$(&#x27;mm&#x27;).setAttribute(&#x27;class&#x27;,&#x27;mm &#x27;+n.c);$(&#x27;k&#x27;).textContent=`ขั้นที่ ${k} จาก ${P.length-1}`;$(&#x27;t&#x27;).textContent=ov?ov[0]:n.t;$(&#x27;d&#x27;).textContent=ov?ov[1]:n.d;$(&#x27;r&#x27;).textContent=n.r;
+$(&#x27;pv&#x27;).disabled=k===0;$(&#x27;nx&#x27;).disabled=k===P.length-1;
+const sv=$(&#x27;sv&#x27;),y=sv.getBoundingClientRect().top+scrollY+n.y*sv.clientWidth/760;scrollTo({top:y-innerHeight*.6,behavior:rm?&#x27;auto&#x27;:&#x27;smooth&#x27;});
+if(k===P.length-1&amp;&amp;tm)stop()}
+function play(){if(cur===P.length-1)goTo(0,false);$(&#x27;pl&#x27;).textContent=&#x27;หยุด&#x27;;tm=setInterval(()=&gt;goTo(cur+1,true),2600)}
+function stop(){clearInterval(tm);tm=null;$(&#x27;pl&#x27;).textContent=cur===P.length-1?&#x27;เล่นซ้ำ&#x27;:&#x27;เล่น&#x27;}
+function load(){stop();P=[...SC[$(&#x27;sc&#x27;).value][1]];goTo(0,false)}
+$(&#x27;sc&#x27;).onchange=load;$(&#x27;pl&#x27;).onclick=()=&gt;tm?stop():play();
+$(&#x27;nx&#x27;).onclick=()=&gt;{stop();goTo(cur+1,true)};$(&#x27;pv&#x27;).onclick=()=&gt;{stop();goTo(cur-1,false)};
+load();if(!rm)setTimeout(play,900);
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+<div class="pn off" id="f2"><h2>แถบสถานะมุมขวาบนของแอป</h2>
+<p>อยู่ข้างปุ่ม ? ที่หัวหน้าจอ แตะที่แถบเพื่อดูรายละเอียดเพิ่มเติม</p>
+<p><b>บรรทัดบน: การเชื่อมต่อฐานข้อมูล</b></p>
+<ul><li><span class="d" style="background:#2ecc71"></span>เชื่อมต่อแล้ว ข้อมูลซิงก์กับเครื่องอื่นได้</li>
+<li><span class="d" style="background:#f5a623"></span>กำลังเชื่อมต่อ รอสักครู่</li>
+<li><span class="d" style="background:#e74c3c"></span>ออฟไลน์ หรือเชื่อมต่อไม่ได้ (เช่น สิทธิ์ใน Firestore Rules ไม่ผ่าน)</li></ul>
+<p><b>บรรทัดล่าง: การบันทึก</b></p>
+<ul><li><b>พร้อมบันทึก</b> ยังไม่มีการบันทึกในรอบนี้</li>
+<li><b>กำลังส่งขึ้นระบบ…</b> หรือ <b>เก็บในเครื่อง รอส่ง</b> ข้อมูลยังไม่ถึงเซิร์ฟเวอร์ ห้ามล้างข้อมูลเบราว์เซอร์</li>
+<li><b>บันทึกแล้ว 14:32</b> ส่งถึงเซิร์ฟเวอร์เรียบร้อย พร้อมเวลาล่าสุด</li>
+<li><b>บันทึกไม่สำเร็จ</b> แตะแถบดูสาเหตุ แล้วลองบันทึกใหม่หรือแจ้งผู้ดูแล</li></ul>
+<p>ตอนไม่มีสัญญาณยังบันทึกได้ ข้อมูลเก็บในเครื่องแล้วส่งขึ้นระบบเองเมื่อสัญญาณกลับมา ก่อนเลิกงานแต่ละวัน ควรดูให้แถบล่างไม่ขึ้นว่า "รอส่ง"</p></div>
+</main>
+<script>
+var T=[].slice.call(document.querySelectorAll('.tabs button')),P=['f0','f1','f2'];
+function go(i){T.forEach(function(b,k){b.classList.toggle('on',k==i)});P.forEach(function(id,k){document.getElementById(id).classList.toggle('off',k!=i)});history.replaceState(null,'','#'+['manual','flow','status'][i])}
+T.forEach(function(b){b.onclick=function(){go(+b.dataset.i)}});
+var h=location.hash.slice(1),k=['manual','flow','status'].indexOf(h);if(k>0)go(k);
+</script></body></html>

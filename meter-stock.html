@@ -35,11 +35,18 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 #scan{display:none;position:fixed;inset:0;background:#000d;z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #scan.on{display:flex}#qr{width:min(100%,420px)}
 #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:10}
+.tt{display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:0}.tt small{font-size:11px;color:var(--ac);font-weight:700;white-space:nowrap}
+.hr{display:flex;align-items:center;gap:8px}
+.stat{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:3px 9px;font:inherit;color:var(--tx);text-align:left;line-height:1.3;cursor:pointer}
+.stat .r1{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}.stat .r2{display:block;font-size:11px;color:var(--t2);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--t2);display:inline-block}.dot.on{background:var(--gr)}.dot.wait{background:var(--ac)}.dot.off,.dot.err{background:var(--rd)}
+.stat.s-ok .r2{color:var(--gr)}.stat.s-wait .r2{color:var(--ac)}.stat.s-err .r2{color:var(--rd)}
+.top a.hq{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:var(--s2);color:var(--ac);font:700 17px Sarabun}
 #slip{display:none}
 @media print{@page{margin:15mm}html,body{background:#fff!important}body>*:not(#slip){display:none!important}
 #slip{display:block;color:#000;background:#fff;font:14px/1.6 Sarabun,'Noto Sans Thai',sans-serif}
 #slip h2{text-align:center}#slip .c{text-align:center}#slip table{width:100%;border-collapse:collapse;margin:10px 0}
-#slip th,#slip td{border:1px solid #000;padding:4px 6px;text-align:center}
+#slip th,#slip td{border:1px solid #000;padding:4px 6px;text-align:center;color:#000}
 #slip .sg{display:flex;justify-content:space-between;margin-top:48px;text-align:center}#slip .sg div{width:32%}
 .rp{page:land;font-size:12px}.rp th,.rp td{padding:3px 4px}
 .tg{page:port;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:89mm;border-top:1px solid #000;border-left:1px solid #000;break-after:page}.tg:last-child{break-after:auto}
@@ -48,7 +55,9 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .tag .no{font-size:20px;font-weight:700}}
 @page land{size:A4 landscape;margin:10mm}@page port{size:A4 portrait;margin:10mm}
 </style></head><body>
-<header class="top"><a href="index.html">← กลับ</a><b>คลังมิเตอร์</b><div style="text-align:right;line-height:1.25"><span id="duty"></span><br><span id="net" class="wn"></span></div></header>
+<header class="top"><a href="index.html">← กลับ</a>
+<div class="tt"><b>คลังมิเตอร์</b><small id="duty"></small></div>
+<div class="hr"><button class="stat" id="stat" aria-live="polite"><span class="r1"><i class="dot" id="d1"></i><span id="t1">กำลังเชื่อมต่อ…</span></span><span class="r2" id="t2">พร้อมบันทึก</span></button><a class="hq" href="meter-stock-manual.html" target="_blank" rel="noopener" aria-label="คู่มือ" title="คู่มือ">?</a></div></header>
 
 <section class="pane on" id="p0"><div id="alerts"></div><div class="tiles" id="tiles"></div><div id="detail"></div></section>
 
@@ -111,13 +120,22 @@ const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().repl
 const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{8,11}$/.test(s);
 const day=i=>Math.floor((Date.now()-i.t)/864e5);
 const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
-const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2800)};
+const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2200+m.length*50)};
 let rets=[],items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
 
-let pend=false;
-function net(){$('#net').textContent=!navigator.onLine?'ออฟไลน์ · เก็บในเครื่อง':pend?'รอส่งขึ้นระบบ…':''}
+let cn='wait',pend=false,cerr='';const sv={n:0,t:0,err:''};
+function net(){
+const off=!navigator.onLine||cn==='off',er=cn==='err',hm=x=>new Date(x).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+$('#d1').className='dot '+(er?'err':off?'off':cn==='on'?'on':'wait');
+$('#t1').textContent=er?'เชื่อมต่อไม่ได้':off?'ออฟไลน์':cn==='on'?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ…';
+let c='s-ok',m=sv.t?'บันทึกแล้ว '+hm(sv.t):'พร้อมบันทึก';
+if(sv.err){c='s-err';m='บันทึกไม่สำเร็จ'}else if(sv.n>0||pend){c='s-wait';m=off?'เก็บในเครื่อง รอส่ง':'กำลังส่งขึ้นระบบ…'}
+$('#t2').textContent=m;$('#stat').className='stat '+c}
+function track(p){sv.n++;net();return p.then(()=>{sv.n--;sv.t=Date.now();sv.err='';net()},x=>{sv.n--;sv.err=x.code||x.message;net();throw x})}
+$('#stat').onclick=()=>toast(`ฐานข้อมูล: ${$('#t1').textContent}${cn==='err'&&cerr?' ('+cerr+')':''} · ${sv.err?'บันทึกผิดพลาด ('+sv.err+')':sv.t?'บันทึกล่าสุด '+new Date(sv.t).toLocaleTimeString('th-TH'):'ยังไม่มีการบันทึกในรอบนี้'}${sv.n?' · รอส่ง '+sv.n+' รายการ':''}`);
+setTimeout(()=>{if(cn==='wait'){cn='off';net()}},8000);
 addEventListener('online',net);addEventListener('offline',net);
-onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru();rf()});
+onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;cn=s.metadata.fromCache?(navigator.onLine?'wait':'off'):'on';net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru();rf()},e=>{cn='err';cerr=e.code||e.message;net()});
 
 function ov(){
 const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([s,i]));
@@ -166,7 +184,7 @@ if(rows)w.set(doc(db,'meterReturns',rid(ref)),{ref,t,by:b,items:rows});
 ok.forEach(s=>{const from=items[s]?items[s].loc:null;
 w.set(doc(db,'meterItems',s),{loc:to,who,ref,t});
 w.set(doc(db,'meterMoves',t+'_'+s),{s,act,from,to,who,ref,by:b,t})});
-w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'));if(rows)slip({ref,t,by:b,items:rows})
+track(w.commit()).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));batch=batch.filter(s=>!ok.includes(s));if($('#ref'))$('#ref').value='';rb();toast(`บันทึกแล้ว ${ok.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'));if(rows)slip({ref,t,by:b,items:rows})
 };
 
 function rc(){
@@ -181,7 +199,7 @@ $('#csc').onclick=()=>scan(cadd);
 $('#csave').onclick=async()=>{
 const l=$('#cl').value,b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก');
 const exp=Object.keys(items).filter(s=>items[s].loc===l),t=Date.now();
-setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filter(s=>!cb.includes(s)),ex:cb.filter(s=>!exp.includes(s))}).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกผลนับแล้ว')
+track(setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filter(s=>!cb.includes(s)),ex:cb.filter(s=>!exp.includes(s))})).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกผลนับแล้ว')
 };
 
 $('#hb').onclick=async()=>{
@@ -221,7 +239,7 @@ const from=items[x.s]?items[x.s].loc:null,to=x.k==='new'?'installed':'removed',a
 w.set(doc(db,'meterItems',x.s),{loc:to,who:'',ref,t});
 w.set(doc(db,'meterMoves',t+'_'+x.s+'_'+act),{s:x.s,act,from,to,who:'',ref,by:b,t,via:'ucube'});n++});
 if(!n)return;
-w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast(`แก้แล้ว ${n} เครื่อง`)}
+track(w.commit()).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast(`แก้แล้ว ${n} เครื่อง`)}
 
 const rid=r=>String(r).replace(/\//g,'-'),dt=x=>new Date(x).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
 function nextRef(){const y=new Date().getFullYear()+543;return`คืน-${y}-${String(rets.filter(r=>String(r.ref).startsWith('คืน-'+y)).length+1).padStart(3,'0')}`}
@@ -238,7 +256,7 @@ $('#rl').innerHTML=rets.length?rets.map(r=>`<div class="it"><span>${esc(r.ref)} 
 if($('#ref')&&act==='ret')$('#ref').placeholder=nextRef()}
 $('#rl').onclick=e=>{const p=e.target.closest('[data-pr]'),c=e.target.closest('[data-rc]');
 if(p){const r=rets.find(x=>rid(x.ref)===p.dataset.pr);if(r)slip(r)}
-if(c){const n=prompt('ชื่อผู้รับของ กฟส.บรก.');if(n&&n.trim()){setDoc(doc(db,'meterReturns',c.dataset.rc),{rcv:Date.now(),rcvBy:n.trim()},{merge:true}).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกการรับแล้ว')}}};
+if(c){const n=prompt('ชื่อผู้รับของ กฟส.บรก.');if(n&&n.trim()){track(setDoc(doc(db,'meterReturns',c.dataset.rc),{rcv:Date.now(),rcvBy:n.trim()},{merge:true})).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกการรับแล้ว')}}};
 onSnapshot(collection(db,'meterReturns'),s=>{rets=s.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t);rr();ov()});
 
 let info={},sel=new Set();
@@ -260,7 +278,7 @@ const b=$('#by').value;if(!b)return toast('เลือกผู้บันท�
 const w=writeBatch(db),t=Date.now();
 w.set(doc(db,'meterItems',s),{loc:'removed',who:'',ref:'SAP',t});
 w.set(doc(db,'meterMoves',t+'_'+s+'_pull'),{s,act:'pull',from:it?it.loc:null,to:'removed',who:'',ref:'SAP',by:b,t,via:'sap'});
-w.commit().catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message))}
+track(w.commit()).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message))}
 sel.add(s);toast('พบซาก '+s);rf()}
 $('#fadd').onclick=()=>{found($('#fn').value);$('#fn').value=''};
 $('#fn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length>=4)){e.preventDefault();$('#fadd').click()}};
@@ -278,11 +296,11 @@ Object.values(wb.Sheets).forEach(ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:f
 if(r.some(c=>String(c).includes('หมายเลข PEA'))){col={};r.forEach((c,i)=>K.forEach(([k,m])=>{if(String(c).includes(m)&&col[k]===undefined)col[k]=i}));return}
 const s=nz(String(r[col.pea]??'').replace(/,/g,''));if(!/^\d{8,11}$/.test(s))return;
 const g=k=>String(r[col[k]]??'').trim(),o={t:Date.now()};K.slice(1).forEach(([k])=>o[k]=g(k));out.push([s,o])}));
-return out}
+out.col=col;return out}
 $('#xf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
 try{const rows=parseSap(XLSX.read(await f.arrayBuffer(),{type:'array'}));
 if(!rows.length)toast('ไม่พบเลข PEA ในไฟล์ ตรวจว่ามีหัวตาราง หมายเลข PEA');
-else{for(let i=0;i<rows.length;i+=400){const w=writeBatch(db);rows.slice(i,i+400).forEach(([s,o])=>w.set(doc(db,'meterInfo',s),o,{merge:true}));w.commit().catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}toast(`นำเข้า ${rows.length} รายการ`)}}
+else{const lb={brand:'บริษัทผู้ผลิต',amp:'แอมป์',units:'หน่วยถอนคืน',cause:'สาเหตุ'},ms=Object.keys(lb).filter(k=>rows.col[k]===undefined).map(k=>lb[k]);for(let i=0;i<rows.length;i+=400){const w=writeBatch(db);rows.slice(i,i+400).forEach(([s,o])=>w.set(doc(db,'meterInfo',s),o,{merge:true}));track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}toast(`นำเข้า ${rows.length} รายการ`+(ms.length?` แต่ไม่พบคอลัมน์: ${ms.join(', ')}`:''))}}
 catch(x){toast('อ่านไฟล์ไม่ได้: '+x.message)}e.target.value=''};
 
 let buf='',bt=0;
