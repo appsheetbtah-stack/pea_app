@@ -294,7 +294,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .info-row { display:flex; gap:10px; font-size:14px; align-items:center; }
 .info-label { color:var(--text2); flex-shrink:0; width:96px; }
 .info-value { font-weight:600; word-break:break-word; }
-.info-edit-input { flex:1; min-width:0; background:transparent; border:none; border-bottom:1px dashed var(--text2); color:#fff; font-weight:600; font-size:14px; font-family:inherit; padding:3px 0; }
+.info-edit-input { flex:1; min-width:0; background:transparent; border:none; border-bottom:1px dashed var(--text2); color:var(--text); font-weight:600; font-size:14px; font-family:inherit; padding:3px 0; }
 .info-edit-input:focus { outline:none; border-bottom:1px solid var(--accent, #f5a623); }
 .info-edit-input::placeholder { color:var(--text2); font-weight:400; }
 
@@ -679,6 +679,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
           </button>
         </div>
         <div class="field-hint">สแกนได้ทั้งบาร์โค้ด (มิเตอร์จานหมุน) และ QR โค้ด (มิเตอร์ E)</div>
+        <div class="field-hint" id="d-newmeter-hint"></div>
       </div>
 
       <div>
@@ -710,6 +711,12 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
           <option value="field">สับเปลี่ยนมิเตอร์แล้ว (หน้างาน)</option>
           <option value="sap">สับเปลี่ยนมิเตอร์แล้ว (ระบบ SAP)</option>
         </select>
+      </div>
+
+      <div>
+        <label class="field-label">ผู้ปฏิบัติงาน</label>
+        <select class="field-input" id="d-worker"></select>
+        <div class="field-hint">เมื่อสถานะเป็น "สับเปลี่ยนแล้ว" ระบบจะตัดคลังมิเตอร์ให้อัตโนมัติ (เครื่องใหม่ → ติดตั้งแล้ว, เครื่องเก่า → ถอดแล้ว รอส่งคืน) โดยเลขเครื่องใหม่ต้องอยู่ในทะเบียนคลัง</div>
       </div>
 
       <div>
@@ -963,7 +970,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import {
-    getFirestore, collection, onSnapshot, doc, setDoc, getDoc, deleteDoc, query, orderBy, writeBatch
+    getFirestore, collection, onSnapshot, doc, setDoc, getDoc, getDocs, deleteDoc, query, orderBy, writeBatch, runTransaction
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -980,7 +987,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
   const COLLECTION = "ucube_tickets";
 
   window._db = db;
-  window._fsLib = { collection, doc, setDoc, getDoc, deleteDoc, writeBatch };
+  window._fsLib = { collection, doc, setDoc, getDoc, getDocs, deleteDoc, writeBatch, runTransaction };
 
   const q = query(collection(db, COLLECTION), orderBy("jobDate", "desc"));
   const _openReqNo = new URLSearchParams(window.location.search).get('open');
@@ -1983,6 +1990,9 @@ function openDetail(reqNo) {
   document.getElementById('d-unit').value = t.unitRead || '';
   document.getElementById('d-unit-refhint').textContent = t.referenceUnit ? `หน่วยอ้างอิงในระบบ: ${t.referenceUnit}` : '';
   document.getElementById('d-newmeter').value = t.newMeterNo || '';
+  document.getElementById('d-worker').value = t.worker || (function(){ try { return localStorage.getItem('ucube_worker') || ''; } catch (e) { return ''; } })();
+  document.getElementById('d-newmeter-hint').textContent = '';
+  if (t.newMeterNo) stkCheckNewMeter();
   document.getElementById('d-newunit').value = t.newUnitRead || '';
 
   currentTicketReasons = [...(t.reasons || [])];
@@ -2144,6 +2154,166 @@ Lat,Long: ${t.lat || '-'}, ${t.lng || '-'}`;
 }
 window.renderReportPreview = renderReportPreview;
 
+// ══════════════════════════ ตัดคลังมิเตอร์อัตโนมัติ (meterItems / meterMoves) ══════════════════════════
+// ช่างปิดใบงาน (สถานะ หน้างาน/SAP) → ตัดทะเบียนคลังมิเตอร์ใน transaction เดียวกับการบันทึกใบงาน
+//   เครื่องใหม่ : รถ/คลัง/คนถือ → ติดตั้งแล้ว (act install)
+//   เครื่องเก่า : → ถอดแล้ว รอส่งคืน (act pull)
+// เลขเครื่องใหม่ต้องอยู่ในทะเบียนคลังเท่านั้น ไม่เช่นนั้นบันทึกไม่ได้
+const STOCK_SYNC = true;   // false = ปิดชั่วคราว (ใช้ตอนทะเบียนคลังยังไม่มียอดตั้งต้น) ใบงานจะบันทึกได้โดยไม่แตะคลัง
+const STK_TECH = ['ชาคริต', 'อนลัส', 'นิติพัฒน์', 'สัตตยา'];
+const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'อยู่กับบุคคล', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', returned:'ส่งคืน บรก. แล้ว' };
+const STK_HOLD = ['stock', 'truck', 'pickup', 'person'];
+const STK_TH = { 'ๅ':1, '/':2, '-':3, 'ภ':4, 'ถ':5, 'ุ':6, 'ึ':7, 'ค':8, 'ต':9, 'จ':0 };
+const stkIsUrl = s => /^[a-z]+:\/\//i.test(String(s || '').trim());
+const stkIsPea = s => /^\d{8,11}$/.test(s);
+const stkClosed = s => s === 'field' || s === 'sap';
+
+// รูปแบบเลขเครื่องเดียวกับแอปคลังมิเตอร์ (nz) + ตัดช่องว่าง
+function normMeter(s) {
+  s = String(s || '').trim();
+  if (/^[ๅ\/\-ภถุึคตจ]+$/.test(s)) s = [...s].map(c => STK_TH[c]).join('');
+  return s.replace(/^\][A-Za-z][0-9A-Za-z]/, '').replace(/\s+/g, '').toUpperCase().replace(/\//g, '-');
+}
+
+// เลขที่ "ใกล้เคียง" (พิมพ์ผิด 1 ตัว / สลับตำแหน่ง / ตกหล่น 1 ตัว / ท้าย 6 หลักเหมือนกัน)
+function stkNear(a, b) {
+  if (a === b) return false;
+  if (a.slice(-6) === b.slice(-6)) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;
+    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+  }
+  const [l, s] = a.length > b.length ? [a, b] : [b, a];
+  return l.slice(i + 1) === s.slice(i);
+}
+
+// วางแผนการตัดคลังของใบงานหนึ่งใบ (อ่านทะเบียนอย่างเดียว ยังไม่เขียน)
+//   t = ใบงานเดิม, v = { active, newNo, oldNo, worker, closedAt }, read(s) → ข้อมูลในทะเบียน หรือ null
+// คืน { block, notFound } ถ้าห้ามบันทึก หรือ { apply(tx), stk, info[] }
+async function stkPlan(t, v, read) {
+  const db = window._db, { doc } = window._fsLib, reqNo = t.reqNo;
+  const prev = t.stk || {};
+  const wantIn = v.active ? v.newNo : '', wantOut = v.active ? v.oldNo : '';
+  const info = [], undo = [];
+  const stk = { in: '', out: '', inPrev: null, outPrev: null };
+  let ins = null, outs = null;
+  const snap = it => it ? { loc: it.loc, who: it.who || '', ref: it.ref || '', t: it.t || 0 } : null;
+
+  // 1) รายการเดิมที่เลขเปลี่ยน/ถอยสถานะ → ย้อนกลับ
+  for (const side of ['in', 'out']) {
+    const s = prev[side], want = side === 'in' ? wantIn : wantOut;
+    if (!s) continue;
+    if (s === want) { stk[side] = s; stk[side + 'Prev'] = prev[side + 'Prev'] || null; continue; }
+    const it = await read(s);
+    const expect = side === 'in' ? 'installed' : 'removed';
+    if (it && it.loc === expect && it.ref === reqNo) undo.push({ side, s });
+    else info.push(`ย้อนรายการ ${s} ไม่ได้ เพราะทะเบียนคลังถูกแก้ไปแล้ว (${it ? STK_LOC[it.loc] : 'ไม่พบ'}) ตรวจที่แอปคลังมิเตอร์`);
+  }
+
+  // 2) เครื่องใหม่ → ติดตั้งแล้ว (ต้องอยู่ในทะเบียน)
+  if (wantIn && wantIn !== prev.in) {
+    if (!stkIsPea(wantIn)) return { block: `เลขมิเตอร์ใหม่ "${wantIn}" ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก) ตรวจแล้วพิมพ์ใหม่` };
+    const it = await read(wantIn);
+    if (!it) return { block: `เลขมิเตอร์ใหม่ ${wantIn} ไม่อยู่ในทะเบียนคลัง`, notFound: wantIn };
+    if (it.loc === 'installed' && it.ref === reqNo) { stk.in = wantIn; }
+    else if (it.loc === 'installed') return { block: `เครื่อง ${wantIn} ทะเบียนว่าติดตั้งแล้ว (ใบงาน ${it.ref || '-'}) ใช้ซ้ำไม่ได้` };
+    else if (!STK_HOLD.includes(it.loc)) return { block: `เครื่อง ${wantIn} สถานะ "${STK_LOC[it.loc]}" ไม่ควรนำมาติดตั้ง` };
+    else {
+      ins = { s: wantIn, it };
+      stk.in = wantIn; stk.inPrev = snap(it);
+      if (it.loc === 'person' && v.worker && it.who !== v.worker) info.push(`เครื่อง ${wantIn} ทะเบียนว่าอยู่กับ ${it.who} ไม่ใช่ ${v.worker}`);
+    }
+  }
+
+  // 3) เครื่องเก่า → ถอดแล้ว รอส่งคืน (ไม่บล็อก ถ้าผิดปกติจะข้ามและแจ้ง)
+  if (wantOut && wantOut !== prev.out) {
+    if (!stkIsPea(wantOut)) info.push(`เลขเครื่องเก่า "${wantOut}" ไม่ใช่เลข PEA จึงไม่ลงทะเบียนตัวเก่า`);
+    else {
+      const it = await read(wantOut);
+      if (it && it.loc === 'removed' && it.ref === reqNo) { stk.out = wantOut; }
+      else if (!it || it.loc === 'installed') { outs = { s: wantOut, it }; stk.out = wantOut; stk.outPrev = snap(it); }
+      else info.push(`ตัวเก่า ${wantOut} ทะเบียนว่า "${STK_LOC[it.loc]}" จึงไม่ลงทะเบียนตัวเก่า (ตรวจที่แอปคลังมิเตอร์)`);
+    }
+  }
+
+  const apply = tx => {
+    const now = Date.now(), t0 = v.closedAt || now, by = v.worker || '';
+    const item = s => doc(db, 'meterItems', s), mv = id => doc(db, 'meterMoves', id);
+    undo.forEach(({ side, s }) => {
+      const p = prev[side + 'Prev'];
+      if (side === 'in') {
+        const b = p || { loc: 'stock', who: '', ref: '', t: now };
+        tx.set(item(s), { loc: b.loc, who: b.who || '', ref: b.ref || '', t: b.t || now });
+        tx.set(mv(`${reqNo}_${s}_undo_${now}`), { s, act: 'undo', from: 'installed', to: b.loc, who: b.who || '', ref: reqNo, by, t: now, via: 'ucube' });
+      } else {
+        if (p) tx.set(item(s), { loc: p.loc, who: p.who || '', ref: p.ref || '', t: p.t || now }); else tx.delete(item(s));
+        tx.set(mv(`${reqNo}_${s}_undo_${now}`), { s, act: 'undo', from: 'removed', to: p ? p.loc : null, who: p ? p.who || '' : '', ref: reqNo, by, t: now, via: 'ucube' });
+      }
+    });
+    if (ins) {
+      tx.set(item(ins.s), { loc: 'installed', who: '', ref: reqNo, t: t0 });
+      tx.set(mv(`${reqNo}_${ins.s}_install`), { s: ins.s, act: 'install', from: ins.it.loc, to: 'installed', who: '', ref: reqNo, by, t: t0, via: 'ucube' });
+    }
+    if (outs) {
+      tx.set(item(outs.s), { loc: 'removed', who: '', ref: reqNo, t: t0 });
+      tx.set(mv(`${reqNo}_${outs.s}_pull`), { s: outs.s, act: 'pull', from: outs.it ? outs.it.loc : null, to: 'removed', who: '', ref: reqNo, by, t: t0, via: 'ucube' });
+    }
+  };
+  return { apply, stk, info, did: { ins: ins && ins.s, outs: outs && outs.s, undo: undo.length } };
+}
+
+// แสดงเหตุผลที่บล็อก + เลขใกล้เคียงในทะเบียน
+async function stkShowBlock(plan) {
+  let msg = '⛔ บันทึกไม่ได้\n' + plan.block;
+  if (plan.notFound) {
+    try {
+      const { collection, getDocs } = window._fsLib;
+      const snap = await getDocs(collection(window._db, 'meterItems'));
+      const near = snap.docs.filter(d => STK_HOLD.includes(d.data().loc) && stkNear(plan.notFound, d.id))
+        .slice(0, 4).map(d => `${d.id} (${STK_LOC[d.data().loc]}${d.data().who ? ' · ' + d.data().who : ''})`);
+      if (near.length) msg += '\n\nเลขใกล้เคียงที่อยู่ในทะเบียน:\n' + near.join('\n');
+    } catch (e) { /* ข้ามคำแนะนำ */ }
+    msg += '\n\nถ้าเป็นเครื่องใหม่จริง ให้ลงทะเบียน "รับเข้าจาก บรก." ที่แอปคลังมิเตอร์ก่อน';
+  }
+  alert(msg);
+}
+
+// ตรวจเลขเครื่องใหม่ทันทีตอนกรอก/สแกน (เตือนก่อนกดบันทึก)
+async function stkCheckNewMeter() {
+  const el = document.getElementById('d-newmeter'), h = document.getElementById('d-newmeter-hint');
+  if (!el || !h) return;
+  const raw = el.value;
+  if (stkIsUrl(raw)) { el.value = ''; h.textContent = ''; showToast('⚠️ ข้ามลิงก์/QR สแกนบาร์โค้ดเลข PEA แทน'); return; }
+  const s = normMeter(raw);
+  if (el.value !== s) el.value = s;
+  h.style.color = '';
+  if (!STOCK_SYNC || !s) { h.textContent = ''; return; }
+  if (!stkIsPea(s)) { h.textContent = '⚠️ ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)'; h.style.color = '#e74c3c'; return; }
+  h.textContent = 'กำลังตรวจกับทะเบียนคลัง…';
+  try {
+    const { doc, getDoc } = window._fsLib;
+    const d = await getDoc(doc(window._db, 'meterItems', s));
+    if (normMeter(el.value) !== s) return;
+    const it = d.exists() ? d.data() : null;
+    if (!it) { h.textContent = '⛔ ไม่อยู่ในทะเบียนคลัง บันทึกไม่ได้ ตรวจเลขอีกครั้ง'; h.style.color = '#e74c3c'; }
+    else if (it.loc === 'installed' && it.ref === editingReqNo) h.textContent = '✓ ตัดคลังแล้ว (ติดตั้งแล้ว)';
+    else if (it.loc === 'installed') { h.textContent = `⛔ ทะเบียนว่าติดตั้งแล้ว (ใบงาน ${it.ref || '-'})`; h.style.color = '#e74c3c'; }
+    else if (!STK_HOLD.includes(it.loc)) { h.textContent = `⛔ สถานะ "${STK_LOC[it.loc]}" นำมาติดตั้งไม่ได้`; h.style.color = '#e74c3c'; }
+    else h.textContent = `✓ พบในทะเบียน อยู่ที่ ${STK_LOC[it.loc]}${it.who ? ' (' + it.who + ')' : ''}`;
+  } catch (e) { h.textContent = 'ตรวจกับทะเบียนคลังไม่ได้ตอนนี้ (ออฟไลน์?)'; }
+}
+window.stkCheckNewMeter = stkCheckNewMeter;
+
+(function initStockSyncUI() {
+  const w = document.getElementById('d-worker');
+  if (w) w.innerHTML = '<option value="">เลือกชื่อ</option>' + STK_TECH.map(n => `<option>${n}</option>`).join('');
+  const nm = document.getElementById('d-newmeter');
+  if (nm) nm.addEventListener('change', stkCheckNewMeter);
+})();
+
 async function saveDetail() {
   if (!editingReqNo) return;
   const t = window.TICKETS.find(x => x.reqNo === editingReqNo);
@@ -2151,12 +2321,30 @@ async function saveDetail() {
 
   // ใช้ค่าที่อยู่ในช่อง "วันที่เข้าตรวจสอบ" ตรงๆ (ผู้ใช้แก้ไขเองได้ ไม่สร้างเวลาปัจจุบันทับซ้ำทุกครั้งที่บันทึก)
   const checkDate = document.getElementById('d-checkdate').value.trim();
+  const status = getSelectedStatus();
+  const newNo = normMeter(document.getElementById('d-newmeter').value);
+  const peano = document.getElementById('d-info-peano').value.trim();
+  const worker = document.getElementById('d-worker').value;
+  const active = stkClosed(status);
+  const hadStk = !!(t.stk && (t.stk.in || t.stk.out));
+  // ใบงานที่ปิดไปก่อนมีระบบตัดคลัง (ไม่มี closedAt/stk) ไม่ถูกบังคับและไม่ตัดคลังย้อนหลัง
+  const legacy = stkClosed(t.status) && !t.closedAt && !hadStk;
+  const sync = STOCK_SYNC && ((active && !legacy) || hadStk);
+
+  if (STOCK_SYNC && active && !legacy) {
+    if (!worker) { alert('เลือก "ผู้ปฏิบัติงาน" ก่อนบันทึก (ใช้ลงประวัติตัดคลังมิเตอร์)'); return; }
+    if (!newNo) { alert('กรอกเลขมิเตอร์ใหม่ก่อน (ใช้ตัดคลังมิเตอร์)'); return; }
+  }
+
+  let closedAt;                                   // undefined = ไม่แตะฟิลด์นี้
+  if (active) { if (!legacy) closedAt = t.closedAt || Date.now(); }
+  else closedAt = null;
 
   const updated = {
     checkDate,
     mru: document.getElementById('d-info-mru').value.trim(),
     userno: document.getElementById('d-info-userno').value.trim(),
-    peanoMeter: document.getElementById('d-info-peano').value.trim(),
+    peanoMeter: peano,
     meterSizeCode: document.getElementById('d-info-metersize').value.trim(),
     referenceUnit: document.getElementById('d-info-refunit').value.trim(),
     locationAddress: document.getElementById('d-info-address').value.trim(),
@@ -2165,25 +2353,51 @@ async function saveDetail() {
     anotherDetail: document.getElementById('d-info-detail').value.trim(),
     reasons: getSelectedReasons(),
     unitRead: document.getElementById('d-unit').value,
-    newMeterNo: document.getElementById('d-newmeter').value,
+    newMeterNo: newNo,
     newUnitRead: document.getElementById('d-newunit').value,
-    status: getSelectedStatus(),
+    status,
+    worker,
     updatedAt: Date.now()
   };
+  if (closedAt !== undefined) updated.closedAt = closedAt;
 
   try {
-    const { doc, setDoc } = window._fsLib;
+    const { doc, setDoc, runTransaction } = window._fsLib;
+    const ref = doc(window._db, 'ucube_tickets', editingReqNo);
+    if (worker) { try { localStorage.setItem('ucube_worker', worker); } catch (e) {} }
     // merge:true — เขียนเฉพาะฟิลด์ที่ฟอร์มนี้จัดการเท่านั้น ไม่แตะฟิลด์รูป (photoLink/photoFileId/photoThumb)
     // เพื่อไม่ให้ไปทับข้อมูลรูปที่อาจกำลังอัปโหลดอยู่เบื้องหลังพร้อมกัน (ดู performPhotoUpload)
-    await setDoc(doc(window._db, 'ucube_tickets', editingReqNo), updated, { merge: true });
-    showToast('บันทึกเรียบร้อย ✓');
+    if (!sync) {
+      await setDoc(ref, updated, { merge: true });
+      showToast('บันทึกเรียบร้อย ✓');
+      closeDetail();
+      return;
+    }
+    let plan;
+    await runTransaction(window._db, async tx => {
+      plan = await stkPlan(t, { active, newNo, oldNo: normMeter(peano), worker, closedAt: closedAt || Date.now() },
+        async s => { const d = await tx.get(doc(window._db, 'meterItems', s)); return d.exists() ? d.data() : null; });
+      if (plan.block) return;
+      plan.apply(tx);
+      tx.set(ref, { ...updated, stk: plan.stk }, { merge: true });
+    });
+    if (plan.block) { await stkShowBlock(plan); return; }
+    const parts = [];
+    if (plan.did.ins) parts.push('ติดตั้ง ' + plan.did.ins);
+    if (plan.did.outs) parts.push('รับตัวเก่า ' + plan.did.outs);
+    if (plan.did.undo) parts.push('ย้อนรายการ ' + plan.did.undo);
+    showToast('บันทึกเรียบร้อย ✓' + (parts.length ? ' · ตัดคลัง: ' + parts.join(' · ') : ''));
+    if (plan.info.length) alert('บันทึกแล้ว แต่มีข้อสังเกตจากทะเบียนคลัง:\n' + plan.info.join('\n'));
     closeDetail();
   } catch (e) {
     console.error(e);
-    showToast('⚠️ บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
+    if (sync && (e.code === 'unavailable' || /offline|network/i.test(e.message || '')))
+      alert('⛔ ตัดคลังไม่ได้ เพราะอ่านทะเบียนคลังไม่ได้ (ไม่มีสัญญาณ?)\nใบงานนี้ยังไม่ถูกบันทึก ลองใหม่เมื่อมีสัญญาณ');
+    else showToast('⚠️ บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
   }
 }
 window.saveDetail = saveDetail;
+
 
 // ══════════════════════════ BARCODE / QR SCANNER ══════════════════════════
 let html5QrCode = null;
@@ -2196,6 +2410,7 @@ function openScanner() {
     { fps: 10, qrbox: { width: 240, height: 240 } },
     (decodedText) => {
       document.getElementById('d-newmeter').value = decodedText;
+      stkCheckNewMeter();
       renderReportPreview();
       closeScanner();
       showToast('สแกนสำเร็จ ✓');
@@ -2801,10 +3016,10 @@ async function confirmImport() {
       if (existingSnap.exists()) {
         // REQ_NO เดิม — อัปเดตแค่ข้อมูลจากไฟล์ ไม่แตะสถานะ/ผลตรวจที่ช่างทำไปแล้ว
         const existing = existingSnap.data();
-        await setDoc(ref, { ...existing, ...row, status: existing.status, checkDate: existing.checkDate,
-          reasons: existing.reasons, unitRead: existing.unitRead, newMeterNo: existing.newMeterNo,
-          newUnitRead: existing.newUnitRead, photoLink: existing.photoLink, photoThumb: existing.photoThumb,
-          updatedAt: Date.now() });
+        const upd = { ...row, updatedAt: Date.now() };
+        // เครื่องเก่าที่ตัดคลังไปแล้ว ห้ามให้ไฟล์ทับเลขเดิม ไม่งั้นย้อนรายการไม่ได้
+        if (existing.stk && existing.stk.out) delete upd.peanoMeter;
+        await setDoc(ref, upd, { merge: true });
       } else {
         // REQ_NO ใหม่ — สร้างใบงานใหม่ สถานะเริ่มต้น "รอตรวจสอบ"
         await setDoc(ref, { ...row, status: 'pending', reasons: [], createdAt: Date.now(), updatedAt: Date.now() });
@@ -2949,7 +3164,8 @@ async function saveAddTicket() {
     meterSizeCode, referenceUnit, customerName, locationAddress, anotherDetail,
     lat, lng, batchMonth, batchYear, batchKey, batchLabel,
     status, reasons: [...addTicketReasons], checkDate: '', unitRead: '', newMeterNo: '', newUnitRead: '',
-    photoLink: '', photoThumb: '', source: 'manual', createdAt: Date.now(), updatedAt: Date.now()
+    photoLink: '', photoThumb: '', source: 'manual', createdAt: Date.now(), updatedAt: Date.now(),
+    closedAt: stkClosed(status) ? Date.now() : null
   };
 
   try {
@@ -3006,9 +3222,21 @@ async function confirmDeleteTicket() {
     document.getElementById('delete-confirm-hint').textContent = '⚠️ เลข PEANO ไม่ตรงกัน';
     return;
   }
+  const hadStk = !!(t.stk && (t.stk.in || t.stk.out));
+  if (STOCK_SYNC && hadStk && !confirm('ใบงานนี้ตัดคลังมิเตอร์ไปแล้ว การลบจะย้อนรายการในทะเบียนคลังกลับด้วย\nต้องการลบต่อหรือไม่')) return;
   try {
-    const { doc, deleteDoc } = window._fsLib;
-    await deleteDoc(doc(window._db, 'ucube_tickets', deleteTargetReqNo));
+    const { doc, deleteDoc, runTransaction } = window._fsLib;
+    const ref = doc(window._db, 'ucube_tickets', deleteTargetReqNo);
+    if (STOCK_SYNC && hadStk) {
+      await runTransaction(window._db, async tx => {
+        const plan = await stkPlan(t, { active: false, newNo: '', oldNo: '', worker: document.getElementById('d-worker') ? document.getElementById('d-worker').value : '' },
+          async s => { const d = await tx.get(doc(window._db, 'meterItems', s)); return d.exists() ? d.data() : null; });
+        plan.apply(tx);
+        tx.delete(ref);
+      });
+    } else {
+      await deleteDoc(ref);
+    }
     showToast('ลบใบงานสำเร็จ ✓');
     closeDeleteConfirm();
   } catch (e) {
@@ -3074,7 +3302,7 @@ async function deleteBatchTickets() {
   if (rows.length === 0) { showToast('⚠️ ไม่มีข้อมูลในรอบนี้'); return; }
   const label = sel.options[sel.selectedIndex].textContent;
 
-  if (!confirm(`จะลบใบงาน ${rows.length} รายการของ "${label}" ทั้งหมด\nแนะนำให้กด "ส่งออก Excel" เก็บสำรองไว้ก่อน\nการลบนี้กู้คืนไม่ได้ ต้องการลบจริงหรือไม่?`)) return;
+  if (!confirm(`จะลบใบงาน ${rows.length} รายการของ "${label}" ทั้งหมด\n(การลบทั้งรอบไม่ย้อนรายการในทะเบียนคลังมิเตอร์)\nแนะนำให้กด "ส่งออก Excel" เก็บสำรองไว้ก่อน\nการลบนี้กู้คืนไม่ได้ ต้องการลบจริงหรือไม่?`)) return;
   if (!confirm(`ยืนยันอีกครั้ง: ลบ "${label}" ทั้งหมด ${rows.length} รายการ?`)) return;
 
   const statusEl = document.getElementById('batch-manage-status');
