@@ -634,27 +634,34 @@ const qput=v=>tx('readwrite',s=>s.put(v)),qdel=k=>tx('readwrite',s=>s.delete(k))
 let pend=new Set(),busy=0,lastErr='',up={};
 const upHTML=(job,slot)=>{const k=job+'|'+slot,u=up[k];
  if(u?.st==='prep')return`<div class="upl send"><div class="ut"><span>🖼️ กำลังเตรียมรูป…</span></div><div class="ub"><div class="uf ind"></div></div></div>`;
- if(u?.st==='send'){const p=Math.round(u.pct*100),wt=u.pct>=1;return`<div class="upl send"><div class="ut"><span>${wt?'☁️ กำลังบันทึกบน Drive…':'📤 กำลังส่งรูป…'}</span><span>${wt?'':p+'%'}</span></div><div class="ub"><div class="uf${wt?' ind':''}" style="${wt?'':'width:'+p+'%'}"></div></div></div>`}
+ if(u?.st==='send'){const s=Math.round((Date.now()-u.t0)/1000);return`<div class="upl send"><div class="ut"><span>📤 กำลังส่งรูป…${u.n>1?' (ลองรอบที่ '+u.n+'/3)':''}</span><span>${s} วินาที · ${u.kb} KB</span></div><div class="ub"><div class="uf ind"></div></div></div>`}
  if(u?.st==='ok'&&Date.now()-u.t<8000)return`<div class="upl ok">✅ ส่งรูปสำเร็จ</div>`;
  if(u?.st==='err')return`<div class="upl err">❌ ส่งรูปไม่สำเร็จ<div class="um">${esc(u.msg)}</div><div class="um">รูปยังเก็บอยู่ในเครื่อง ไม่หาย</div><button class="btn bs" id="rt" style="margin-top:6px;width:100%">ส่งใหม่ตอนนี้</button></div>`;
  if(pend.has(k))return`<div class="upl wait">⏳ รอส่งรูป (เก็บในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ)<button class="btn bs" id="rt" style="margin-top:6px;width:100%">ส่งใหม่ตอนนี้</button></div>`;
  return''};
 const updUp=(job,slot)=>{if(ov.dataset.j!==job)return;const e=document.getElementById('upl-'+slot);if(e)e.innerHTML=upHTML(job,slot)};
-const xhrPost=(url,body,onp)=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);x.timeout=120000;x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.upload.onload=()=>onp(1);x.onload=()=>{try{res(JSON.parse(x.responseText))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('Failed to fetch'));x.ontimeout=()=>{const e=new Error('timeout');e.name='AbortError';rej(e)};x.send(body)});
 const errTxt=e=>/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'ติดต่อตัวรับรูปไม่ได้ (ตรวจว่า URL ลงท้าย /exec และสิทธิ์เป็น "ทุกคน")':/JSON|Unexpected token|<!DOCTYPE/i.test(e.message)?'ตัวรับรูปตอบเป็นหน้าเว็บ น่าจะยังต้องล็อกอิน (ตั้งสิทธิ์เป็น "ทุกคน")':e.name==='AbortError'?'ส่งนานเกิน 2 นาที (สัญญาณช้าหรือไฟล์ใหญ่)':e.message;
 async function testRx(){try{const r=await fetch(PHOTO_URL).then(x=>x.json());alert(r.ok?'ตัวรับรูปพร้อมใช้งาน ✓':'ตัวรับรูปตอบแปลก: '+JSON.stringify(r))}catch(e){alert('ทดสอบไม่ผ่าน: '+errTxt(e))}}
 const refreshPend=async()=>{try{pend=new Set((await qall()).map(x=>x.key))}catch(e){}rall()};
 const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(res,'image/jpeg',.85)};im.onerror=rej;im.src=URL.createObjectURL(f)});
 async function pick(inp){const f=inp.files[0],j=find(sel),s=SLOTS.find(x=>x.k===inp.dataset.slot);if(!f||!j)return;toast('กำลังเตรียมรูป…');const uk=j.id+'|'+s.k;up[uk]={st:'prep'};updUp(j.id,s.k);
  try{const b=s.full?f:await shrink(f);await qput({key:j.id+'|'+s.k,job:j.id,slot:s.k,month:ym(j)||today().slice(0,7),mime:b.type||'image/jpeg',blob:b});await refreshPend();rd();flush()}catch(e){up[uk]={st:'err',msg:'เตรียมรูปไม่สำเร็จ: '+e.message};updUp(j.id,s.k);toast('เตรียมรูปไม่สำเร็จ: '+e.message)}}
-async function flush(){if(busy||!PH_ON||!navigator.onLine)return;busy=1;let cur=null;
- try{for(const it of await qall()){cur=it;const j=jobs.find(x=>x.id===it.job);up[it.key]={st:'send',pct:0};updUp(it.job,it.slot);
+async function flush(){if(busy||!PH_ON||!navigator.onLine)return;busy=1;
+ const tick=setInterval(()=>Object.keys(up).forEach(k=>{if(up[k].st==='send'){const[a,b]=k.split('|');updUp(a,b)}}),500);
+ try{for(const it of await qall()){const j=jobs.find(x=>x.id===it.job);let fail='';
   const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(it.blob)});
-  const r=await xhrPost(PHOTO_URL,JSON.stringify({secret:PHOTO_SECRET,action:'upload',job:it.job,slot:it.slot,month:it.month,mime:it.mime,data:b64,old:j?.ph?.[it.slot]?.id||''}),p=>{up[it.key]={st:'send',pct:p};updUp(it.job,it.slot)});
-  if(!r.ok)throw new Error(r.error||'upload');
-  await setDoc(J(it.job),{ph:{[it.slot]:{id:r.id,link:r.link,t:Date.now()}},updatedAt:Date.now(),updatedBy:role==='officer'?OFFICER:me},{merge:true});await qdel(it.key);lastErr='';up[it.key]={st:'ok',t:Date.now()};await refreshPend();updUp(it.job,it.slot);setTimeout(()=>updUp(it.job,it.slot),8100);toast('ส่งรูปแล้ว')}}
- catch(e){const o=lastErr;lastErr=errTxt(e);if(cur){up[cur.key]={st:'err',msg:lastErr};updUp(cur.job,cur.slot)}if(navigator.onLine)toast('ส่งรูปไม่สำเร็จ: '+lastErr);if(mode==='d'&&o!==lastErr)rd()}
- busy=0}
+  const body=JSON.stringify({secret:PHOTO_SECRET,action:'upload',job:it.job,slot:it.slot,month:it.month,mime:it.mime,data:b64,old:j?.ph?.[it.slot]?.id||''});
+  for(let n=1;n<=3;n++){
+   up[it.key]={st:'send',t0:Date.now(),kb:Math.round(it.blob.size/1024),n};updUp(it.job,it.slot);
+   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
+    const r=await fetch(PHOTO_URL,{signal:ac.signal,method:'POST',body}).then(x=>x.json()).finally(()=>clearTimeout(tm));
+    if(!r.ok)throw new Error(r.error||'upload');
+    await setDoc(J(it.job),{ph:{[it.slot]:{id:r.id,link:r.link,t:Date.now()}},updatedAt:Date.now(),updatedBy:role==='officer'?OFFICER:me},{merge:true});
+    await qdel(it.key);lastErr='';up[it.key]={st:'ok',t:Date.now()};await refreshPend();updUp(it.job,it.slot);setTimeout(()=>updUp(it.job,it.slot),8100);toast('ส่งรูปแล้ว');fail='';break}
+   catch(e){fail=errTxt(e)+' ['+(e.name||'')+': '+(e.message||'')+']';if(!navigator.onLine)break;if(n<3)await new Promise(r=>setTimeout(r,n*2500))}}
+  if(fail){lastErr=fail;up[it.key]={st:'err',msg:fail};updUp(it.job,it.slot);if(navigator.onLine)toast('ส่งรูปไม่สำเร็จ: '+fail)}}}
+ catch(e){lastErr=errTxt(e)}
+ clearInterval(tick);busy=0}
 const ps=(j,s,ed)=>{const p=j.ph?.[s.k],w=pend.has(j.id+'|'+s.k);if(!ed&&!p&&!w&&!up[j.id+'|'+s.k])return'';
  return`<div><label class="field-label">${s.l}</label>${p?`<a href="${esc(p.link)}" target="_blank"><img src="${pu(p.id,800)}" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"></a>`:''}<div id="upl-${s.k}">${upHTML(j.id,s.k)}</div>${ed?`<input type="file" accept="image/*" capture="environment" data-slot="${s.k}" id="u-${s.k}" style="display:none"><label class="btn bs" for="u-${s.k}" style="display:block;text-align:center;margin-top:6px">📷 ${p||w?'ถ่ายใหม่ / แทนที่':'ถ่ายรูป'}</label>`:''}</div>`};
 addEventListener('online',flush);setInterval(flush,60000);
