@@ -81,7 +81,7 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 
 <section class="pane" id="p2">
 <div class="hint"><b>นับคลัง</b> — ตรวจนับมิเตอร์จริงในที่ที่เลือก สแกนทีละเครื่อง ระบบจะเทียบกับทะเบียน แล้วกด "บันทึกผลนับ"</div>
-<div class="mu">นับของจริงที่</div><select id="cl"><option value="stock">คลัง ทอห.</option><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><option value="removed">ถอดแล้ว รอส่งคืน</option></select>
+<div class="mu">นับของจริงที่</div><select id="cl"><option value="stock">คลัง ทอห.</option><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><option value="removed">ถอดแล้ว รอส่งคืน</option><option value="retired">ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด</option></select>
 <div class="row"><input id="cn" placeholder="เลขเครื่อง พิมพ์หรือสแกน"><button class="btn g" id="cadd">เพิ่ม</button><button class="btn" id="csc">สแกน</button></div>
 <div id="cres"></div>
 <button class="btn" id="csave" style="width:100%;margin-top:10px">บันทึกผลนับ</button>
@@ -113,7 +113,7 @@ import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleT
 const app=initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"});
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 
-const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',returned:'ส่งคืน บรก. แล้ว'};
+const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด',returned:'ส่งคืน บรก. แล้ว'};
 const HOLD=['truck','pickup','person'],KIT={truck:4};
 const TECH=['ชาคริต','อนลัส','นิติพัฒน์','สัตตยา'],WORK=['ประเสริฐ','ดนุภพ','ชารี','สุกนต์ธี','พุฒิพงศ์','จักรพันธ์','ธนภัทร','ชัยภูมิ (ผู้รับเหมา)'];
 const ACT={
@@ -121,8 +121,9 @@ receive:{t:'รับเข้าจาก บรก.',d:'รับมิเต�
 issue:{t:'จ่ายออกจากคลัง',d:'เบิกมิเตอร์จากคลัง ทอห. ให้รถแก้ไฟ รถกระบะ ช่าง หรือคนงาน เลือกปลายทางที่ช่อง "จ่ายให้" (จ่ายได้เฉพาะเครื่องที่อยู่ในคลัง)',from:['stock'],dest:1},
 back:{t:'คืนเข้าคลัง',d:'นำมิเตอร์ที่เหลือจากรถ รถกระบะ หรือที่ช่างถืออยู่ กลับเข้าคลัง ทอห.',from:HOLD,to:'stock'},
 install:{t:'ติดตั้งหน้างาน',d:'บันทึกว่าติดตั้งมิเตอร์ที่หน้างานแล้ว ใส่เลขใบงาน / REQ_NO ใช้ได้กับเครื่องจากคลัง รถ หรือที่ช่างถืออยู่',from:['stock',...HOLD],to:'installed',ref:'เลขใบงาน / REQ_NO'},
-pull:{t:'รับตัวเก่าที่ถอด',d:'รับมิเตอร์ตัวเก่าที่ถอดจากหน้างาน ใส่เลขใบงาน / REQ_NO สถานะจะเป็น "ถอดแล้ว รอส่งคืน"',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
-ret:{t:'ส่งคืน บรก.',d:'ส่งมิเตอร์ที่ถอดแล้วคืน บรก. ระบบออกใบส่งคืนให้ (เว้นเลขที่ว่างไว้ = ออกเลขอัตโนมัติ) และพิมพ์รายงานได้',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน (เว้นว่าง = ออกเลขให้เอง)'}};
+pull:{t:'รับตัวเก่าที่ถอด (ชำรุด)',d:'รับมิเตอร์ตัวเก่าที่ถอดจากหน้างานเพราะชำรุด ใส่เลขใบงาน / REQ_NO สถานะจะเป็น "ถอดแล้ว รอส่งคืน"',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
+pullr:{t:'รับตัวเก่าที่ถอด (เลิกใช้/เพิ่ม-ลดขนาด)',d:'รับมิเตอร์ตัวเก่าที่ถอดกลับเพราะเลิกใช้ไฟ หรือสับเปลี่ยนเพิ่ม/ลดขนาด (ยังไม่ชำรุด) ใส่เลขใบงาน / REQ_NO สถานะจะเป็น "ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด"',from:[null,'installed'],to:'retired',ref:'เลขใบงาน / REQ_NO'},
+ret:{t:'ส่งคืน บรก.',d:'ส่งมิเตอร์ที่ถอดแล้ว (ทั้งช่อง "ถอดแล้ว รอส่งคืน" และ "ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด") คืน บรก. ระบบออกใบส่งคืนให้ (เว้นเลขที่ว่างไว้ = ออกเลขอัตโนมัติ) และพิมพ์รายงานได้',from:['removed','retired'],to:'returned',ref:'เลขที่ใบส่งคืน (เว้นว่าง = ออกเลขให้เอง)'}};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -153,11 +154,25 @@ const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([
 $('#tiles').innerHTML=Object.keys(LOC).map(k=>{const n=(g[k]||[]).length,low=KIT[k]&&n<KIT[k];return`<button class="tile${low?' warn':''}" data-k="${k}"><b>${n}</b><span>${LOC[k]}${KIT[k]?` · มาตรฐาน ${KIT[k]}`:''}</span></button>`}).join('');
 const al=[];
 (g.removed||[]).forEach(([s,i])=>day(i)>=30&&al.push(`${s} ถอดแล้ว ${day(i)} วัน ยังไม่ส่งคืน`));
+(g.retired||[]).forEach(([s,i])=>day(i)>=30&&al.push(`${s} ถอดกลับ ${day(i)} วัน ยังไม่ส่งคืน`));
 (g.person||[]).forEach(([s,i])=>day(i)>=7&&al.push(`${s} อยู่กับ ${i.who} ${day(i)} วัน`));
 rets.forEach(r=>!r.rcv&&Date.now()-r.t>14*864e5&&al.push(`ใบส่งคืน ${r.ref} รอ บรก. ยืนยันเกิน 14 วัน`));
 $('#alerts').innerHTML=!Object.keys(items).length?'<div class="card">ยังไม่มีมิเตอร์ในทะเบียน เริ่มที่แท็บ บันทึก เลือก รับเข้าจาก บรก. เพื่อลงยอดตั้งต้น</div>':al.length?`<div class="card" style="border-color:var(--rd);margin:0 0 10px"><b>ต้องตามเรื่อง ${al.length} รายการ</b>${al.slice(0,10).map(x=>`<div class="er">${esc(x)}</div>`).join('')}</div>`:'';
-$('#detail').innerHTML=openK?`<div class="card"><b>${LOC[openK]}</b>${(g[openK]||[]).sort((a,b)=>a[1].t-b[1].t).map(([s,i])=>`<div class="it"><span>${esc(s)}</span><span class="mu">${esc(i.who||i.ref||'')} · ${day(i)} วัน</span></div>`).join('')||'<div class="mu">ไม่มีเครื่อง</div>'}</div>`:'';
+const rt=openK==='retired',sa=x=>esc(x);
+$('#detail').innerHTML=openK?`<div class="card"><b>${LOC[openK]}</b>${rt?' <span class="wn">รอตัด PM แล้วเอาขึ้นชั้น</span>':''}${(g[openK]||[]).sort((a,b)=>a[1].t-b[1].t).map(([s,i])=>rt?`<div class="it"><span>${sa(s)}<br><span class="mu">${esc(i.who||i.ref||'')} · ${day(i)} วัน</span>${i.pm?`<br><span class="ok">✓ ตัด PM แล้ว${i.pmBy?' ('+esc(i.pmBy)+')':''}</span>`:''}</span><span>${i.pm?`<button class="btn" data-sh="${sa(s)}">เอาขึ้นชั้นแล้ว</button> <button class="chip" data-pm="${sa(s)}">ยกเลิก PM</button>`:`<button class="btn g" data-pm="${sa(s)}">ตัด PM แล้ว</button>`}</span></div>`:`<div class="it"><span>${esc(s)}</span><span class="mu">${esc(i.who||i.ref||'')} · ${day(i)} วัน</span></div>`).join('')||'<div class="mu">ไม่มีเครื่อง</div>'}</div>`:'';
 }
+$('#detail').onclick=e=>{
+const p=e.target.closest('[data-pm]'),h=e.target.closest('[data-sh]');if(!p&&!h)return;
+const s=(p||h).dataset.pm||(p||h).dataset.sh,it=items[s],b=$('#by').value;
+if(!it||it.loc!=='retired')return toast('เครื่องนี้ไม่ได้อยู่ในช่องถอดกลับแล้ว');
+if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+if(p){const on=!it.pm;track(setDoc(doc(db,'meterItems',s),on?{pm:true,pmAt:Date.now(),pmBy:b}:{pm:false,pmAt:0,pmBy:''},{merge:true})).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message));toast(on?'บันทึกว่าตัด PM แล้ว '+s:'ยกเลิกตัด PM '+s);return}
+if(!it.pm)return toast('ต้องกด ตัด PM แล้ว ก่อน');
+if(!confirm('ย้าย '+s+' ไปที่ คลัง ทอห. ?'))return;
+const w=writeBatch(db),t=Date.now();
+w.set(doc(db,'meterItems',s),{loc:'stock',who:'',ref:'',t});
+w.set(doc(db,'meterMoves',t+'_'+s),{s,act:'shelf',from:'retired',to:'stock',who:'',ref:it.ref||'',by:b,t});
+track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message));toast('เอาขึ้นชั้นแล้ว '+s+' → คลัง ทอห.')};
 $('#tiles').onclick=e=>{const b=e.target.closest('.tile');if(b){openK=openK===b.dataset.k?null:b.dataset.k;ov()}};
 
 const opt=a=>a.map(n=>`<option value="p:${n}">${n}</option>`).join('');
@@ -217,7 +232,7 @@ track(setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filt
 $('#hb').onclick=async()=>{
 const s=nz($('#hq').value);if(!s)return;
 const q=await getDocs(query(collection(db,'meterMoves'),where('s','==',s))),m=q.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t),i=items[s];
-$('#hres').innerHTML=`<div class="card"><b>${esc(s)}</b><div class="mu">${i?`ตอนนี้: ${LOC[i.loc]}${i.who?' ('+esc(i.who)+')':''}`:'ไม่พบในทะเบียน'}</div>${m.map(x=>`<div class="it"><span>${fmt(x.t)} ${ACT[x.act]?ACT[x.act].t:x.act==='undo'?'ย้อนรายการ':''}<br><span class="mu">${x.from?LOC[x.from]:'ภายนอก'} → ${x.to?LOC[x.to]:'ออกจากทะเบียน'}${x.via==='ucube'?' · ucube':''}${x.who?' ('+esc(x.who)+')':''}${x.ref?' · '+esc(x.ref):''}</span></span><span class="mu">${esc(x.by)}</span></div>`).join('')}</div>`;
+$('#hres').innerHTML=`<div class="card"><b>${esc(s)}</b><div class="mu">${i?`ตอนนี้: ${LOC[i.loc]}${i.who?' ('+esc(i.who)+')':''}`:'ไม่พบในทะเบียน'}</div>${m.map(x=>`<div class="it"><span>${fmt(x.t)} ${ACT[x.act]?ACT[x.act].t:x.act==='undo'?'ย้อนรายการ':x.act==='shelf'?'เอาขึ้นชั้น (หลังตัด PM)':''}<br><span class="mu">${x.from?LOC[x.from]:'ภายนอก'} → ${x.to?LOC[x.to]:'ออกจากทะเบียน'}${x.via==='ucube'?' · ucube':''}${x.who?' ('+esc(x.who)+')':''}${x.ref?' · '+esc(x.ref):''}</span></span><span class="mu">${esc(x.by)}</span></div>`).join('')}</div>`;
 };
 
 const SP=new URLSearchParams(location.search).get('since'),SINCE=(d=>isNaN(d)?new Date('2000-01-01'):d)(new Date(SP||'2000-01-01')),K=s=>nz(String(s||'')).replace(/[^0-9A-Z]/g,'').replace(/^0+/,''),cl=s=>nz(String(s||'').replace(/\s+/g,''));
@@ -236,7 +251,7 @@ else if(!e)out.push({t,m:`เครื่องใหม่ ${t.newMeterNo} ไ�
 else if(e[1].loc!=='installed')out.push({t,k:'new',s:e[0],m:`เครื่องใหม่ ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:ACT.install.from.includes(e[1].loc)})}
 if(o){const e=m[o];
 if(!e)out.push({t,k:'old',s:or,m:`ตัวเก่า ${t.peanoMeter} ยังไม่รับเข้า`,fix:pea(or)});
-else if(!['removed','returned'].includes(e[1].loc))out.push({t,k:'old',s:e[0],m:`ตัวเก่า ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:e[1].loc==='installed'})}});
+else if(!['removed','retired','returned'].includes(e[1].loc))out.push({t,k:'old',s:e[0],m:`ตัวเก่า ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:e[1].loc==='installed'})}});
 return out}
 function ru(){
 $('#usince').textContent=SP?'ใบงาน ucube ที่ปิดสับเปลี่ยนตั้งแต่ '+SINCE.toLocaleDateString('th-TH')+' เทียบกับทะเบียนมิเตอร์':'ucube ตัดคลังอัตโนมัติตอนช่างปิดใบงาน แท็บนี้ตรวจซ้ำว่ายังมีใบงานที่ทะเบียนไม่ตรงหรือไม่';
@@ -282,7 +297,7 @@ onSnapshot(collection(db,'meterReturns'),s=>{rets=s.docs.map(d=>d.data()).sort((
 let info={},sel=new Set(),fq='',fmax=100;
 const isN=s=>(info[s]&&info[s].batch||'')==='N',ckind=c=>/^ป\./.test(c)?'เปลี่ยน/สับเปลี่ยน':/^ถ\./.test(c)?'ถอดกลับ':'';
 onSnapshot(collection(db,'meterInfo'),s=>{info={};s.forEach(d=>info[d.id]=d.data());rf()});
-const st=s=>{const i=items[s];return i&&i.loc==='removed'?'f':i&&i.loc==='returned'?'d':'m'};
+const st=s=>{const i=items[s];return i&&(i.loc==='removed'||i.loc==='retired')?'f':i&&i.loc==='returned'?'d':'m'};
 function rf(){
 const nN=Object.keys(info).filter(isN).length,ks=Object.keys(info).filter(s=>!isN(s)),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
 const all=[...f,...m].filter(s=>!fq||(s+' '+(info[s].brand||'')+' '+(info[s].amp||'')+' '+(info[s].cause||'')).toLowerCase().includes(fq)),shown=all.slice(0,fmax);

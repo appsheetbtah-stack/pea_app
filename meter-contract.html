@@ -506,7 +506,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc
 // ===== ตั้งค่า (แก้ตรงนี้) =====
 const OFFICER='นิติพัฒน์',OFFICER_PIN='0000',CONTRACTORS=['นายชัยภูมิ พูลเพิ่ม'];
 const STOCK_PERSON={'นายชัยภูมิ พูลเพิ่ม':'ชัยภูมิ (ผู้รับเหมา)'};   // ชื่อผู้รับเหมา -> ชื่อในแอปคลังมิเตอร์
-const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',returned:'ส่งคืน บรก. แล้ว'};
+const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด',returned:'ส่งคืน บรก. แล้ว'};
 const SIZES=['5(100) A. 1Phase','5(100) A. 3Phase','5(15) A. 1Phase','15(45) A. 1Phase','15(45) A. 3Phase','30(100) A. 1Phase','30(100) A. 3Phase'],PH=['A,N','B,N','C,N','A,B,C,N'];
 const PHOTO_URL='https://script.google.com/macros/s/AKfycbz6kSagQ_3xgwnsZ1QFH4BPh9cMbBZ9J0kBY3ZlBrPjqic_a3U8E1yVN-J0YgOV-ST6/exec',PHOTO_SECRET='pea@meterbtah123';   // ใส่ URL เว็บแอป Apps Script (ลงท้าย /exec) และรหัสลับให้ตรงกับ Code.gs
 const PH_ON=!!PHOTO_URL,SLOTS=[{k:'p1',l:'รูปมิเตอร์ติดตั้ง (เห็นเลข PEA กับหน่วยชัดเจน)',w:'i',full:1},{k:'p2',l:'รูปจุดติดตั้ง (มุมกว้าง)',w:'i'},{k:'p3',l:'รูปบริเวณรอบข้าง (บ้านผู้ใช้ไฟ)',w:'i'},{k:'q1',l:'รูปมิเตอร์ที่ถอด (เห็นเลข PEA ชัดเจน)',w:'o',full:1},{k:'ck',l:'รูปตรวจรับงาน (เจ้าหน้าที่)',w:'c'}];
@@ -586,12 +586,12 @@ async function stk(j){const T=TYPES[j.type],sp=STOCK_PERSON[j.contractor]||j.con
   if(it===undefined)warn.push(s+': ตรวจทะเบียนคลังไม่ได้ (ออฟไลน์?)');
   else if(!it)warn.push(s+': ไม่พบในทะเบียนคลัง');
   else if(it.loc==='installed'&&it.ref!==j.id)warn.push(`${s}: ทะเบียนว่าติดตั้งแล้ว (${it.ref||'-'})`);
-  else if(it.loc==='removed'||it.loc==='returned')warn.push(`${s}: สถานะ ${LOC[it.loc]} ไม่ควรนำมาติดตั้ง`);
+  else if(it.loc==='removed'||it.loc==='retired'||it.loc==='returned')warn.push(`${s}: สถานะ ${LOC[it.loc]} ไม่ควรนำมาติดตั้ง`);
   else if(it.loc==='person'&&it.who!==sp)warn.push(`${s}: อยู่กับ ${it.who} ไม่ใช่ผู้รับเหมา`);
   else if(it.loc==='stock')warn.push(s+': ยังอยู่ในคลัง ยังไม่ได้เบิกให้ผู้รับเหมา')}
  if(T.o&&j.oldNo){const s=nz(j.oldNo),it=await get(s);o.out=s;o.outIt=it;
   if(it===undefined)warn.push(s+': ตรวจทะเบียนคลังไม่ได้ (ออฟไลน์?)');
-  else if(it&&it.loc!=='installed'&&!(it.loc==='removed'&&it.ref===j.id))warn.push(`${s}: ทะเบียนว่า ${LOC[it.loc]} ไม่ใช่เครื่องที่ติดตั้งอยู่`)}
+  else if(it&&it.loc!=='installed'&&!((it.loc==='removed'||it.loc==='retired')&&it.ref===j.id))warn.push(`${s}: ทะเบียนว่า ${LOC[it.loc]} ไม่ใช่เครื่องที่ติดตั้งอยู่`)}
  if(j.stk&&((o.in&&j.stk.in&&j.stk.in!==o.in)||(o.out&&j.stk.out&&j.stk.out!==o.out)))warn.push('เลขเครื่องต่างจากที่เคยลงทะเบียนตอนปิดงานครั้งก่อน ต้องแก้ทะเบียนเองที่แอปคลังมิเตอร์');
  return o}
 async function submit(j){const p={...collect(),status:'submitted',submittedAt:Date.now()},m={...j,...p},e=val(m);if(e)return toast(e);
@@ -602,7 +602,7 @@ const d=dup(m);if(d&&!confirm(d))return;
  toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);if(r.fail)return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nปิดงานและลงบันทึกคลังต่อหรือไม่'))return;
  const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
- if(r.in)mv(r.in,r.inIt,'install','installed');if(r.out)mv(r.out,r.outIt,'pull','removed');
+ if(r.in)mv(r.in,r.inIt,'install','installed');if(r.out){const rt=['off','up','down'].includes(j.type);mv(r.out,r.outIt,rt?'pullr':'pull',rt?'retired':'removed')}
  Object.assign(p,{stk:{in:r.in||'',out:r.out||''},updatedAt:t,updatedBy:OFFICER});w.set(J(j.id),p,{merge:true});
  w.commit().catch(fail);toast('ปิดงานแล้ว และลงบันทึกคลังแล้ว');close()}
 // ===== รายงานส่งมอบงาน + อัตราค่าจ้าง =====
