@@ -456,11 +456,11 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .warn{border:1px solid var(--accent);background:rgba(245,166,35,.12);color:var(--accent);border-radius:8px;padding:8px 10px;font-weight:700}
 input:disabled{opacity:.75}
 #slip{display:none}
-@media print{body>*:not(#slip){display:none!important}#slip,#slip *{visibility:visible!important}#slip{display:block!important;position:static!important}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}.rp tr{page-break-inside:avoid}.rp thead{display:table-header-group}@page{size:A4;margin:12mm}}
+@media print{body>*:not(#slip){display:none!important}#slip,#slip *{visibility:visible!important}#slip{display:block!important;position:static!important;padding:0}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}.rp tr{page-break-inside:avoid}.rp thead{display:table-header-group}@page{size:A4;margin:0}}
 .rp{background:#fff;color:#000;font-family:Sarabun,sans-serif;font-size:12px;line-height:1.6}.rp h2,.rp .c{text-align:center;margin:4px 0}
 .rp table{width:100%;border-collapse:collapse}.rp th,.rp td{border:1px solid #000;padding:3px 5px;vertical-align:top}.rp td.n{text-align:right;white-space:nowrap}
-.rp .sg{display:flex;justify-content:space-around;margin-top:48px;text-align:center}.rp .ph{page-break-before:always}
-.rp .pg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rp figure{margin:0}.rp .pg img{width:100%}.rp figcaption{font-size:10px}
+.rp .main{padding:12mm}.rp>.ph:first-child{page-break-before:auto!important;break-before:auto!important}.rp .ph{page-break-before:always;break-before:page;padding:12mm;box-sizing:border-box}.rp .phh{border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}.rp .phh .t{font-size:15px;font-weight:700}.rp .phh .m{font-size:12px;margin-top:2px}
+.rp .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.rp figure{margin:0;break-inside:avoid;page-break-inside:avoid}.rp .im{display:flex;justify-content:center;align-items:flex-end}.rp .im img{display:block;max-width:100%;max-height:70mm;width:auto;height:auto}.rp figcaption{font-size:11px;margin-top:3px;text-align:center}
 </style></head><body>
 <div class="topbar"><a class="back-btn" href="index.html">← กลับ</a><div class="topbar-title"><span>🧾</span><span>งานจ้างเหมามิเตอร์</span></div>
 <div style="display:flex;align-items:center;gap:8px"><div class="topbar-status" id="who"></div><button class="topbar-btn" id="gear">⚙️</button></div></div>
@@ -586,7 +586,7 @@ async function submit(j){const p={...collect(),status:'submitted',submittedAt:Da
  const d=dup(m);if(d&&!confirm(d))return;toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nส่งงานต่อหรือไม่'))return;save(j,p)}
 async function closeJob(j){const t=Date.now(),p={...collect(),status:'closed',closedAt:t,closedBy:OFFICER},m={...j,...p},e=val(m);if(e)return toast(e);
- if(PH_ON&&!j.ph?.ck)return toast('ถ่ายรูปตรวจรับงานก่อนปิดงาน');const d=dup(m);if(d&&!confirm(d))return;
+const d=dup(m);if(d&&!confirm(d))return;
  toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);if(r.fail)return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nปิดงานและลงบันทึกคลังต่อหรือไม่'))return;
  const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
@@ -601,20 +601,19 @@ const bt=n=>{n=Math.round(n*100);const b=Math.floor(n/100),c=n%100,D=['ศูน
  return b===0&&c===0?'ศูนย์บาทถ้วน':(b?w(b)+'บาท':'')+(c?w(c)+'สตางค์':'ถ้วน')};
 function rateForm(){modal('อัตราค่าจ้างต่อใบงาน (บาท)',Object.entries(TYPES).map(([k,T])=>`<div><label class="field-label">${T.t}</label><input class="field-input" id="r-${k}" type="number" inputmode="decimal" min="0" value="${rates[k]??''}"></div>`).join(''),'<button class="btn bs" data-a="x">ยกเลิก</button><button class="btn btn-primary" id="rs">บันทึก</button>')}
 function saveRates(){const v={};Object.keys(TYPES).forEach(k=>v[k]=+$('#r-'+k).value||0);setDoc(doc(db,'contractCfg','rates'),v).catch(fail);toast('บันทึกอัตราแล้ว');close()}
-function repForm(){const t=today();modal('ออกรายงานส่งมอบงานจ้างเหมา',`<div><label class="field-label">งานที่ปฏิบัติตั้งแต่วันที่</label><input class="field-input" id="rf" type="date" value="${t.slice(0,8)}01"></div><div><label class="field-label">ถึงวันที่</label><input class="field-input" id="re" type="date" value="${t}"></div><div><label class="field-label">ผู้รับจ้าง</label><select class="field-select" id="rc"><option value="">ทุกราย</option>${CONTRACTORS.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rph"> แนบภาคผนวกรูปถ่าย</label><div class="warn" style="font-weight:400">รวมเฉพาะใบงานที่ปิดงานแล้ว</div>`,'<button class="btn bs" data-a="x">ปิด</button><button class="btn btn-primary" id="rg">พิมพ์รายงาน</button>')}
-function genReport(){const f=$('#rf').value,e=$('#re').value,c=$('#rc').value,ph=$('#rph').checked;
+function repForm(){const t=today();modal('ออกรายงานส่งมอบงานจ้างเหมา',`<div><label class="field-label">งานที่ปฏิบัติตั้งแต่วันที่</label><input class="field-input" id="rf" type="date" value="${t.slice(0,8)}01"></div><div><label class="field-label">ถึงวันที่</label><input class="field-input" id="re" type="date" value="${t}"></div><div class="warn" style="font-weight:400">รวมเฉพาะใบงานที่ปิดงานแล้ว</div>`,'<button class="btn bs" data-a="x">ปิด</button><button class="btn btn-primary" id="rgt">พิมพ์ตาราง</button><button class="btn btn-primary" id="rgp">พิมพ์รูปภาพ</button>')}
+function genReport(mode){const f=$('#rf').value,e=$('#re').value,c=CONTRACTORS[0],ph=mode==='photo';
  const L=jobs.filter(j=>j.status==='closed'&&(!c||j.contractor===c)&&j.workDate>=f&&j.workDate<=e).sort((a,b)=>(a.workDate+a.id).localeCompare(b.workDate+b.id));
  if(!L.length)return toast('ไม่พบใบงานที่ปิดแล้วในช่วงวันที่นี้');
- const tot=L.reduce((a,j)=>a+(+rates[j.type]||0),0);if(!tot)toast('ยังไม่ได้ตั้งอัตราค่าจ้าง ยอดรวมจึงเป็น 0 (ตั้งได้ที่ ⚙️)');
- $('#slip').innerHTML=`<div class="rp"><h2>รายงานส่งมอบงานจ้างเหมา ติดตั้ง/สับเปลี่ยน/ถอดกลับมิเตอร์</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้</div>
+ const tot=L.reduce((a,j)=>a+(+rates[j.type]||0),0);if(!tot&&!ph)toast('ยังไม่ได้ตั้งอัตราค่าจ้าง ยอดรวมจึงเป็น 0 (ตั้งได้ที่ ⚙️)');
+ $('#slip').innerHTML=`<div class="rp"><div class="main"><h2>รายงานส่งมอบงานจ้างเหมา ติดตั้ง/สับเปลี่ยน/ถอดกลับมิเตอร์</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้</div>
 <p>ผู้รับจ้าง: ${esc(c||'ทุกราย')} &nbsp; งานที่ปฏิบัติระหว่างวันที่ ${bd(f)} ถึง ${bd(e)} &nbsp; พิมพ์เมื่อ ${bd(today())}</p>
 <table><tr><th>ลำดับ</th><th>วันที่ปฏิบัติงาน</th><th>เลขใบงาน</th><th>ชื่อผู้ใช้ไฟ</th><th>ประเภทงาน</th><th>มิเตอร์ติดตั้ง</th><th>มิเตอร์ถอดกลับ</th><th>ค่าจ้าง (บาท)</th></tr>
 ${L.map((j,i)=>`<tr><td>${i+1}</td><td>${bd(j.workDate)}</td><td>${j.id}</td><td>${esc(j.name)}</td><td>${esc(TYPES[j.type].t)}</td><td>${esc(j.newNo||'-')}</td><td>${esc(j.oldNo||'-')}</td><td class="n">${rates[j.type]?money(rates[j.type]):'-'}</td></tr>`).join('')}
-<tr><td colspan="7" style="text-align:right"><b>รวม ${L.length} ใบงาน</b></td><td class="n"><b>${money(tot)}</b></td></tr></table>
-<p>จำนวนเงิน (ตัวอักษร) <b>${bt(tot)}</b></p>
-<div class="sg"><div>ผู้รับจ้าง<br><br>(${esc(c||'........................')})<br>วันที่ ........................</div><div>ผู้ตรวจรับงาน<br><br>(${esc(OFFICER)})<br>วันที่ ........................</div></div>
-${ph?L.map(j=>`<div class="ph"><p><b>${j.id}</b> · ${esc(j.name)} · ${esc(TYPES[j.type].t)}</p><div class="pg">${SLOTS.filter(s=>j.ph?.[s.k]).map(s=>`<figure><img src="${pu(j.ph[s.k].id,600)}"><figcaption>${s.l}</figcaption></figure>`).join('')}</div></div>`).join(''):''}</div>`;
- close();setTimeout(()=>print(),ph?2500:300)}
+<tr><td colspan="7" style="text-align:right"><b>รวม</b></td><td class="n"><b>${money(tot)}</b></td></tr></table></div>
+
+${ph?L.map((j,n)=>{const ps=SLOTS.filter(s=>j.ph?.[s.k]);return`<div class="ph"><div class="phh"><div class="t">ภาคผนวกรูปถ่าย · ใบงาน ${esc(j.id)}</div><div class="m">ชื่อผู้ใช้ไฟ: <b>${esc(j.name)}</b> &nbsp;·&nbsp; ประเภท: ${esc(TYPES[j.type].t)} &nbsp;·&nbsp; วันที่ปฏิบัติงาน: ${bd(j.workDate)}</div><div class="m">${j.newNo?'มิเตอร์ติดตั้ง: <b>'+esc(j.newNo)+'</b> &nbsp;':''}${j.oldNo?'มิเตอร์ถอดกลับ: <b>'+esc(j.oldNo)+'</b>':''}</div></div><div class="pg">${ps.length?ps.map((s,k)=>`<figure><div class="im"><img src="${pu(j.ph[s.k].id,800)}"></div><figcaption>${k+1}. ${s.l}</figcaption></figure>`).join(''):'<p>ไม่มีรูปถ่าย</p>'}</div></div>`}).join(''):''}</div>`;
+ if(ph)$('#slip .main').remove();if(ph&&!$('#slip .pg figure')){close();return toast('ใบงานในช่วงนี้ไม่มีรูปถ่าย')}close();const im=[...$('#slip').querySelectorAll('img')];Promise.race([Promise.all(im.map(m=>m.complete?1:new Promise(r=>{m.onload=m.onerror=r}))),new Promise(r=>setTimeout(r,10000))]).then(()=>setTimeout(()=>print(),300))}
 // ===== รูปถ่าย: ย่อ/เก็บค้างในเครื่อง/ส่งขึ้น Drive ผ่าน Apps Script =====
 const pu=(id,n)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${n}`;
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('mc-q',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
@@ -660,7 +659,7 @@ const txt=j=>{const T=TYPES[j.type],m=k=>j[k]||'-';return[`ใบงาน ${j.i
 const collect=()=>{const p={};['workDate','newNo','newType','newUnit','phase','oldNo','oldType','oldUnit'].forEach(k=>{const e=$('#f-'+k);if(e)p[k]=e.value.trim()});['newNo','oldNo'].forEach(k=>{if(p[k])p[k]=p[k].toUpperCase()});return p};
 const val=j=>{const T=TYPES[j.type];if(!j.workDate)return'กรอกวันที่เข้าปฏิบัติงานก่อน';if(PH_ON){if(T.i&&!j.ph?.p1)return'ถ่ายรูปมิเตอร์ติดตั้งก่อน (ถ้ากำลังส่งรูป รอสักครู่)';if(T.o&&!j.ph?.q1)return'ถ่ายรูปมิเตอร์ที่ถอดก่อน (ถ้ากำลังส่งรูป รอสักครู่)'}if(T.i&&!(j.newType&&j.phase))return'เจ้าหน้าที่ยังไม่ได้กำหนดขนาดมิเตอร์/เฟสที่ติดตั้ง ให้แจ้งเจ้าหน้าที่';if(T.i&&!(j.newNo&&j.newUnit!==''))return'ส่วนติดตั้ง: กรอกเลขมิเตอร์และหน่วยให้ครบ';if(T.o&&!(j.oldNo&&j.oldType&&j.oldUnit!==''))return'ส่วนถอดกลับ: กรอกเลขมิเตอร์ ขนาด และหน่วยให้ครบ';return''};
 const dup=j=>{for(const k of['newNo','oldNo']){const o=j[k]&&jobs.find(x=>x.id!==j.id&&(x.newNo===j[k]||x.oldNo===j[k]));if(o)return`เลข ${j[k]} ซ้ำกับใบงาน ${o.id} บันทึกต่อหรือไม่`}return''};
-function save(j,x,chk){const p={...collect(),...x};if(chk){const m={...j,...p},e=val(m);if(e)return toast(e);if(PH_ON&&x.status==='closed'&&!j.ph?.ck)return toast('ถ่ายรูปตรวจรับงานก่อนปิดงาน');const w=dup(m);if(w&&!confirm(w))return}
+function save(j,x,chk){const p={...collect(),...x};if(chk){const m={...j,...p},e=val(m);if(e)return toast(e);const w=dup(m);if(w&&!confirm(w))return}
  p.updatedAt=Date.now();p.updatedBy=role==='officer'?OFFICER:me;setDoc(J(j.id),p,{merge:true}).catch(fail);toast(x.status?ST[x.status].l:'บันทึกแล้ว');if(x.status)close()}
 const opt=(L,v,ph)=>`<option value="">${ph}</option>${[...new Set([...L,...(v?[v]:[])])].map(z=>`<option${z===v?' selected':''}>${esc(z)}</option>`).join('')}`;
 function form(j){const v=j||{type:'new',route:'BTAH00',contractor:CONTRACTORS[0],payDate:today()};
@@ -687,7 +686,7 @@ function act(b){const i=b.id,j=find(sel);
  else if(i==='rt'){lastErr='';toast('กำลังส่งรูป…');flush()}
  else if(i==='tp')testRx();
  else if(i==='rpt')repForm();
- else if(i==='rg')genReport();
+ else if(i==='rgt')genReport('table');else if(i==='rgp')genReport('photo');
  else if(i==='rte')rateForm();
  else if(i==='rs')saveRates();
  else if(b.dataset.scan){const k=b.dataset.scan;scan(t=>{const v=nz(t);$('#f-'+k).value=v;toast(pea(v)?'สแกนได้ '+v:'ได้ค่า '+v+' (ไม่ใช่เลข PEA 8–11 หลัก ตรวจสอบก่อน)')})}
