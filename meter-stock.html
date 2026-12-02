@@ -18,6 +18,9 @@ body{background:var(--bg);color:var(--tx);font:15px/1.5 Sarabun,'Noto Sans Thai'
 nav{position:fixed;bottom:0;left:0;right:0;height:56px;display:flex;background:var(--sf);border-top:1px solid var(--bd);z-index:5}
 nav button{flex:1;background:none;border:0;color:var(--t2);font:700 14px Sarabun}
 nav button.on{color:var(--ac)}
+nav button small{display:block;font:400 10px/1.2 Sarabun;opacity:.75;margin-top:1px}
+.hint{background:var(--s2);border-left:3px solid var(--ac);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px;color:var(--t2);line-height:1.45}
+.hint b{color:var(--tx)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:12px;text-align:left;color:var(--tx);font:inherit;cursor:pointer}
 .tile b{display:block;font-size:28px}.tile span{font-size:13px;color:var(--t2)}
@@ -59,10 +62,11 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 <div class="tt"><b>คลังมิเตอร์</b><small id="duty"></small></div>
 <div class="hr"><button class="stat" id="stat" aria-live="polite"><span class="r1"><i class="dot" id="d1"></i><span id="t1">กำลังเชื่อมต่อ…</span></span><span class="r2" id="t2">พร้อมบันทึก</span></button><a class="hq" href="meter-stock-manual.html" target="_blank" rel="noopener" aria-label="คู่มือ" title="คู่มือ">?</a></div></header>
 
-<section class="pane on" id="p0"><div id="alerts"></div><div class="tiles" id="tiles"></div><div id="detail"></div></section>
+<section class="pane on" id="p0"><div class="hint"><b>ภาพรวม</b> — จำนวนมิเตอร์ในแต่ละที่ (คลัง รถ ช่าง ติดตั้งแล้ว ถอดรอส่งคืน) แตะการ์ดเพื่อดูเลขเครื่อง การ์ดสีแดง = จำนวนต่ำกว่ามาตรฐานที่กำหนด</div><div id="alerts"></div><div class="tiles" id="tiles"></div><div id="detail"></div></section>
 
 <section class="pane" id="p1">
 <div class="chips" id="acts"></div>
+<div class="hint" id="adesc"></div>
 <div class="card">
 <div id="destw"></div><div id="refw"></div>
 <div class="mu" style="margin-top:8px">ผู้บันทึก</div><select id="by"></select>
@@ -72,6 +76,7 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 </div></section>
 
 <section class="pane" id="p2">
+<div class="hint"><b>นับคลัง</b> — ตรวจนับมิเตอร์จริงในที่ที่เลือก สแกนทีละเครื่อง ระบบจะเทียบกับทะเบียน แล้วกด "บันทึกผลนับ"</div>
 <div class="mu">นับของจริงที่</div><select id="cl"><option value="stock">คลัง ทอห.</option><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><option value="removed">ถอดแล้ว รอส่งคืน</option></select>
 <div class="row"><input id="cn" placeholder="เลขเครื่อง พิมพ์หรือสแกน"><button class="btn g" id="cadd">เพิ่ม</button><button class="btn" id="csc">สแกน</button></div>
 <div id="cres"></div>
@@ -79,19 +84,21 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 </section>
 
 <section class="pane" id="p3">
+<div class="hint"><b>ประวัติ</b> — ค้นประวัติการเคลื่อนไหวของมิเตอร์ตามเลขเครื่อง และดู พิมพ์ หรือยืนยันรับใบส่งคืน บรก.</div>
 <div class="row"><input id="hq" placeholder="เลขเครื่อง"><button class="btn" id="hb">ค้นหา</button></div>
 <div id="hres"></div>
 <div class="card"><b>ใบส่งคืน บรก.</b><div id="rl"></div></div></section>
 
-<section class="pane" id="p4"><div class="mu" id="usince"></div><div id="ures"></div></section>
+<section class="pane" id="p4"><div class="hint"><b>ucube</b> — ucube ตัดคลังอัตโนมัติตอนช่างปิดใบงานแล้ว แท็บนี้ใช้ตรวจซ้ำรายการที่ยังไม่ตรง (ตัวเลขในวงเล็บที่เมนู) กด "แก้" เพื่อปรับทะเบียนตามใบงาน</div><div class="mu" id="usince"></div><div id="ures"></div></section>
 
 <section class="pane" id="p5">
+<div class="hint"><b>ซาก</b> — นำเข้าไฟล์มิเตอร์ชำรุดจาก SAP แล้วสแกนซากที่ค้นเจอ จากนั้นพิมพ์ใบติดมิเตอร์ หรือส่งคืน บรก.</div>
 <div class="card" style="margin-top:0"><b>ไฟล์มิเตอร์ชำรุดจาก SAP</b><div class="mu">ช่างดึงจาก SAP เป็น .xlsx แล้วนำเข้าที่นี่ ระบบอ่านยี่ห้อ ขนาด หน่วย สาเหตุให้เอง</div><input type="file" id="xf" accept=".xlsx,.xls"></div>
 <div class="row"><input id="fn" placeholder="เลขซากที่ค้นเจอ พิมพ์หรือสแกน"><button class="btn g" id="fadd">พบ</button><button class="btn" id="fsc">สแกน</button></div>
 <div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
 <div id="fl"></div></section>
 
-<nav><button class="on" data-p="0">ภาพรวม</button><button data-p="1">บันทึก</button><button data-p="2">นับคลัง</button><button data-p="4" id="unav">ucube</button><button data-p="5">ซาก</button><button data-p="3">ประวัติ</button></nav>
+<nav><button class="on" data-p="0" title="ดูยอดมิเตอร์คงเหลือแต่ละที่">ภาพรวม<small>ยอดคงเหลือ</small></button><button data-p="1" title="รับ จ่าย คืน ติดตั้ง ถอด ส่งคืน">บันทึก<small>รับ/จ่าย/ติดตั้ง</small></button><button data-p="2" title="ตรวจนับของจริงเทียบทะเบียน">นับคลัง<small>ตรวจของจริง</small></button><button data-p="4" id="unav" title="เทียบใบงาน ucube กับทะเบียน"><span id="unavt">ucube</span><small>เทียบใบงาน</small></button><button data-p="5" title="ตามหามิเตอร์ชำรุดจาก SAP">ซาก<small>ตามหาซาก</small></button><button data-p="3" title="ค้นประวัติและใบส่งคืน">ประวัติ<small>ค้น/ใบส่งคืน</small></button></nav>
 <div id="scan"><div id="qr"></div><div class="row"><button class="btn g" id="tor">ไฟฉาย</button><button class="btn" id="scx">ปิดกล้อง</button></div></div>
 <div id="toast"></div>
 <div id="slip"></div>
@@ -106,12 +113,12 @@ const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:
 const HOLD=['truck','pickup','person'],KIT={truck:4};
 const TECH=['ชาคริต','อนลัส','นิติพัฒน์','สัตตยา'],WORK=['ประเสริฐ','ดนุภพ','ชารี','สุกนต์ธี','พุฒิพงศ์','จักรพันธ์','ธนภัทร','ชัยภูมิ (ผู้รับเหมา)'];
 const ACT={
-receive:{t:'รับเข้าจาก บรก.',from:[null],to:'stock'},
-issue:{t:'จ่ายออกจากคลัง',from:['stock'],dest:1},
-back:{t:'คืนเข้าคลัง',from:HOLD,to:'stock'},
-install:{t:'ติดตั้งหน้างาน',from:['stock',...HOLD],to:'installed',ref:'เลขใบงาน / REQ_NO'},
-pull:{t:'รับตัวเก่าที่ถอด',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
-ret:{t:'ส่งคืน บรก.',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน (เว้นว่าง = ออกเลขให้เอง)'}};
+receive:{t:'รับเข้าจาก บรก.',d:'รับมิเตอร์ใหม่จาก บรก. เข้าคลัง ทอห. สแกนเลขเครื่องแล้วกดบันทึก ยอดในคลังจะเพิ่มขึ้น',from:[null],to:'stock'},
+issue:{t:'จ่ายออกจากคลัง',d:'เบิกมิเตอร์จากคลัง ทอห. ให้รถแก้ไฟ รถกระบะ ช่าง หรือคนงาน เลือกปลายทางที่ช่อง "จ่ายให้" (จ่ายได้เฉพาะเครื่องที่อยู่ในคลัง)',from:['stock'],dest:1},
+back:{t:'คืนเข้าคลัง',d:'นำมิเตอร์ที่เหลือจากรถ รถกระบะ หรือที่ช่างถืออยู่ กลับเข้าคลัง ทอห.',from:HOLD,to:'stock'},
+install:{t:'ติดตั้งหน้างาน',d:'บันทึกว่าติดตั้งมิเตอร์ที่หน้างานแล้ว ใส่เลขใบงาน / REQ_NO ใช้ได้กับเครื่องจากคลัง รถ หรือที่ช่างถืออยู่',from:['stock',...HOLD],to:'installed',ref:'เลขใบงาน / REQ_NO'},
+pull:{t:'รับตัวเก่าที่ถอด',d:'รับมิเตอร์ตัวเก่าที่ถอดจากหน้างาน ใส่เลขใบงาน / REQ_NO สถานะจะเป็น "ถอดแล้ว รอส่งคืน"',from:[null,'installed'],to:'removed',ref:'เลขใบงาน / REQ_NO'},
+ret:{t:'ส่งคืน บรก.',d:'ส่งมิเตอร์ที่ถอดแล้วคืน บรก. ระบบออกใบส่งคืนให้ (เว้นเลขที่ว่างไว้ = ออกเลขอัตโนมัติ) และพิมพ์รายงานได้',from:['removed'],to:'returned',ref:'เลขที่ใบส่งคืน (เว้นว่าง = ออกเลขให้เอง)'}};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -121,7 +128,7 @@ const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{8,11}$/.test(s);
 const day=i=>Math.floor((Date.now()-i.t)/864e5);
 const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2200+m.length*50)};
-let rets=[],items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
+let itOk=false,rets=[],items={},act='issue',batch=[],cb=[],by=localStorage.getItem('ms-by')||'',openK=null;
 
 let cn='wait',pend=false,cerr='';const sv={n:0,t:0,err:''};
 function net(){
@@ -135,7 +142,7 @@ function track(p){sv.n++;net();return p.then(()=>{sv.n--;sv.t=Date.now();sv.err=
 $('#stat').onclick=()=>toast(`ฐานข้อมูล: ${$('#t1').textContent}${cn==='err'&&cerr?' ('+cerr+')':''} · ${sv.err?'บันทึกผิดพลาด ('+sv.err+')':sv.t?'บันทึกล่าสุด '+new Date(sv.t).toLocaleTimeString('th-TH'):'ยังไม่มีการบันทึกในรอบนี้'}${sv.n?' · รอส่ง '+sv.n+' รายการ':''}`);
 setTimeout(()=>{if(cn==='wait'){cn='off';net()}},8000);
 addEventListener('online',net);addEventListener('offline',net);
-onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;cn=s.metadata.fromCache?(navigator.onLine?'wait':'off'):'on';net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru();rf()},e=>{cn='err';cerr=e.code||e.message;net()});
+onSnapshot(collection(db,'meterItems'),{includeMetadataChanges:true},s=>{pend=s.metadata.hasPendingWrites;itOk=!s.metadata.fromCache;cn=s.metadata.fromCache?(navigator.onLine?'wait':'off'):'on';net();items={};s.forEach(d=>items[d.id]=d.data());ov();rb();rc();ru();rf()},e=>{cn='err';cerr=e.code||e.message;net()});
 
 function ov(){
 const g={};Object.entries(items).forEach(([s,i])=>(g[i.loc]=g[i.loc]||[]).push([s,i]));
@@ -153,6 +160,7 @@ const opt=a=>a.map(n=>`<option value="p:${n}">${n}</option>`).join('');
 function ra(){
 const a=ACT[act];
 $('#acts').innerHTML=Object.entries(ACT).map(([k,v])=>`<button class="chip${k===act?' on':''}" data-a="${k}">${v.t}</button>`).join('');
+$('#adesc').innerHTML='<b>'+a.t+'</b> — '+a.d;
 $('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><optgroup label="ช่าง">${opt(TECH)}</optgroup><optgroup label="คนงาน / ผู้รับเหมา">${opt(WORK)}</optgroup></select>`:'';
 $('#refw').innerHTML=a.ref?`<div class="mu" style="margin-top:8px">${a.ref}</div><input id="ref">`:'';
 if(act==='ret')$('#ref').placeholder=nextRef();
@@ -205,39 +213,47 @@ track(setDoc(doc(db,'meterCounts',String(t)),{l,by:b,t,n:cb.length,miss:exp.filt
 $('#hb').onclick=async()=>{
 const s=nz($('#hq').value);if(!s)return;
 const q=await getDocs(query(collection(db,'meterMoves'),where('s','==',s))),m=q.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t),i=items[s];
-$('#hres').innerHTML=`<div class="card"><b>${esc(s)}</b><div class="mu">${i?`ตอนนี้: ${LOC[i.loc]}${i.who?' ('+esc(i.who)+')':''}`:'ไม่พบในทะเบียน'}</div>${m.map(x=>`<div class="it"><span>${fmt(x.t)} ${ACT[x.act]?ACT[x.act].t:''}<br><span class="mu">${x.from?LOC[x.from]:'ภายนอก'} → ${LOC[x.to]}${x.who?' ('+esc(x.who)+')':''}${x.ref?' · '+esc(x.ref):''}</span></span><span class="mu">${esc(x.by)}</span></div>`).join('')}</div>`;
+$('#hres').innerHTML=`<div class="card"><b>${esc(s)}</b><div class="mu">${i?`ตอนนี้: ${LOC[i.loc]}${i.who?' ('+esc(i.who)+')':''}`:'ไม่พบในทะเบียน'}</div>${m.map(x=>`<div class="it"><span>${fmt(x.t)} ${ACT[x.act]?ACT[x.act].t:x.act==='undo'?'ย้อนรายการ':''}<br><span class="mu">${x.from?LOC[x.from]:'ภายนอก'} → ${x.to?LOC[x.to]:'ออกจากทะเบียน'}${x.via==='ucube'?' · ucube':''}${x.who?' ('+esc(x.who)+')':''}${x.ref?' · '+esc(x.ref):''}</span></span><span class="mu">${esc(x.by)}</span></div>`).join('')}</div>`;
 };
 
-const SINCE=new Date(new URLSearchParams(location.search).get('since')||'2027-01-01'),K=s=>nz(String(s||'')).replace(/[^0-9A-Z]/g,'').replace(/^0+/,'');
-let tk=[];
-onSnapshot(collection(db,'ucube_tickets'),s=>{tk=s.docs.map(d=>d.data());ru()});
+const SP=new URLSearchParams(location.search).get('since'),SINCE=(d=>isNaN(d)?new Date('2000-01-01'):d)(new Date(SP||'2000-01-01')),K=s=>nz(String(s||'')).replace(/[^0-9A-Z]/g,'').replace(/^0+/,''),cl=s=>nz(String(s||'').replace(/\s+/g,''));
+let tk=[],tkOk=false,tkErr='';
+onSnapshot(collection(db,'ucube_tickets'),s=>{tk=s.docs.map(d=>d.data());tkOk=!s.metadata.fromCache;tkErr='';ru()},e=>{tkErr=e.code||e.message;ru()});
 function mism(){
 const m={},out=[],cnt={};Object.entries(items).forEach(([s,i])=>m[K(s)]=[s,i]);
-const live=tk.filter(t=>(t.updatedAt||0)>=SINCE.getTime()&&['field','sap'].includes(t.status));
+const live=tk.filter(t=>(t.closedAt||0)>=SINCE.getTime()&&['field','sap'].includes(t.status));
 live.forEach(t=>{const n=K(t.newMeterNo);if(n)cnt[n]=(cnt[n]||0)+1});
-live.forEach(t=>{const n=K(t.newMeterNo),o=K(t.peanoMeter);
+live.forEach(t=>{const n=K(t.newMeterNo),o=K(t.peanoMeter),nr=cl(t.newMeterNo),or=cl(t.peanoMeter);
 if(!n)out.push({t,m:'ปิดสับเปลี่ยนแล้ว แต่ไม่ได้ลงเลขเครื่องใหม่'});
 else{if(cnt[n]>1)out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ซ้ำหลายใบงาน`});
 const e=m[n];
-if(!e)out.push({t,k:'new',s:nz(t.newMeterNo),m:`เครื่องใหม่ ${t.newMeterNo} ไม่อยู่ในทะเบียน`,fix:1});
+if(!pea(nr))out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ไม่ใช่เลข PEA (8-11 หลัก) ให้แก้เลขที่ ucube`});
+else if(!e)out.push({t,m:`เครื่องใหม่ ${t.newMeterNo} ไม่อยู่ในทะเบียน (ตรวจเลขที่ ucube หรือรับเข้าทะเบียนก่อน)`});
 else if(e[1].loc!=='installed')out.push({t,k:'new',s:e[0],m:`เครื่องใหม่ ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:ACT.install.from.includes(e[1].loc)})}
 if(o){const e=m[o];
-if(!e)out.push({t,k:'old',s:nz(t.peanoMeter),m:`ตัวเก่า ${t.peanoMeter} ยังไม่รับเข้า`,fix:1});
+if(!e)out.push({t,k:'old',s:or,m:`ตัวเก่า ${t.peanoMeter} ยังไม่รับเข้า`,fix:pea(or)});
 else if(!['removed','returned'].includes(e[1].loc))out.push({t,k:'old',s:e[0],m:`ตัวเก่า ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:e[1].loc==='installed'})}});
 return out}
 function ru(){
-const l=mism();$('#unav').textContent=l.length?`ucube (${l.length})`:'ucube';
-$('#usince').textContent='ใบงาน ucube ที่ปิดสับเปลี่ยนตั้งแต่ '+SINCE.toLocaleDateString('th-TH')+' เทียบกับทะเบียนมิเตอร์';
+$('#usince').textContent=SP?'ใบงาน ucube ที่ปิดสับเปลี่ยนตั้งแต่ '+SINCE.toLocaleDateString('th-TH')+' เทียบกับทะเบียนมิเตอร์':'ucube ตัดคลังอัตโนมัติตอนช่างปิดใบงาน แท็บนี้ตรวจซ้ำว่ายังมีใบงานที่ทะเบียนไม่ตรงหรือไม่';
+if(tkErr){$('#unavt').textContent='ucube';$('#ures').innerHTML=`<div class="card er">โหลดใบงาน ucube ไม่ได้ (${esc(tkErr)}) จึงยังตรวจไม่ได้</div>`;return}
+if(!itOk||!tkOk){$('#unavt').textContent='ucube';$('#ures').innerHTML='<div class="card mu">กำลังโหลดข้อมูลจากระบบ… ยังตรวจไม่ได้ (ถ้าออฟไลน์จะตรวจได้เมื่อมีสัญญาณ)</div>';return}
+const l=mism();$('#unavt').textContent=l.length?`ucube (${l.length})`:'ucube';
 const f=l.filter(x=>x.fix);
-$('#ures').innerHTML=l.length?`<button class="btn" id="ufa" style="width:100%;margin-top:8px"${f.length?'':' disabled'}>แก้ตามใบงานทั้งหมด ${f.length} รายการ</button>`+l.map((x,i)=>`<div class="card"><div class="it" style="border:0"><span>${esc(x.m)}<br><span class="mu">${esc(x.t.reqNo)} · ${esc(x.t.customerName||'')}</span></span>${x.fix?`<button class="chip" data-u="${i}">แก้</button>`:''}</div></div>`).join(''):'<div class="card ok">ucube ตรงกับทะเบียนทุกใบงาน</div>';
-$('#ures').onclick=e=>{const b=e.target.closest('[data-u]'),a=e.target.closest('#ufa');if(b)fixu([l[b.dataset.u]]);else if(a)fixu(f)}}
+$('#ures').innerHTML=l.length?`<button class="btn" id="ufa" style="width:100%;margin-top:8px"${f.length?'':' disabled'}>แก้ตามใบงานทั้งหมด ${f.length} รายการ</button>`+l.map((x,i)=>`<div class="card"><div class="it" style="border:0"><span>${esc(x.m)}<br><span class="mu">${esc(x.t.reqNo)} · ${esc(x.t.customerName||'')}${x.t.worker?' · '+esc(x.t.worker):''}</span></span>${x.fix?`<button class="chip" data-u="${i}">แก้</button>`:''}</div></div>`).join(''):'<div class="card ok">ucube ตรงกับทะเบียนทุกใบงาน</div>';
+}
+$('#ures').onclick=e=>{const b=e.target.closest('[data-u]'),a=e.target.closest('#ufa');if(!itOk||!tkOk||tkErr)return;const l=mism(),f=l.filter(x=>x.fix);if(b)fixu([l[b.dataset.u]]);else if(a)fixu(f)}
+
 async function fixu(list){
 const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก');
-const w=writeBatch(db),t=Date.now(),seen=new Set();let n=0;
-list.forEach(x=>{if(!x.fix||seen.has(x.k+x.s))return;seen.add(x.k+x.s);
-const from=items[x.s]?items[x.s].loc:null,to=x.k==='new'?'installed':'removed',act=x.k==='new'?'install':'pull',ref=x.t.reqNo;
-w.set(doc(db,'meterItems',x.s),{loc:to,who:'',ref,t});
-w.set(doc(db,'meterMoves',t+'_'+x.s+'_'+act),{s:x.s,act,from,to,who:'',ref,by:b,t,via:'ucube'});n++});
+const w=writeBatch(db),seen=new Set(),tix={};let n=0;
+list.forEach(x=>{if(!x||!x.fix||seen.has(x.k+x.s))return;seen.add(x.k+x.s);
+const reqNo=x.t.reqNo,t=x.t.closedAt||Date.now(),by=x.t.worker||b,it=items[x.s],prev=it?{loc:it.loc,who:it.who||'',ref:it.ref||'',t:it.t||0}:null,
+from=prev?prev.loc:null,nw=x.k==='new',to=nw?'installed':'removed',act=nw?'install':'pull';
+w.set(doc(db,'meterItems',x.s),{loc:to,who:'',ref:reqNo,t});
+w.set(doc(db,'meterMoves',`${reqNo}_${x.s}_${act}`),{s:x.s,act,from,to,who:'',ref:reqNo,by,t,via:'ucube'});
+const o=tix[reqNo]=tix[reqNo]||{};o[nw?'in':'out']=x.s;o[nw?'inPrev':'outPrev']=prev;n++});
+Object.entries(tix).forEach(([r,o])=>w.set(doc(db,'ucube_tickets',r),{stk:o},{merge:true}));
 if(!n)return;
 track(w.commit()).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast(`แก้แล้ว ${n} เครื่อง`)}
 
