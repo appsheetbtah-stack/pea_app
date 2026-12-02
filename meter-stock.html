@@ -55,7 +55,10 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .tg{page:port;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:89mm;border-top:1px solid #000;border-left:1px solid #000;break-after:page}.tg:last-child{break-after:auto}
 .tag{border-right:1px solid #000;border-bottom:1px solid #000;padding:9mm 6mm;font-size:16px;line-height:2.3}
 .tag div{display:flex;gap:6px}.tag u{flex:1;text-decoration:none;border-bottom:1px dotted #000;padding-left:6px;min-height:1.2em}
-.tag .no{font-size:20px;font-weight:700}}
+.tag .no{font-size:20px;font-weight:700}
+.tp{color:#000;background:#fff;font:13px/1.8 Sarabun,'Noto Sans Thai',sans-serif;break-after:page;padding:1mm 0 3mm}.tp:last-child{break-after:auto}
+.tp div{display:flex;gap:4px;align-items:flex-end}.tp u{flex:1;text-decoration:none;border-bottom:1px dotted #000;padding-left:4px;min-height:1.2em;word-break:break-word}
+.tp .no{font-size:18px;font-weight:700}}
 @page land{size:A4 landscape;margin:10mm}@page port{size:A4 portrait;margin:10mm}
 </style></head><body>
 <header class="top"><a href="index.html">← กลับ</a>
@@ -95,7 +98,7 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 <div class="hint"><b>ซาก</b> — นำเข้าไฟล์มิเตอร์ชำรุดจาก SAP แล้วสแกนซากที่ค้นเจอ จากนั้นพิมพ์ใบติดมิเตอร์ หรือส่งคืน บรก.</div>
 <div class="card" style="margin-top:0"><b>ไฟล์มิเตอร์ชำรุดจาก SAP</b><div class="mu">ช่างดึงจาก SAP เป็น .xlsx แล้วนำเข้าที่นี่ ระบบอ่านยี่ห้อ ขนาด หน่วย สาเหตุให้เอง</div><input type="file" id="xf" accept=".xlsx,.xls"></div>
 <div class="row"><input id="fn" placeholder="เลขซากที่ค้นเจอ พิมพ์หรือสแกน"><button class="btn g" id="fadd">พบ</button><button class="btn" id="fsc">สแกน</button></div>
-<div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
+<div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><select id="tgsz" title="ขนาดกระดาษ" style="width:auto"><option value="a4">A4 (6 ใบ/แผ่น)</option><option value="80">POS 80 มม.</option></select><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
 <div id="fl"></div></section>
 
 <nav><button class="on" data-p="0" title="ดูยอดมิเตอร์คงเหลือแต่ละที่">ภาพรวม<small>ยอดคงเหลือ</small></button><button data-p="1" title="รับ จ่าย คืน ติดตั้ง ถอด ส่งคืน">บันทึก<small>รับ/จ่าย/ติดตั้ง</small></button><button data-p="2" title="ตรวจนับของจริงเทียบทะเบียน">นับคลัง<small>ตรวจของจริง</small></button><button data-p="4" id="unav" title="เทียบใบงาน ucube กับทะเบียน"><span id="unavt">ucube</span><small>เทียบใบงาน</small></button><button data-p="5" title="ตามหามิเตอร์ชำรุดจาก SAP">ซาก<small>ตามหาซาก</small></button><button data-p="3" title="ค้นประวัติและใบส่งคืน">ประวัติ<small>ค้น/ใบส่งคืน</small></button></nav>
@@ -275,19 +278,31 @@ if(p){const r=rets.find(x=>rid(x.ref)===p.dataset.pr);if(r)slip(r)}
 if(c){const n=prompt('ชื่อผู้รับของ กฟส.บรก.');if(n&&n.trim()){track(setDoc(doc(db,'meterReturns',c.dataset.rc),{rcv:Date.now(),rcvBy:n.trim()},{merge:true})).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message));toast('บันทึกการรับแล้ว')}}};
 onSnapshot(collection(db,'meterReturns'),s=>{rets=s.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t);rr();ov()});
 
-let info={},sel=new Set();
+let info={},sel=new Set(),fq='',fmax=100;
+const isN=s=>(info[s]&&info[s].batch||'')==='N',ckind=c=>/^ป\./.test(c)?'เปลี่ยน/สับเปลี่ยน':/^ถ\./.test(c)?'ถอดกลับ':'';
 onSnapshot(collection(db,'meterInfo'),s=>{info={};s.forEach(d=>info[d.id]=d.data());rf()});
 const st=s=>{const i=items[s];return i&&i.loc==='removed'?'f':i&&i.loc==='returned'?'d':'m'};
 function rf(){
-const ks=Object.keys(info),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
-$('#fl').innerHTML=`<div class="card"><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}</div>${ks.length?'':'<div class="mu">ยังไม่มีไฟล์ SAP เลือกไฟล์ด้านบน</div>'}${[...f,...m].map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${esc(x.brand)} · ${esc(x.amp)} · ${esc(x.cause)}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}</div>`}
+const nN=Object.keys(info).filter(isN).length,ks=Object.keys(info).filter(s=>!isN(s)),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
+const all=[...f,...m].filter(s=>!fq||(s+' '+(info[s].brand||'')+' '+(info[s].amp||'')+' '+(info[s].cause||'')).toLowerCase().includes(fq)),shown=all.slice(0,fmax);
+$('#fl').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button></span><button class="chip" id="fclr" style="color:#c0392b;border-color:#c0392b">ล้างข้อมูล SAP</button></div><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}${nN?` · มิเตอร์ใหม่ N ${nN} (ไม่นำมาเทียบ)`:''}</div>${ks.length?'':'<div class="mu">ยังไม่มีไฟล์ SAP เลือกไฟล์ด้านบน</div>'}<input id="fqi" placeholder="กรอง เลข/ขนาด/สาเหตุ" value="${esc(fq)}" style="margin-top:6px">${shown.map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${[x.brand,x.amp,x.cause].filter(Boolean).map(esc).join(' · ')}${ckind(x.cause)?` <b>[${ckind(x.cause)}]</b>`:''}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}${all.length>shown.length?`<button class="chip" id="fmore">แสดงเพิ่ม (เหลือ ${all.length-shown.length})</button>`:''}</div>`;
+if(fq){const i=$('#fqi');i.focus();i.setSelectionRange(fq.length,fq.length)}}
+$('#fl').oninput=e=>{if(e.target.id==='fqi'){fq=e.target.value.trim().toLowerCase();fmax=100;rf()}};
 $('#fl').onchange=e=>{const c=e.target.closest('[data-f]');if(c)c.checked?sel.add(c.dataset.f):sel.delete(c.dataset.f)};
-$('#fl').onclick=e=>{if(e.target.id==='fsa'){Object.keys(info).filter(s=>st(s)==='f').forEach(s=>sel.add(s));rf()}};
+$('#fl').onclick=async e=>{if(e.target.id==='fclr'){
+if(!confirm('ล้างรายการที่นำเข้าจาก SAP ทั้งหมด?\n(ทะเบียนมิเตอร์และประวัติไม่ถูกลบ)'))return;
+const bt=e.target;bt.disabled=true;bt.textContent='กำลังล้าง...';
+try{let n=0;for(let r=0;r<20;r++){const sn=await getDocs(collection(db,'meterInfo'));if(sn.empty)break;
+for(let i=0;i<sn.docs.length;i+=400){const w=writeBatch(db);sn.docs.slice(i,i+400).forEach(d=>w.delete(d.ref));await track(w.commit());n+=Math.min(400,sn.docs.length-i)}}
+sel.clear();fq='';toast(`ล้างรายการ SAP แล้ว ${n} รายการ`)}catch(x){toast('ล้างไม่สำเร็จ: '+x.message)}
+rf();return}
+if(e.target.id==='fmore'){fmax+=200;rf();return}if(e.target.id==='fsa'){Object.keys(info).filter(s=>st(s)==='f').forEach(s=>sel.add(s));rf()}};
 function found(r){
 if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');
 const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(found);
 const s=nz(r);if(!s)return;
 if(!info[s])return toast(s+' ไม่อยู่ในรายการ SAP');
+if(isN(s))return toast(s+' เป็นมิเตอร์ใหม่ (N) ไม่ใช่ซาก');
 const k=st(s);if(k==='d')return toast(s+' ส่งคืนไปแล้ว');
 if(k==='m'){const it=items[s];if(it&&it.loc!=='installed')return toast(`${s} อยู่ที่ ${LOC[it.loc]} ไม่ใช่ซาก`);
 const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
@@ -301,22 +316,32 @@ $('#fn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length
 $('#fsc').onclick=()=>scan(found);
 const pick=()=>[...sel].filter(s=>st(s)==='f');
 function tags(l){
+const sz=$('#tgsz').value;localStorage.setItem('ms-tgsz',sz);let st=document.getElementById('pgsz');if(!st){st=document.createElement('style');st.id='pgsz';document.head.appendChild(st)}
+if(sz!=='a4'){st.textContent=`@page{size:${sz}mm auto;margin:2mm}`;
+$('#slip').innerHTML=l.map(s=>{const x=info[s]||{};return`<div class="tp w${sz}"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('');setTimeout(()=>print(),200);return}
+st.textContent='';
 const pg=[];for(let i=0;i<l.length;i+=6)pg.push(l.slice(i,i+6));
 $('#slip').innerHTML=pg.map(p=>`<div class="tg">${p.map(s=>{const x=info[s]||{};return`<div class="tag"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('')}</div>`).join('');
 setTimeout(()=>print(),200)}
+$('#tgsz').value=(['a4','80'].includes(localStorage.getItem('ms-tgsz'))?localStorage.getItem('ms-tgsz'):'a4');
 $('#ftag').onclick=()=>{const l=pick();l.length?tags(l):toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน')};
 $('#fret').onclick=()=>{const l=pick();if(!l.length)return toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน');act='ret';batch=l;ra();document.querySelector('nav button[data-p="1"]').click()};
 function parseSap(wb){
-const K=[['pea','หมายเลข PEA'],['brand','บริษัทผู้ผลิต'],['type','ประเภทอุปกรณ์'],['phase','เฟส'],['amp','แอมป์'],['inst1','วันติดตั้งครั้งแรก'],['inst','วันที่ติดตั้ง'],['wd','วันที่ถอนคืน'],['units','หน่วยถอนคืน'],['cause','สาเหตุ']],out=[];let col={};
+const K=[['pea',['หมายเลข PEA']],['brand',['บริษัทผู้ผลิต','ผู้ผลิต','ยี่ห้อ']],['desc',['คำอธิบายรหัสพัสดุ','รายละเอียดพัสดุ']],['type',['ประเภทอุปกรณ์']],['phase',['เฟส']],['amp',['แอมป์']],['inst1',['วันติดตั้งครั้งแรก']],['inst',['วันที่ติดตั้ง']],['wd',['วันที่ถอนคืน']],['units',['หน่วยถอนคืน']],['cause',['สาเหตุ']],['batch',['แบทช์สต็อค','แบตช์สต็อค','แบทช์','Batch']]],map=new Map();let col={},dup=0;
 Object.values(wb.Sheets).forEach(ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).forEach(r=>{
-if(r.some(c=>String(c).includes('หมายเลข PEA'))){col={};r.forEach((c,i)=>K.forEach(([k,m])=>{if(String(c).includes(m)&&col[k]===undefined)col[k]=i}));return}
-const s=nz(String(r[col.pea]??'').replace(/,/g,''));if(!/^\d{8,11}$/.test(s))return;
-const g=k=>String(r[col[k]]??'').trim(),o={t:Date.now()};K.slice(1).forEach(([k])=>o[k]=g(k));out.push([s,o])}));
-out.col=col;return out}
+if(r.some(c=>String(c).includes('หมายเลข PEA'))){col={};r.forEach((c,i)=>K.forEach(([k,al])=>{if(col[k]===undefined&&al.some(m=>String(c).includes(m)))col[k]=i}));return}
+if(col.pea===undefined)return;
+const s=nz(String(r[col.pea]??'').replace(/[,\s]/g,''));if(!/^\d{8,11}$/.test(s))return;
+const g=k=>col[k]===undefined?'':String(r[col[k]]??'').trim(),o={t:Date.now()};
+K.slice(1).forEach(([k])=>o[k]=g(k));
+o.batch=o.batch.toUpperCase();
+if(map.has(s)){dup++;const old=map.get(s);Object.keys(o).forEach(k=>{if(!old[k]&&o[k])old[k]=o[k]})}else map.set(s,o)}));
+const out=[...map];out.col=col;out.dup=dup;return out}
 $('#xf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
 try{const rows=parseSap(XLSX.read(await f.arrayBuffer(),{type:'array'}));
 if(!rows.length)toast('ไม่พบเลข PEA ในไฟล์ ตรวจว่ามีหัวตาราง หมายเลข PEA');
-else{const lb={brand:'บริษัทผู้ผลิต',amp:'แอมป์',units:'หน่วยถอนคืน',cause:'สาเหตุ'},ms=Object.keys(lb).filter(k=>rows.col[k]===undefined).map(k=>lb[k]);for(let i=0;i<rows.length;i+=400){const w=writeBatch(db);rows.slice(i,i+400).forEach(([s,o])=>w.set(doc(db,'meterInfo',s),o,{merge:true}));track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}toast(`นำเข้า ${rows.length} รายการ`+(ms.length?` แต่ไม่พบคอลัมน์: ${ms.join(', ')}`:''))}}
+else{for(let i=0;i<rows.length;i+=400){const w=writeBatch(db);rows.slice(i,i+400).forEach(([s,o])=>w.set(doc(db,'meterInfo',s),o,{merge:true}));track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}
+const nn=rows.filter(x=>x[1].batch==='N').length;toast(`นำเข้า ${rows.length} รายการ (ซาก ${rows.length-nn} · มิเตอร์ใหม่ N ${nn})`+(rows.dup?` ซ้ำ ${rows.dup} ข้าม`:''))}}
 catch(x){toast('อ่านไฟล์ไม่ได้: '+x.message)}e.target.value=''};
 
 let buf='',bt=0;
