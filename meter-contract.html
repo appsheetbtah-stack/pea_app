@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="th"><head>
+<script>(function(){var s=localStorage.getItem('pea-theme');var t=s||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t)})()</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>งานจ้างเหมามิเตอร์ - PEA</title>
+<meta name="theme-color" content="#0f1923">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f1923; --surface:#162030; --surface2:#1e2d3d; --border:#2a3f55;
+  --accent:#f5a623; --accent2:#e05c2a; --blue:#3b9ede; --green:#2ecc71; --red:#e74c3c;
+  --yellow:#f39c12; --text:#e8f0f8; --text2:#a9bdd1;
+  --mono:'IBM Plex Mono',monospace; --sans:'Sarabun','Noto Sans Thai','Leelawadee UI','Tahoma',sans-serif;
+  --topbar:52px; --botnav:56px;
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  --bg:#e7ebf1;
+  --surface:#ffffff;
+  --surface2:#e3e8f0;
+  --border:#d2dae4;
+  --accent:#d97f0a;
+  --text:#131f2b;
+  --text2:#5b6b7d;
+  color-scheme: light;
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.5; }
+
+/* ── TOPBAR ── */
+.topbar {
+  position:fixed; top:0; left:0; right:0; height:var(--topbar); z-index:600;
+  background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 12px;
+}
+.back-btn {
+  color:var(--text2); text-decoration:none; font-size:13px;
+  display:flex; align-items:center; gap:4px;
+  padding:6px 10px; border:1px solid var(--border); border-radius:6px;
+  flex-shrink:0; transition:color .15s;
+}
+.back-btn:hover { color:var(--accent); border-color:var(--accent); }
+.topbar-title {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px;
+  white-space:nowrap; pointer-events:none;
+}
+.meter-icon { flex-shrink:0; }
+.topbar-status {
+  display:flex; align-items:center; justify-content:flex-end; gap:4px;
+  font-size:11.5px; font-weight:700; color:var(--accent); white-space:nowrap;
+}
+.topbar-status .spin { display:inline-block; animation:spin 1s linear infinite; font-size:13px; }
+@keyframes spin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.topbar-btn {
+  background:var(--surface2); border:1px solid var(--border); color:var(--text);
+  width:34px; height:34px; border-radius:8px; font-size:16px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.topbar-btn:active { border-color:var(--accent); color:var(--accent); }
+
+/* ── TAB CONTENT ── */
+.tab-pane { position:fixed; top:var(--topbar); left:0; right:0; bottom:var(--botnav); overflow-y:auto; display:none; }
+.tab-pane.active { display:block; }
+.tab-pane.map-pane { display:none; overflow:hidden; flex-direction:column; }
+.tab-pane.map-pane.active { display:flex; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0; height:var(--botnav); z-index:600;
+  background:var(--surface); border-top:1px solid var(--border); display:flex;
+  box-shadow:0 -6px 18px rgba(0,0,0,.35);
+}
+.nav-btn {
+  flex:1; background:none; border:none; color:var(--text2); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:3px; cursor:pointer; padding:6px 4px;
+  transition:color .2s;
+}
+.nav-btn.active { color:var(--accent); }
+.nav-btn:active .nav-icon { transform:scale(.88); }
+.nav-icon {
+  font-size:19px; width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+  border-radius:50%; border:1.5px solid transparent; transition:all .2s cubic-bezier(.34,1.56,.64,1);
+}
+.nav-btn.active .nav-icon {
+  transform:translateY(-3px) scale(1.06);
+}
+.nav-label { font-size:11px; font-weight:600; }
+.nav-btn.active .nav-label { font-weight:700; }
+
+/* ── LIST PANE ── */
+.list-wrap { padding:12px; display:flex; flex-direction:column; gap:12px; }
+.search-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:10px 14px; display:flex; align-items:center; gap:8px;
+}
+.search-box input { flex:1; background:none; border:none; color:var(--text); font-family:var(--sans); font-size:14px; line-height:1.5; outline:none; }
+.filter-row { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; }
+.filter-row::-webkit-scrollbar { display:none; }
+.outstanding-banner {
+  display:none; align-items:center; gap:8px; padding:10px 12px; border-radius:10px;
+  font-size:13.5px; font-weight:600; margin-bottom:10px;
+}
+.outstanding-banner.show { display:flex; }
+.outstanding-banner.pending { background:#e74c3c; color:#fff; border:1px solid #c0392b; }
+.outstanding-banner.done    { background:#2ecc71; color:#0b2b18; border:1px solid #27ae60; }
+.filter-chip {
+  flex-shrink:0; border:1px solid var(--border); background:var(--surface2); color:var(--text2);
+  font-family:var(--sans); font-size:13px; font-weight:600; padding:7px 14px;
+  border-radius:20px; cursor:pointer; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.filter-chip.active { border-color:var(--accent); background:rgba(245,166,35,.15); color:var(--accent); }
+
+.ticket-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px; cursor:pointer; }
+.ticket-card:active { border-color:var(--accent); }
+.ticket-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.ticket-thumb-lg { width:76px; height:76px; border-radius:12px; object-fit:cover; border:2px solid var(--accent); flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+.ticket-name { font-weight:700; font-size:15px; }
+.ticket-sub { font-size:13px; color:var(--text2); }
+.status-badge { font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px; white-space:nowrap; flex-shrink:0; }
+.status-pending  { background:rgba(169,189,209,.15); color:var(--text2); }
+.status-broken   { background:rgba(231,76,60,.15); color:var(--red); }
+.status-field    { background:rgba(243,156,18,.15); color:var(--yellow); }
+.status-sap      { background:rgba(46,204,113,.15); color:var(--green); }
+.tc-photo-placeholder {
+  width:76px; height:76px; border-radius:12px; flex-shrink:0; background:var(--surface2);
+  border:2px dashed var(--border); display:flex; align-items:center; justify-content:center; font-size:26px;
+}
+.tc-meter-chip {
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 10px;
+  font-family:var(--mono); font-size:12.5px; color:var(--text); margin-top:4px;
+}
+.tc-reason { font-size:13px; color:var(--text2); margin-top:4px; }
+.tc-oldmeter-chip {
+  background:rgba(243,156,18,.12); border:1px solid rgba(243,156,18,.35); border-radius:8px; padding:7px 10px;
+  font-family:var(--mono); font-size:12.5px; color:var(--yellow); margin-top:4px;
+}
+.ticket-detail-row { font-size:13px; color:var(--text2); display:flex; gap:6px; }
+.ticket-reqno { font-family:var(--mono); font-size:12px; color:var(--text2); }
+.ticket-latlng { font-family:var(--mono); font-size:12px; color:var(--text2); }
+.ticket-actions { display:flex; gap:8px; margin-top:2px; }
+.ticket-action-btn {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:5px;
+  padding:8px 10px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface2); color:var(--text); font-family:var(--sans);
+  font-size:12.5px; font-weight:600; cursor:pointer;
+}
+.ticket-action-btn:active { border-color:var(--accent); }
+.ticket-action-btn.nav { background:rgba(59,158,222,.15); color:var(--blue); border-color:rgba(59,158,222,.3); }
+.ticket-action-btn.danger { background:rgba(224,60,60,.15); color:#e04c4c; border-color:rgba(224,60,60,.3); }
+.ticket-action-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+/* ── DASHBOARD ── */
+.dash-period-tabs { display:flex; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:4px; }
+.dash-period-btn {
+  flex:1; background:none; border:none; color:var(--text2); font-family:var(--sans);
+  font-size:14px; font-weight:700; padding:9px 0; border-radius:8px; cursor:pointer;
+}
+.dash-period-btn.active { background:var(--accent); color:#000; }
+.dash-period-title { font-size:14px; font-weight:700; color:var(--text2); margin:2px 2px 4px; }
+.dash-month-select-row { display:flex; align-items:center; gap:10px; }
+.dash-month-select-row .reason-picker-field { flex:1; }
+.select-hidden { display:none !important; }
+#dash-view-month, #dash-view-year { display:flex; flex-direction:column; gap:12px; }
+.dash-pie-wrap { display:flex; flex-direction:column; align-items:center; gap:16px; }
+.dash-pie-box { position:relative; width:132px; height:132px; flex-shrink:0; }
+.dash-pie { width:132px; height:132px; border-radius:50%; background:var(--surface2); }
+.dash-pie-hole {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:78px; height:78px; border-radius:50%; background:var(--surface);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.dash-pie-hole span { font-family:var(--mono); font-size:20px; font-weight:800; line-height:1.1; }
+.dash-pie-hole small { font-size:10px; color:var(--text2); margin-top:2px; }
+.dash-pie-legend { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.dash-pie-legend-row { display:flex; align-items:center; justify-content:center; gap:8px; font-size:12.5px; text-align:center; }
+.dash-pie-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.dash-pie-name { color:var(--text2); }
+.dash-pie-val { font-family:var(--mono); font-weight:700; white-space:nowrap; }
+.dash-pie-pct { color:var(--text2); font-weight:400; }
+
+.dash-insight { font-size:12.5px; color:var(--text2); line-height:1.6; margin-top:6px; padding-top:8px; border-top:1px solid var(--border); }
+.dash-insight b { color:var(--text); font-family:var(--mono); }
+
+.dash-trend-legend { display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:8px; }
+.trend-legend-item { display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text2); }
+.trend-legend-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+
+.dash-month-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--border); }
+.dash-month-row:first-child { border-top:none; }
+.dash-month-name { font-size:12.5px; color:var(--text2); flex-shrink:0; width:74px; }
+.dash-month-track { flex:1; height:7px; background:var(--surface2); border-radius:5px; overflow:hidden; }
+.dash-month-fill { height:100%; background:var(--accent); border-radius:5px; }
+.dash-month-count { font-family:var(--mono); font-size:12.5px; font-weight:700; width:24px; text-align:right; flex-shrink:0; }
+
+.dash-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.dash-stat-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; border-top:3px solid var(--border); }
+.dash-stat-card.orange { border-top-color:var(--accent); }
+.dash-stat-card.blue   { border-top-color:var(--blue); }
+.dash-stat-card.red    { border-top-color:var(--red); }
+.dash-stat-card.green  { border-top-color:var(--green); }
+.dash-stat-label { font-size:13.5px; color:var(--text2); margin-bottom:6px; }
+.dash-stat-num { font-size:28px; font-weight:800; font-family:var(--mono); line-height:1.1; }
+.dash-stat-unit { font-size:12.5px; color:var(--text2); margin-top:4px; }
+.dash-section { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px; }
+.dash-section-title { font-weight:700; font-size:15px; }
+.dash-bar-row { display:flex; align-items:center; gap:8px; }
+.dash-bar-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.dash-bar-label { font-size:12px; color:var(--text2); flex-shrink:0; width:128px; line-height:1.3; }
+.dash-bar-track { flex:1; height:8px; background:var(--surface2); border-radius:6px; overflow:hidden; }
+.dash-bar-fill { height:100%; border-radius:6px; transition:width .3s; }
+.dash-bar-count { font-family:var(--mono); font-size:13px; font-weight:700; width:26px; text-align:right; flex-shrink:0; }
+
+.empty-state { padding:60px 20px; text-align:center; color:var(--text2); }
+.empty-icon { font-size:40px; margin-bottom:10px; }
+
+/* ── MAP PANE ── */
+.map-pane-inner { position:relative; flex:1; display:flex; flex-direction:column; min-height:0; }
+#map { flex:1; min-height:0; }
+.map-batch-bar {
+  position:absolute; top:10px; left:10px; right:10px; z-index:501;
+  display:flex; flex-direction:column; gap:8px;
+}
+.map-batch-bar .reason-picker-field { background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:0 1px 6px rgba(0,0,0,.15); margin:0; }
+.map-batch-bar .map-search-box { box-shadow:0 1px 6px rgba(0,0,0,.15); }
+.map-batch-bar .outstanding-banner { margin-bottom:0; }
+.map-legend {
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:10px;
+  padding:8px 12px; font-size:12px; display:flex; gap:12px; flex-wrap:wrap;
+  box-shadow:0 1px 6px rgba(0,0,0,.15);
+}
+.map-legend span { display:flex; align-items:center; gap:5px; }
+.legend-dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.legend-pin {
+  width:20px; height:20px; border-radius:50%; display:inline-flex;
+  align-items:center; justify-content:center; font-size:11px; flex-shrink:0;
+  border:1.5px solid #0f1923;
+}
+
+.ticket-pin { background:transparent; border:none; }
+.pin-body {
+  width:28px; height:28px; border-radius:50% 50% 50% 0; transform:rotate(45deg);
+  display:flex; align-items:center; justify-content:center;
+  border:2px solid #0f1923; box-shadow:0 1px 4px rgba(0,0,0,.4);
+  position:absolute; top:0; left:1px;
+}
+.pin-body span, .pin-body img { transform:rotate(-45deg); font-size:14px; line-height:1; }
+.status-icon-img { width:16px; height:16px; object-fit:contain; display:inline-block; vertical-align:middle; }
+.legend-pin .status-icon-img { width:13px; height:13px; }
+.fdd-status-icon { margin-right:6px; }
+.filter-menu-item .status-icon-img { flex:none; }
+.popup-detail { display:inline-block; margin-top:4px; color:#333; font-size:12.5px; }
+.popup-actions { display:flex; gap:6px; margin-top:8px; }
+.popup-btn {
+  flex:1; padding:6px 8px; border-radius:6px; border:none; cursor:pointer;
+  font-family:'Sarabun',sans-serif; font-size:12.5px; font-weight:700; white-space:nowrap;
+}
+.popup-btn.detail { background:#f5a623; color:#000; }
+.popup-btn.nav { background:#3b9ede; color:#fff; }
+
+/* ── MODAL ── */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:900; display:none; align-items:flex-end; justify-content:center; }
+.modal-overlay.active { display:flex; }
+.modal { background:var(--bg); width:100%; max-width:600px; max-height:92vh; overflow-y:auto; border-radius:16px 16px 0 0; border:1px solid var(--border); border-bottom:none; }
+.modal-header { position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--border); padding:14px 16px; display:flex; align-items:center; justify-content:space-between; z-index:2; }
+.modal-title { font-weight:700; font-size:15px; }
+.modal-close { background:none; border:none; color:var(--text2); font-size:20px; cursor:pointer; }
+.modal-body { padding:16px; display:flex; flex-direction:column; gap:16px; }
+.modal-footer { position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:12px 16px; display:flex; gap:10px; }
+
+.info-block { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.info-row { display:flex; gap:10px; font-size:14px; align-items:center; }
+.info-label { color:var(--text2); flex-shrink:0; width:96px; }
+.info-value { font-weight:600; word-break:break-word; }
+.info-edit-input { flex:1; min-width:0; background:transparent; border:none; border-bottom:1px dashed var(--text2); color:#fff; font-weight:600; font-size:14px; font-family:inherit; padding:3px 0; }
+.info-edit-input:focus { outline:none; border-bottom:1px solid var(--accent, #f5a623); }
+.info-edit-input::placeholder { color:var(--text2); font-weight:400; }
+
+.field-label { font-size:13px; color:var(--text2); margin-bottom:6px; display:block; font-weight:600; }
+.field-input, .field-select {
+  width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+  padding:10px 12px; color:var(--text); font-family:var(--sans); font-size:14px; outline:none;
+}
+.field-input:focus, .field-select:focus { border-color:var(--accent); }
+.field-hint { font-size:12px; color:var(--text2); margin-top:5px; }
+
+.checklist { display:flex; flex-direction:column; gap:2px; max-height:240px; overflow-y:auto; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:6px; }
+.checklist-item {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:11px 10px; font-size:14px; border-radius:6px; cursor:pointer;
+  user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.checklist-item:active { background:var(--border); }
+.checklist-item .check-icon {
+  width:20px; height:20px; flex-shrink:0; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; color:#fff; background:var(--accent);
+  opacity:0; transform:scale(.6); transition:opacity .12s, transform .12s;
+}
+.checklist-item.selected { background:rgba(245,166,35,0.16); color:var(--accent); font-weight:600; }
+.checklist-item.selected .check-icon { opacity:1; transform:scale(1); }
+.add-reason-row { display:flex; gap:8px; margin-top:8px; }
+.reason-picker-field {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  cursor:pointer; color:var(--text2); min-height:20px;
+}
+.reason-picker-field.has-value { color:var(--text); }
+.reason-picker-field::after { content:'▾'; color:var(--text2); flex-shrink:0; }
+.add-reason-row input { flex:1; }
+
+.radio-list { display:flex; flex-direction:column; }
+.radio-item {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:14px 4px; font-size:15px; cursor:pointer; border-bottom:1px solid var(--border);
+  user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.radio-item:last-child { border-bottom:none; }
+.radio-item:active { background:var(--surface2); }
+.radio-item.selected { color:var(--accent); font-weight:600; }
+.radio-dot {
+  width:20px; height:20px; flex-shrink:0; border-radius:50%; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center; transition:border-color .12s;
+}
+.radio-item.selected .radio-dot { border-color:var(--accent); }
+.radio-dot::after {
+  content:''; width:10px; height:10px; border-radius:50%; background:var(--accent);
+  opacity:0; transform:scale(.5); transition:opacity .12s, transform .12s;
+}
+.radio-item.selected .radio-dot::after { opacity:1; transform:scale(1); }
+
+
+
+.meter-input-row { display:flex; gap:8px; }
+.meter-input-row .field-input { flex:1; }
+.btn-scan { flex-shrink:0; width:44px; background:var(--blue); border:none; border-radius:8px; color:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+.photo-row { display:flex; align-items:center; gap:10px; }
+.photo-preview { width:100%; max-height:340px; border-radius:10px; object-fit:contain; background:var(--surface2); border:1px solid var(--border); margin-bottom:10px; }
+.btn { padding:10px 18px; border-radius:8px; border:none; cursor:pointer; font-family:var(--sans); font-size:14px; font-weight:600; white-space:nowrap; }
+.btn-primary { background:var(--accent); color:#000; flex:1; }
+.btn-ghost { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.btn-blue { background:var(--blue); color:#fff; }
+.btn-accent { background:var(--accent); color:#1a1206; }
+.upload-status { font-size:13px; color:var(--text2); }
+.upload-status.uploading { color:var(--blue); }
+.upload-status.error { color:var(--red); }
+
+.report-box { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px; font-family:var(--mono); font-size:12.5px; line-height:1.6; white-space:pre-wrap; color:var(--text2); }
+
+/* ── IMPORT MODAL ── */
+.import-summary { display:flex; gap:10px; }
+.import-stat { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+.import-stat .num { font-size:22px; font-weight:800; font-family:var(--mono); }
+.import-stat .lbl { font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* ── QR SCANNER ── */
+#qr-reader { width:100%; border-radius:10px; overflow:hidden; }
+
+.toast {
+  position:fixed; bottom:calc(var(--botnav) + 16px); left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--surface2); border:1px solid var(--border); color:var(--text);
+  padding:10px 18px; border-radius:10px; font-size:13px; z-index:1000; opacity:0; pointer-events:none; transition:all .25s;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.btn-danger { background:#e74c3c; color:#fff; }
+
+.fab {
+  position:fixed; right:18px; bottom:calc(var(--botnav) + 18px); width:56px; height:56px; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#0f1923;
+  font-size:26px; font-weight:700; cursor:pointer; box-shadow:0 4px 16px rgba(245,166,35,.4);
+  display:flex; align-items:center; justify-content:center; z-index:590;
+}
+.fab:active { transform:scale(.93); }
+
+#print-labels-sheet { display:none; }
+.print-label-grid { display:grid; grid-template-columns:1fr 1fr; gap:6mm; }
+.print-label {
+  border:1px dashed #000; border-radius:4px; padding:9px 11px; font-size:11.5px;
+  line-height:1.55; white-space:pre-line; color:#000; break-inside:avoid; page-break-inside:avoid;
+}
+.print-label-title { font-weight:700; font-size:12.5px; margin-bottom:4px; }
+@media print {
+  body * { visibility:hidden; }
+  #print-labels-sheet, #print-labels-sheet * { visibility:visible; }
+  #print-labels-sheet { display:block; position:absolute; top:0; left:0; width:100%; }
+  @page { size:A4; margin:10mm; }
+}
+.link-btn { color:var(--blue); text-decoration:underline; cursor:pointer; }
+.my-location-btn {
+  width:34px; height:34px; background:var(--surface); border:2px solid rgba(0,0,0,.2); border-radius:4px;
+  font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+}
+.my-location-btn:disabled { opacity:.6; }
+.source-badge { display:inline-block; font-size:10.5px; font-weight:700; color:var(--accent); background:rgba(245,166,35,.12); border:1px solid rgba(245,166,35,.3); border-radius:10px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+.batch-manage-box { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+.batch-manage-actions { display:flex; gap:8px; }
+
+/* ===== Custom dropdown (แทนที่ reason-picker-field / bottom-sheet picker เดิม) ===== */
+.filter-dropdown-wrap{ position:relative; width:100%; }
+.filter-dropdown-btn{
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+  padding:10px 12px; color:var(--text); font-family:var(--sans); font-size:14px;
+  cursor:pointer; text-align:left; transition:border-color .15s;
+}
+.filter-dropdown-btn:active{ background:var(--border); }
+.filter-dropdown-btn.open{ border-color:var(--accent); }
+.filter-dropdown-btn .fdd-label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+.filter-dropdown-btn .fdd-label.fdd-placeholder{ color:var(--text2); }
+.filter-dropdown-btn .fdd-caret{ flex:none; font-size:11px; color:var(--text2); transition:transform .15s; }
+.filter-dropdown-btn.open .fdd-caret{ transform:rotate(180deg); color:var(--accent); }
+.filter-menu{
+  display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:60;
+  background:var(--bg); border:1px solid var(--border); border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.35); max-height:60vh; overflow-y:auto; padding:6px;
+}
+.filter-menu.open{ display:block; }
+.filter-menu-item{
+  display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px;
+  cursor:pointer; font-size:14px; color:var(--text); user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.filter-menu-item:active{ background:var(--surface2); }
+.filter-radio{
+  flex:none; width:18px; height:18px; border-radius:50%; border:2px solid var(--border);
+  position:relative; box-sizing:border-box;
+}
+.filter-radio.checked{ border-color:var(--accent); }
+.filter-radio.checked::after{
+  content:''; position:absolute; top:50%; left:50%; width:8px; height:8px;
+  transform:translate(-50%,-50%);
+  border-radius:50%; background:var(--accent);
+}
+.filter-menu-item .leg-dot{ flex:none; width:10px; height:10px; border-radius:50%; }
+.filter-menu-custom-row{ display:flex; gap:8px; padding:8px 6px 4px; border-top:1px solid var(--border); margin-top:4px; }
+.filter-menu-custom-row input{
+  flex:1; min-width:0; background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+  padding:8px 10px; color:var(--text); font-family:var(--sans); font-size:13px; outline:none;
+}
+.filter-menu-custom-row input:focus{ border-color:var(--accent); }
+.filter-menu-custom-row button{
+  flex:none; background:var(--accent); color:#1a1a2e; border:none; border-radius:6px;
+  padding:8px 14px; font-family:var(--sans); font-size:13px; font-weight:700; cursor:pointer;
+}
+.fdd-native-select{ display:none !important; }
+</style>
+<style>
+.bs{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.modal-footer .btn{flex:1}
+.modal-overlay{align-items:center}.modal{border-radius:16px;border-bottom:1px solid var(--border)}
+#map{width:100%;height:100%}
+.warn{border:1px solid var(--accent);background:rgba(245,166,35,.12);color:var(--accent);border-radius:8px;padding:8px 10px;font-weight:700}
+input:disabled{opacity:.75}
+#slip{display:none}
+@media print{body>*:not(#slip){display:none!important}#slip{display:block!important}@page{size:A4;margin:12mm}}
+.rp{background:#fff;color:#000;font-family:Sarabun,sans-serif;font-size:12px;line-height:1.6}.rp h2,.rp .c{text-align:center;margin:4px 0}
+.rp table{width:100%;border-collapse:collapse}.rp th,.rp td{border:1px solid #000;padding:3px 5px;vertical-align:top}.rp td.n{text-align:right;white-space:nowrap}
+.rp .sg{display:flex;justify-content:space-around;margin-top:48px;text-align:center}.rp .ph{page-break-before:always}
+.rp .pg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rp figure{margin:0}.rp .pg img{width:100%}.rp figcaption{font-size:10px}
+</style></head><body>
+<div class="topbar"><a class="back-btn" href="index.html">← กลับ</a><div class="topbar-title"><span>🧾</span><span>งานจ้างเหมามิเตอร์</span></div>
+<div style="display:flex;align-items:center;gap:8px"><div class="topbar-status" id="who"></div><button class="topbar-btn" id="gear">⚙️</button></div></div>
+<div class="tab-pane active" id="pane-dashboard"><div class="list-wrap">
+<div class="dash-period-tabs"><button class="dash-period-btn active" data-p="month">รอบเดือน</button><button class="dash-period-btn" data-p="year">ทั้งปี</button></div>
+<div class="dash-month-select-row"><span class="dash-period-title" id="dlab" style="margin:0"></span><select class="field-select" data-mo></select></div>
+<div class="dash-stat-grid">
+<div class="dash-stat-card orange"><div class="dash-stat-label">งานทั้งหมด</div><div class="dash-stat-num" id="s-all">0</div><div class="dash-stat-unit">รายการ</div></div>
+<div class="dash-stat-card blue"><div class="dash-stat-label">รอรับงาน</div><div class="dash-stat-num" id="s-pending">0</div><div class="dash-stat-unit">รายการ</div></div>
+<div class="dash-stat-card red"><div class="dash-stat-label">ส่งงานแล้ว รอตรวจรับ</div><div class="dash-stat-num" id="s-submitted">0</div><div class="dash-stat-unit">รายการ</div></div>
+<div class="dash-stat-card green"><div class="dash-stat-label">ปิดงานแล้ว</div><div class="dash-stat-num" id="s-closed">0</div><div class="dash-stat-unit">รายการ</div></div></div>
+<div class="dash-section"><div class="dash-section-title">สถานะงาน</div><div id="pie"></div></div>
+<div class="dash-section"><div class="dash-section-title">แยกตามประเภทงาน</div><div id="bty"></div></div>
+</div></div>
+<div class="tab-pane" id="pane-list"><div class="list-wrap"><div class="ctl"></div><div class="filter-row" id="fr"></div><div id="tl"></div></div></div>
+<div class="tab-pane map-pane" id="pane-map"><div class="map-pane-inner"><div class="map-batch-bar"><div class="ctl"></div><div class="map-legend" id="lg"></div></div><div id="map"></div></div></div>
+<nav class="bottom-nav">
+<button class="nav-btn active" data-t="dashboard"><span class="nav-icon">📊</span><span class="nav-label">แดชบอร์ด</span></button>
+<button class="nav-btn" data-t="list"><span class="nav-icon">📋</span><span class="nav-label">รายการ</span></button>
+<button class="nav-btn" data-t="map"><span class="nav-icon">🗺️</span><span class="nav-label">แผนที่</span></button></nav>
+<button class="fab" style="display:none" title="เพิ่มใบงาน">+</button>
+<datalist id="sz"></datalist><datalist id="ph"></datalist>
+<div id="scan" style="display:none;position:fixed;inset:0;background:#000;z-index:1200;flex-direction:column"><div id="qr" style="flex:1;min-height:0"></div><div style="display:flex;gap:10px;padding:12px;background:#000"><button class="btn bs" id="tor">🔦 ไฟฉาย</button><button class="btn btn-danger" id="scx" style="flex:1">ปิดกล้อง</button></div></div>
+<div class="modal-overlay" id="ov"></div><div class="toast" id="toast"></div><div id="slip"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,onSnapshot,doc,setDoc,deleteDoc,getDoc,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"});
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+// ===== ตั้งค่า (แก้ตรงนี้) =====
+const OFFICER='นิติพัฒน์',OFFICER_PIN='0000',CONTRACTORS=['นายชัยภูมิ พูลเพิ่ม'];
+const STOCK_PERSON={'นายชัยภูมิ พูลเพิ่ม':'ชัยภูมิ (ผู้รับเหมา)'};   // ชื่อผู้รับเหมา -> ชื่อในแอปคลังมิเตอร์
+const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',returned:'ส่งคืน บรก. แล้ว'};
+const SIZES=['5(100) A. 1Phase','5(100) A. 3Phase','5(15) A. 1Phase','15(45) A. 1Phase','15(45) A. 3Phase','30(100) A. 1Phase','30(100) A. 3Phase'],PH=['A,N','B,N','C,N','A,B,C,N'];
+const PHOTO_URL='https://script.google.com/macros/s/AKfycbz6kSagQ_3xgwnsZ1QFH4BPh9cMbBZ9J0kBY3ZlBrPjqic_a3U8E1yVN-J0YgOV-ST6/exec',PHOTO_SECRET='pea@meterbtah123';   // ใส่ URL เว็บแอป Apps Script (ลงท้าย /exec) และรหัสลับให้ตรงกับ Code.gs
+const PH_ON=!!PHOTO_URL,SLOTS=[{k:'p1',l:'รูปมิเตอร์ติดตั้ง (เห็นเลข PEA กับหน่วยชัดเจน)',w:'i',full:1},{k:'p2',l:'รูปจุดติดตั้ง (มุมกว้าง)',w:'i'},{k:'p3',l:'รูปบริเวณรอบข้าง (บ้านผู้ใช้ไฟ)',w:'i'},{k:'q1',l:'รูปมิเตอร์ที่ถอด (เห็นเลข PEA ชัดเจน)',w:'o',full:1},{k:'ck',l:'รูปตรวจรับงาน (เจ้าหน้าที่)',w:'c'}];
+const TYPES={new:{t:'ติดตั้งใหม่',i:1,o:0},up:{t:'สับเปลี่ยนเพิ่มขนาดมิเตอร์',i:1,o:1},down:{t:'สับเปลี่ยนลดขนาดมิเตอร์',i:1,o:1},move:{t:'ย้ายจุดติดตั้งมิเตอร์',i:1,o:1},off:{t:'ถอดกลับ (เลิกใช้ไฟ)',i:0,o:1}};
+const ST={pending:{l:'รอรับงาน',s:'⏳ รอรับงาน',cls:'status-pending',c:'#a9bdd1',i:'⏳'},submitted:{l:'ส่งงานแล้ว (รอตรวจรับ)',s:'🔧 ส่งงานแล้ว',cls:'status-field',c:'#f39c12',i:'🔧'},closed:{l:'ปิดงานแล้ว',s:'🏁 ปิดงานแล้ว',cls:'status-sap',c:'#2ecc71',i:'🏁'}};
+const MN=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+$('#sz').innerHTML=SIZES.map(s=>`<option value="${s}">`).join('');$('#ph').innerHTML=PH.map(s=>`<option value="${s}">`).join('');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let jobs=[],sel=null,flt='all',q='',mo=today().slice(0,7),per='month',mode='',ver=0,map=null,mkL=null,mk={},role=localStorage.getItem('mc-role')||'',me=localStorage.getItem('mc-me')||'';
+const col=collection(db,'contractJobs'),J=id=>doc(db,'contractJobs',id),ov=$('#ov'),find=id=>jobs.find(x=>x.id===id&&mine(x));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
+const fail=e=>toast('บันทึกไม่สำเร็จ: '+e.message);
+const bd=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return`${+d}/${+m}/${+y+543}`};
+const mine=j=>role==='officer'||j.contractor===me,ym=j=>(j.payDate||'').slice(0,7),ml=k=>k?MN[+k.slice(5)-1]+' '+(+k.slice(0,4)+543):'ใบงานทุกรอบ';
+const nav=j=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${j.lat},${j.lng}`,'_blank');
+const srch=j=>!q||[j.name,j.id,j.newNo,j.oldNo,j.phone].some(s=>String(s||'').toLowerCase().includes(q));
+const base=()=>jobs.filter(j=>mine(j)&&(!mo||ym(j)===mo)&&srch(j));
+const CTL=`<div class="search-box">🔍 <input data-q placeholder="ค้นหาชื่อ เลขมิเตอร์ เลขใบงาน"></div><select class="field-select" data-mo></select><div class="outstanding-banner" data-bn style="background:#e74c3c;color:#fff"></div>`;
+$$('.ctl').forEach(e=>e.innerHTML=CTL);
+const chip=(k,t)=>`<button class="filter-chip${k===flt?' active':''}" data-f="${k}">${t}</button>`;
+const pin=k=>`<i class="legend-pin" style="background:${ST[k].c}">${ST[k].i}</i>`;
+$('#lg').innerHTML=Object.keys(ST).map(k=>`<span>${pin(k)}${ST[k].l.split(' ')[0]}</span>`).join('');
+
+function rall(){
+ $('#who').textContent=(role==='officer'?'เจ้าหน้าที่':me)+(pend.size?` · ⏳${pend.size}`:'');
+ const ms=[...new Set([...jobs.filter(mine).map(ym).filter(Boolean),today().slice(0,7)])].sort().reverse(),o='<option value="">ใบงานทุกรอบ</option>'+ms.map(k=>`<option value="${k}">${ml(k)}</option>`).join('');
+ $$('[data-mo]').forEach(s=>{if(s.dataset.o!==o){s.innerHTML=o;s.dataset.o=o}s.value=mo});
+ $$('[data-q]').forEach(i=>{if(i!==document.activeElement)i.value=q});
+ const b=base(),open=b.filter(j=>j.status!=='closed').length;
+ $$('[data-bn]').forEach(e=>{e.classList.toggle('show',open>0);e.textContent=`⚠️ ยังมีใบงานคงค้างจำนวน ${open} ใบ (${ml(mo)})`});
+ $('#fr').innerHTML=chip('all','ทั้งหมด')+Object.keys(ST).map(k=>chip(k,`${pin(k)} ${ST[k].l.split(' ')[0]}`)).join('');
+ const v=b.filter(j=>flt==='all'||j.status===flt).sort((a,c)=>(c.createdAt||0)-(a.createdAt||0));
+ $('#tl').innerHTML=v.map(card).join('')||'<div class="empty-state"><div class="empty-icon">📋</div>ไม่พบรายการ</div>';
+ dash();rm();
+ if(mode==='d'){const j=find(sel);if(!j)close();else if(j.updatedAt!==ver)rd()}
+}
+function card(j){const s=ST[j.status],T=TYPES[j.type],g=j.lat&&j.lng,d=g?'':' disabled',
+ mc=[j.newType&&`ติดตั้ง ${j.newType}${j.phase?' · '+j.phase:''}${j.newNo?' · '+j.newNo:''}`,j.oldNo&&`ถอด ${j.oldNo}`].filter(Boolean).join(' · ');
+ return`<div class="ticket-card" data-id="${j.id}" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:flex-start">${(()=>{const p=j.ph?.p1||j.ph?.q1;return p?`<img class="ticket-thumb-lg" loading="lazy" src="${pu(p.id,200)}" onerror="this.outerHTML='<div class=&quot;tc-photo-placeholder&quot;>📷</div>'">`:'<div class="tc-photo-placeholder">📷</div>'})()}
+<div style="flex:1;min-width:0"><div class="ticket-top"><div><div class="ticket-sub">${j.id} · ${esc(T.t)}</div><div class="ticket-name">${esc(j.name)}</div></div><span class="status-badge ${s.cls}">${s.s}</span></div></div></div>
+${j.note?`<div class="warn">${esc(j.note)}</div>`:''}${mc?`<div class="tc-meter-chip">${esc(mc)}</div>`:''}
+<div class="ticket-detail-row">📅 จ่ายเงิน ${bd(j.payDate)}${j.workDate?' · ปฏิบัติงาน '+bd(j.workDate):''}</div>
+<div class="ticket-latlng">${g?esc(j.lat+', '+j.lng):'ไม่มีพิกัด GPS'}</div>
+<div class="ticket-actions"><button class="ticket-action-btn" data-a="map"${d}>🗺️ ดูแผนที่</button><button class="ticket-action-btn nav" data-a="nav"${d}>🧭 นำทาง</button>${role==='officer'&&j.status==='pending'?'<button class="ticket-action-btn" data-a="del" style="color:#e74c3c">🗑️ ลบ</button>':''}</div></div>`}
+function dash(){
+ const y=(mo||today()).slice(0,4),v=jobs.filter(j=>mine(j)&&(per==='month'?(!mo||ym(j)===mo):ym(j).startsWith(y))),n=k=>v.filter(j=>j.status===k).length,t=v.length;
+ $('#dlab').textContent=per==='month'?'รอบเดือน:':`ทั้งปี ${+y+543}:`;
+ $$('.dash-period-btn').forEach(b=>b.classList.toggle('active',b.dataset.p===per));
+ $('#s-all').textContent=t;Object.keys(ST).forEach(k=>$('#s-'+k).textContent=n(k));
+ let a=0;const gr=t?Object.keys(ST).map(k=>{const s=a;a+=n(k)/t*100;return`${ST[k].c} ${s}% ${a}%`}).join(','):'var(--border) 0 100%';
+ $('#pie').innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div style="width:150px;height:150px;border-radius:50%;background:conic-gradient(${gr});display:flex;align-items:center;justify-content:center"><div style="width:96px;height:96px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:24px">${t}</b><span style="font-size:12px;color:var(--text2)">รายการ</span></div></div>${Object.keys(ST).map(k=>`<div>${pin(k)} ${ST[k].l} <b>${n(k)}</b> (${t?(n(k)/t*100).toFixed(1):0}%)</div>`).join('')}</div>`;
+ $('#bty').innerHTML=Object.entries(TYPES).map(([k,T])=>{const c=v.filter(j=>j.type===k).length;return`<div><div style="display:flex;justify-content:space-between"><span>${T.t}</span><b>${c}</b></div><div style="height:8px;border-radius:4px;background:var(--surface2)"><div style="height:8px;border-radius:4px;background:var(--accent);width:${t?c/t*100:0}%"></div></div></div>`}).join('');
+}
+function tab(t){$$('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+t));$$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===t));$('.fab').style.display=t==='list'&&role==='officer'?'flex':'none';
+ if(t==='map'){if(!map)initMap();setTimeout(()=>map.invalidateSize(),100)}}
+function initMap(){map=L.map('map',{zoomControl:false}).setView([16.80,99.98],11);L.control.zoom({position:'bottomright'}).addTo(map);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);mkL=L.layerGroup().addTo(map);rm(1)}
+function rm(fit){if(!map)return;mkL.clearLayers();mk={};const pts=[];
+ base().filter(j=>j.lat&&j.lng).forEach(j=>{const s=ST[j.status],ic=L.divIcon({className:'ticket-pin',html:`<div class="pin-body" style="background:${s.c}"><span>${s.i}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
+  mk[j.id]=L.marker([j.lat,j.lng],{icon:ic}).bindPopup(`<b>${esc(j.name)}</b><br>${esc(TYPES[j.type].t)}<br>${s.l}<div class="popup-actions"><button class="popup-btn detail" data-a="open" data-id="${j.id}">รายละเอียด</button><button class="popup-btn nav" data-a="nav" data-id="${j.id}">นำทาง</button></div>`,{maxWidth:220}).addTo(mkL);pts.push([+j.lat,+j.lng])});
+ if(fit&&pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:15})}
+onSnapshot(col,s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));rall()},e=>toast('เชื่อมฐานข้อมูลไม่ได้: '+e.message));
+
+// ===== สแกนบาร์โค้ดเลข PEA มิเตอร์ =====
+const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
+const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-'),pea=s=>/^\d{8,11}$/.test(s);
+let qr=null,tor=false;
+function scan(cb){$('#scan').style.display='flex';qr=new Html5Qrcode('qr',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+ qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.round(w*.9),height:Math.round(h*.45)})},t=>{if(!qr)return;cb(t);navigator.vibrate&&navigator.vibrate(60);stopScan()},()=>{}).catch(()=>{toast('เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์');stopScan()})}
+function stopScan(){tor=false;const q=qr;qr=null;$('#scan').style.display='none';q&&q.stop().then(()=>q.clear()).catch(()=>{})}
+$('#scx').onclick=stopScan;
+$('#tor').onclick=async()=>{try{tor=!tor;await qr.applyVideoConstraints({advanced:[{torch:tor}]})}catch(e){tor=false;toast('เครื่องนี้เปิดไฟฉายไม่ได้')}};
+// ===== เชื่อมคลังมิเตอร์ (meterItems / meterMoves) =====
+async function stk(j){const T=TYPES[j.type],sp=STOCK_PERSON[j.contractor]||j.contractor,warn=[],o={warn,fail:false};
+ const get=async s=>{try{const d=await getDoc(doc(db,'meterItems',s));return d.exists()?d.data():null}catch(e){o.fail=true;return undefined}};
+ if(T.i&&j.newNo){const s=nz(j.newNo),it=await get(s);o.in=s;o.inIt=it;
+  if(it===undefined)warn.push(s+': ตรวจทะเบียนคลังไม่ได้ (ออฟไลน์?)');
+  else if(!it)warn.push(s+': ไม่พบในทะเบียนคลัง');
+  else if(it.loc==='installed'&&it.ref!==j.id)warn.push(`${s}: ทะเบียนว่าติดตั้งแล้ว (${it.ref||'-'})`);
+  else if(it.loc==='removed'||it.loc==='returned')warn.push(`${s}: สถานะ ${LOC[it.loc]} ไม่ควรนำมาติดตั้ง`);
+  else if(it.loc==='person'&&it.who!==sp)warn.push(`${s}: อยู่กับ ${it.who} ไม่ใช่ผู้รับเหมา`);
+  else if(it.loc==='stock')warn.push(s+': ยังอยู่ในคลัง ยังไม่ได้เบิกให้ผู้รับเหมา')}
+ if(T.o&&j.oldNo){const s=nz(j.oldNo),it=await get(s);o.out=s;o.outIt=it;
+  if(it===undefined)warn.push(s+': ตรวจทะเบียนคลังไม่ได้ (ออฟไลน์?)');
+  else if(it&&it.loc!=='installed'&&!(it.loc==='removed'&&it.ref===j.id))warn.push(`${s}: ทะเบียนว่า ${LOC[it.loc]} ไม่ใช่เครื่องที่ติดตั้งอยู่`)}
+ if(j.stk&&((o.in&&j.stk.in&&j.stk.in!==o.in)||(o.out&&j.stk.out&&j.stk.out!==o.out)))warn.push('เลขเครื่องต่างจากที่เคยลงทะเบียนตอนปิดงานครั้งก่อน ต้องแก้ทะเบียนเองที่แอปคลังมิเตอร์');
+ return o}
+async function submit(j){const p={...collect(),status:'submitted',submittedAt:Date.now()},m={...j,...p},e=val(m);if(e)return toast(e);
+ const d=dup(m);if(d&&!confirm(d))return;toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);
+ if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nส่งงานต่อหรือไม่'))return;save(j,p)}
+async function closeJob(j){const t=Date.now(),p={...collect(),status:'closed',closedAt:t,closedBy:OFFICER},m={...j,...p},e=val(m);if(e)return toast(e);
+ if(PH_ON&&!j.ph?.ck)return toast('ถ่ายรูปตรวจรับงานก่อนปิดงาน');const d=dup(m);if(d&&!confirm(d))return;
+ toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);if(r.fail)return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');
+ if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nปิดงานและลงบันทึกคลังต่อหรือไม่'))return;
+ const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
+ if(r.in)mv(r.in,r.inIt,'install','installed');if(r.out)mv(r.out,r.outIt,'pull','removed');
+ Object.assign(p,{stk:{in:r.in||'',out:r.out||''},updatedAt:t,updatedBy:OFFICER});w.set(J(j.id),p,{merge:true});
+ w.commit().catch(fail);toast('ปิดงานแล้ว และลงบันทึกคลังแล้ว');close()}
+// ===== รายงานส่งมอบงาน + อัตราค่าจ้าง =====
+let rates={};onSnapshot(doc(db,'contractCfg','rates'),d=>{rates=d.exists()?d.data():{}},()=>{});
+const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const bt=n=>{n=Math.round(n*100);const b=Math.floor(n/100),c=n%100,D=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],U=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+ const w=(x,h)=>{if(x>=1e6)return w(Math.floor(x/1e6))+'ล้าน'+(x%1e6?w(x%1e6,1):'');const d=String(x).split('').reverse();let o='';d.forEach((ch,i)=>{ch=+ch;if(!ch)return;o=(i===1?(ch===1?'':ch===2?'ยี่':D[ch]):(i===0&&ch===1&&(x>1||h)?'เอ็ด':D[ch]))+U[i]+o});return o};
+ return b===0&&c===0?'ศูนย์บาทถ้วน':(b?w(b)+'บาท':'')+(c?w(c)+'สตางค์':'ถ้วน')};
+function rateForm(){modal('อัตราค่าจ้างต่อใบงาน (บาท)',Object.entries(TYPES).map(([k,T])=>`<div><label class="field-label">${T.t}</label><input class="field-input" id="r-${k}" type="number" inputmode="decimal" min="0" value="${rates[k]??''}"></div>`).join(''),'<button class="btn bs" data-a="x">ยกเลิก</button><button class="btn btn-primary" id="rs">บันทึก</button>')}
+function saveRates(){const v={};Object.keys(TYPES).forEach(k=>v[k]=+$('#r-'+k).value||0);setDoc(doc(db,'contractCfg','rates'),v).catch(fail);toast('บันทึกอัตราแล้ว');close()}
+function repForm(){const t=today();modal('ออกรายงานส่งมอบงานจ้างเหมา',`<div><label class="field-label">งานที่ปฏิบัติตั้งแต่วันที่</label><input class="field-input" id="rf" type="date" value="${t.slice(0,8)}01"></div><div><label class="field-label">ถึงวันที่</label><input class="field-input" id="re" type="date" value="${t}"></div><div><label class="field-label">ผู้รับจ้าง</label><select class="field-select" id="rc"><option value="">ทุกราย</option>${CONTRACTORS.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rph"> แนบภาคผนวกรูปถ่าย</label><div class="warn" style="font-weight:400">รวมเฉพาะใบงานที่ปิดงานแล้ว</div>`,'<button class="btn bs" data-a="x">ปิด</button><button class="btn btn-primary" id="rg">พิมพ์รายงาน</button>')}
+function genReport(){const f=$('#rf').value,e=$('#re').value,c=$('#rc').value,ph=$('#rph').checked;
+ const L=jobs.filter(j=>j.status==='closed'&&(!c||j.contractor===c)&&j.workDate>=f&&j.workDate<=e).sort((a,b)=>(a.workDate+a.id).localeCompare(b.workDate+b.id));
+ if(!L.length)return toast('ไม่พบใบงานที่ปิดแล้วในช่วงวันที่นี้');
+ const tot=L.reduce((a,j)=>a+(+rates[j.type]||0),0);if(!tot)toast('ยังไม่ได้ตั้งอัตราค่าจ้าง ยอดรวมจึงเป็น 0 (ตั้งได้ที่ ⚙️)');
+ $('#slip').innerHTML=`<div class="rp"><h2>รายงานส่งมอบงานจ้างเหมา ติดตั้ง/สับเปลี่ยน/ถอดกลับมิเตอร์</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้</div>
+<p>ผู้รับจ้าง: ${esc(c||'ทุกราย')} &nbsp; งานที่ปฏิบัติระหว่างวันที่ ${bd(f)} ถึง ${bd(e)} &nbsp; พิมพ์เมื่อ ${bd(today())}</p>
+<table><tr><th>ลำดับ</th><th>วันที่ปฏิบัติงาน</th><th>เลขใบงาน</th><th>ชื่อผู้ใช้ไฟ</th><th>ประเภทงาน</th><th>มิเตอร์ติดตั้ง</th><th>มิเตอร์ถอดกลับ</th><th>ค่าจ้าง (บาท)</th></tr>
+${L.map((j,i)=>`<tr><td>${i+1}</td><td>${bd(j.workDate)}</td><td>${j.id}</td><td>${esc(j.name)}</td><td>${esc(TYPES[j.type].t)}</td><td>${esc(j.newNo||'-')}</td><td>${esc(j.oldNo||'-')}</td><td class="n">${rates[j.type]?money(rates[j.type]):'-'}</td></tr>`).join('')}
+<tr><td colspan="7" style="text-align:right"><b>รวม ${L.length} ใบงาน</b></td><td class="n"><b>${money(tot)}</b></td></tr></table>
+<p>จำนวนเงิน (ตัวอักษร) <b>${bt(tot)}</b></p>
+<div class="sg"><div>ผู้รับจ้าง<br><br>(${esc(c||'........................')})<br>วันที่ ........................</div><div>ผู้ตรวจรับงาน<br><br>(${esc(OFFICER)})<br>วันที่ ........................</div></div>
+${ph?L.map(j=>`<div class="ph"><p><b>${j.id}</b> · ${esc(j.name)} · ${esc(TYPES[j.type].t)}</p><div class="pg">${SLOTS.filter(s=>j.ph?.[s.k]).map(s=>`<figure><img src="${pu(j.ph[s.k].id,600)}"><figcaption>${s.l}</figcaption></figure>`).join('')}</div></div>`).join(''):''}</div>`;
+ close();setTimeout(()=>print(),ph?2500:300)}
+// ===== รูปถ่าย: ย่อ/เก็บค้างในเครื่อง/ส่งขึ้น Drive ผ่าน Apps Script =====
+const pu=(id,n)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${n}`;
+const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('mc-q',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const tx=async(m,f)=>{const d=await idb();return new Promise((r,j)=>{const t=d.transaction('q',m),o=f(t.objectStore('q'));t.oncomplete=()=>r(o.result);t.onerror=()=>j(t.error)})};
+const qput=v=>tx('readwrite',s=>s.put(v)),qdel=k=>tx('readwrite',s=>s.delete(k)),qall=()=>tx('readonly',s=>s.getAll());
+let pend=new Set(),busy=0,lastErr='';
+const errTxt=e=>/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'ติดต่อตัวรับรูปไม่ได้ (ตรวจว่า URL ลงท้าย /exec และสิทธิ์เป็น "ทุกคน")':/JSON|Unexpected token|<!DOCTYPE/i.test(e.message)?'ตัวรับรูปตอบเป็นหน้าเว็บ น่าจะยังต้องล็อกอิน (ตั้งสิทธิ์เป็น "ทุกคน")':e.name==='AbortError'?'ส่งนานเกิน 2 นาที (สัญญาณช้าหรือไฟล์ใหญ่)':e.message;
+async function testRx(){try{const r=await fetch(PHOTO_URL).then(x=>x.json());alert(r.ok?'ตัวรับรูปพร้อมใช้งาน ✓':'ตัวรับรูปตอบแปลก: '+JSON.stringify(r))}catch(e){alert('ทดสอบไม่ผ่าน: '+errTxt(e))}}
+const refreshPend=async()=>{try{pend=new Set((await qall()).map(x=>x.key))}catch(e){}rall()};
+const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(res,'image/jpeg',.85)};im.onerror=rej;im.src=URL.createObjectURL(f)});
+async function pick(inp){const f=inp.files[0],j=find(sel),s=SLOTS.find(x=>x.k===inp.dataset.slot);if(!f||!j)return;toast('กำลังเตรียมรูป…');
+ try{const b=s.full?f:await shrink(f);await qput({key:j.id+'|'+s.k,job:j.id,slot:s.k,month:ym(j)||today().slice(0,7),mime:b.type||'image/jpeg',blob:b});await refreshPend();rd();flush()}catch(e){toast('เตรียมรูปไม่สำเร็จ: '+e.message)}}
+async function flush(){if(busy||!PH_ON||!navigator.onLine)return;busy=1;
+ try{for(const it of await qall()){const j=jobs.find(x=>x.id===it.job);
+  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(it.blob)});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);const r=await fetch(PHOTO_URL,{signal:ac.signal,method:'POST',body:JSON.stringify({secret:PHOTO_SECRET,action:'upload',job:it.job,slot:it.slot,month:it.month,mime:it.mime,data:b64,old:j?.ph?.[it.slot]?.id||''})}).then(x=>x.json());clearTimeout(tm);
+  if(!r.ok)throw new Error(r.error||'upload');
+  await setDoc(J(it.job),{ph:{[it.slot]:{id:r.id,link:r.link,t:Date.now()}},updatedAt:Date.now(),updatedBy:role==='officer'?OFFICER:me},{merge:true});await qdel(it.key);lastErr='';await refreshPend();toast('ส่งรูปแล้ว')}}
+ catch(e){const o=lastErr;lastErr=errTxt(e);if(navigator.onLine)toast('ส่งรูปไม่สำเร็จ: '+lastErr);if(mode==='d'&&o!==lastErr)rd()}
+ busy=0}
+const ps=(j,s,ed)=>{const p=j.ph?.[s.k],w=pend.has(j.id+'|'+s.k);if(!ed&&!p&&!w)return'';
+ return`<div><label class="field-label">${s.l}</label>${p?`<a href="${esc(p.link)}" target="_blank"><img src="${pu(p.id,800)}" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"></a>`:''}${w?`<div class="warn">⏳ รอส่งรูป (เก็บในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ)${lastErr?`<div style="font-weight:400;margin-top:4px">ล่าสุดผิดพลาด: ${esc(lastErr)}</div>`:''}<button class="btn bs" id="rt" style="margin-top:6px;width:100%">ส่งใหม่ตอนนี้</button></div>`:''}${ed?`<input type="file" accept="image/*" capture="environment" data-slot="${s.k}" id="u-${s.k}" style="display:none"><label class="btn bs" for="u-${s.k}" style="display:block;text-align:center;margin-top:6px">📷 ${p||w?'ถ่ายใหม่ / แทนที่':'ถ่ายรูป'}</label>`:''}</div>`};
+addEventListener('online',flush);setInterval(flush,60000);
+// ===== หน้าต่าง =====
+function modal(t,b,f,nox){ov.innerHTML=`<div class="modal"><div class="modal-header"><div class="modal-title">${t}</div>${nox?'':'<button class="modal-close" data-a="x">✕</button>'}</div><div class="modal-body">${b}</div>${f?`<div class="modal-footer">${f}</div>`:''}</div>`;ov.classList.add('active')}
+function close(){ov.classList.remove('active');mode='';delete ov.dataset.j}
+function rd(){const j=find(sel);if(!j)return close();const dr=mode==='d'&&ov.dataset.j===j.id?collect():{};ov.dataset.j=j.id;mode='d';ver=j.updatedAt;
+ const T=TYPES[j.type],off=role==='officer',ed=off?j.status!=='closed':j.status==='pending',a=ed?'':'disabled';
+ const f=(id,l,dv='',ls='',t='text',sc=0)=>`<div><label class="field-label">${l}</label>${sc&&ed?'<div style="display:flex;gap:8px">':''}<input class="field-input" id="f-${id}" type="${t}" value="${esc((dr[id]??j[id])||dv)}" ${a}${ls?` list="${ls}"`:''}${sc&&ed?' style="flex:1;min-width:0"':''}>${sc&&ed?`<button class="btn bs" type="button" data-scan="${id}">📷 สแกน</button></div>`:''}</div>`;
+ const sl=(id,l,L=SIZES,ph='เลือกประเภท/ขนาด')=>{const v=(dr[id]??j[id])||'';return`<div><label class="field-label">${l}</label><select class="field-select" id="f-${id}" ${a}><option value="">${ph}</option>${[...new Set([...L,...(v?[v]:[])])].map(z=>`<option${z===v?' selected':''}>${esc(z)}</option>`).join('')}</select></div>`};
+ const r=(k,v)=>`<div class="info-row"><span class="info-label">${k}</span><span class="info-value">${v}</span></div>`;
+ modal(esc(j.name),`<div class="info-block">${r('เลขใบงาน',j.id)}${r('ประเภท',esc(T.t))}${T.i?r('ขนาดมิเตอร์ที่ติดตั้ง',j.newType?esc(j.newType):'<span style="color:var(--accent)">ยังไม่ระบุ</span>')+r('เฟสที่ติดตั้ง',j.phase?esc(j.phase):'<span style="color:var(--accent)">ยังไม่ระบุ</span>'):''}${r('สถานะ',ST[j.status].s)}${r('เบอร์โทร',esc(j.phone||'-'))}${r('หัวสาย',esc(j.route||'-'))}${r('ผู้รับจ้าง',esc(j.contractor))}${r('วันที่จ่ายเงิน',bd(j.payDate))}${r('พิกัด',j.lat?esc(j.lat+', '+j.lng):'ยังไม่ระบุ')}</div>
+${j.note?`<div class="warn">${esc(j.note)}</div>`:''}
+<div class="ticket-actions">${j.phone?`<a class="ticket-action-btn" href="tel:${esc(j.phone)}">📞 โทร</a>`:''}${j.lat?`<a class="ticket-action-btn nav" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${j.lat},${j.lng}">🧭 นำทาง</a>`:''}<button class="ticket-action-btn" id="cp">📋 คัดลอกข้อความ</button></div>
+<div class="info-block"><b>การปฏิบัติงาน</b>${f('workDate','วันที่เข้าปฏิบัติงาน',role==='contractor'&&ed?today():'','','date')}</div>
+${PH_ON?`<div class="info-block"><b>รูปถ่าย</b>${SLOTS.filter(s=>s.w==='c'||(s.w==='i'?T.i:T.o)).map(s=>ps(j,s,s.k==='ck'?off&&j.status!=='closed':ed)).join('')}</div>`:''}
+${T.i?`<div class="info-block"><b>มิเตอร์ติดตั้ง</b>${f('newNo','เลข PEA มิเตอร์','','','text',1)}${f('newUnit','หน่วย','0')}</div>`:''}
+${T.o?`<div class="info-block"><b>มิเตอร์ถอดกลับ</b>${f('oldNo','เลข PEA มิเตอร์','','','text',1)}${sl('oldType','ประเภท/ขนาด')}${f('oldUnit','หน่วย (เลขสุดท้ายของเครื่องที่ถอด)')}</div>`:''}`,
+ `${ed?'<button class="btn bs" id="sv">บันทึก</button>':''}${ed&&!off?'<button class="btn btn-primary" id="sb">ส่งงาน</button>':''}${off&&j.status==='submitted'?'<button class="btn btn-primary" id="cl">ปิดงาน</button>':''}${off&&j.status==='closed'?'<button class="btn bs" id="ro">เปิดงานกลับ</button>':''}${off?'<button class="btn bs" id="ej">แก้ข้อมูลใบงาน</button>':''}`)}
+const txt=j=>{const T=TYPES[j.type],m=k=>j[k]||'-';return[`ใบงาน ${j.id}`,T.t,`ชื่อ-นามสกุล: ${j.name}`,`เบอร์โทร: ${m('phone')}`,`หัวสาย-ลำดับจดหน่วย: ${m('route')}`,`วันที่ปฏิบัติงาน: ${bd(j.workDate)}`,`พิกัด: ${j.lat?`https://maps.google.com/?q=${j.lat},${j.lng}`:'-'}`,
+ ...(T.i?['','มิเตอร์ติดตั้ง',`PEA มิเตอร์: ${m('newNo')}`,`ประเภท/ขนาด: ${m('newType')}`,`หน่วย: ${j.newUnit??'-'}`,`เฟส: ${m('phase')}`]:[]),
+ ...(T.o?['','มิเตอร์ถอดกลับ',`PEA มิเตอร์: ${m('oldNo')}`,`ประเภท/ขนาด: ${m('oldType')}`,`หน่วย: ${j.oldUnit??'-'}`]:[]),'',`ผู้รับจ้าง: ${j.contractor}`,`สถานะ: ${ST[j.status].l}`].join('\n')};
+const collect=()=>{const p={};['workDate','newNo','newType','newUnit','phase','oldNo','oldType','oldUnit'].forEach(k=>{const e=$('#f-'+k);if(e)p[k]=e.value.trim()});['newNo','oldNo'].forEach(k=>{if(p[k])p[k]=p[k].toUpperCase()});return p};
+const val=j=>{const T=TYPES[j.type];if(!j.workDate)return'กรอกวันที่เข้าปฏิบัติงานก่อน';if(PH_ON){if(T.i&&!j.ph?.p1)return'ถ่ายรูปมิเตอร์ติดตั้งก่อน (ถ้ากำลังส่งรูป รอสักครู่)';if(T.o&&!j.ph?.q1)return'ถ่ายรูปมิเตอร์ที่ถอดก่อน (ถ้ากำลังส่งรูป รอสักครู่)'}if(T.i&&!(j.newType&&j.phase))return'เจ้าหน้าที่ยังไม่ได้กำหนดขนาดมิเตอร์/เฟสที่ติดตั้ง ให้แจ้งเจ้าหน้าที่';if(T.i&&!(j.newNo&&j.newUnit!==''))return'ส่วนติดตั้ง: กรอกเลขมิเตอร์และหน่วยให้ครบ';if(T.o&&!(j.oldNo&&j.oldType&&j.oldUnit!==''))return'ส่วนถอดกลับ: กรอกเลขมิเตอร์ ขนาด และหน่วยให้ครบ';return''};
+const dup=j=>{for(const k of['newNo','oldNo']){const o=j[k]&&jobs.find(x=>x.id!==j.id&&(x.newNo===j[k]||x.oldNo===j[k]));if(o)return`เลข ${j[k]} ซ้ำกับใบงาน ${o.id} บันทึกต่อหรือไม่`}return''};
+function save(j,x,chk){const p={...collect(),...x};if(chk){const m={...j,...p},e=val(m);if(e)return toast(e);if(PH_ON&&x.status==='closed'&&!j.ph?.ck)return toast('ถ่ายรูปตรวจรับงานก่อนปิดงาน');const w=dup(m);if(w&&!confirm(w))return}
+ p.updatedAt=Date.now();p.updatedBy=role==='officer'?OFFICER:me;setDoc(J(j.id),p,{merge:true}).catch(fail);toast(x.status?ST[x.status].l:'บันทึกแล้ว');if(x.status)close()}
+const opt=(L,v,ph)=>`<option value="">${ph}</option>${[...new Set([...L,...(v?[v]:[])])].map(z=>`<option${z===v?' selected':''}>${esc(z)}</option>`).join('')}`;
+function form(j){const v=j||{type:'new',route:'BTAH00',contractor:CONTRACTORS[0],payDate:today()};
+ const i=(id,l,t='text')=>`<div><label class="field-label">${l}</label><input class="field-input" id="g-${id}" type="${t}" value="${esc(v[id]??'')}"></div>`;
+ modal(j?'แก้ข้อมูลใบงาน':'เพิ่มใบงาน',`${j?`<div><label class="field-label">เลขใบงาน (เลขคำร้องจาก SCS)</label><input class="field-input" value="${esc(j.id)}" disabled></div>`:`<div><label class="field-label">เลขใบงาน (กรอกตามเลขคำร้องจาก SCS)</label><input class="field-input" id="g-jobNo" placeholder="เช่น BTAH69000255" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"></div>`}${i('payDate','วันที่ ผชฟ.จ่ายเงิน','date')}<div><label class="field-label">ประเภทรายการ</label><select class="field-select" id="g-type">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}"${k===v.type?' selected':''}>${t.t}</option>`).join('')}</select></div>
+<div id="g-inst" style="display:${TYPES[v.type].i?'flex':'none'};flex-direction:column;gap:16px"><div><label class="field-label">ขนาดมิเตอร์ที่ติดตั้ง (เจ้าหน้าที่กำหนด)</label><select class="field-select" id="g-newType">${opt(SIZES,v.newType,'เลือกประเภท/ขนาด')}</select></div><div><label class="field-label">เฟสที่ติดตั้ง (เจ้าหน้าที่กำหนด)</label><select class="field-select" id="g-phase">${opt(PH,v.phase,'เลือกเฟส')}</select></div></div>
+${i('name','ชื่อ-นามสกุล (ผู้ใช้ไฟ)')}${i('phone','เบอร์โทร','tel')}${i('route','หัวสาย-ลำดับจดหน่วย')}
+<div><label class="field-label">พิกัดจุดติดตั้ง (วางจาก Google Maps เช่น 16.8211, 100.2659)</label><input class="field-input" id="g-ll" inputmode="decimal" value="${v.lat?esc(v.lat+', '+v.lng):''}"></div>
+<div><label class="field-label">ผู้รับจ้าง</label><select class="field-select" id="g-contractor">${CONTRACTORS.map(n=>`<option${n===v.contractor?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+${i('note','หมายเหตุ (แสดงเป็นแถบเตือนบนใบงาน)')}`,'<button class="btn bs" data-a="x">ยกเลิก</button><button class="btn btn-primary" id="gs">บันทึก</button>');
+ mode='f';$('#gs').onclick=()=>{const p={};['payDate','type','name','phone','route','contractor','note'].forEach(k=>p[k]=$('#g-'+k).value.trim());const ti=TYPES[p.type].i;p.newType=ti?$('#g-newType').value:'';p.phase=ti?$('#g-phase').value:'';if(ti&&!(p.newType&&p.phase))return toast('เลือกขนาดมิเตอร์และเฟสที่ติดตั้งก่อน');
+  if(!p.name)return toast('กรอกชื่อผู้ใช้ไฟก่อน');const ll=$('#g-ll').value.trim();let lat='',lng='';
+  if(ll){const m=ll.match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/);if(!m)return toast('อ่านพิกัดไม่ได้ ใส่แบบ 16.8211, 100.2659');lat=m[1];lng=m[2];if((lat<5||lat>21||lng<97||lng>106)&&!confirm('พิกัดอยู่นอกประเทศไทย (อาจสลับละติจูดกับลองจิจูด) บันทึกต่อหรือไม่'))return}
+  Object.assign(p,{lat,lng});let id;if(j)id=j.id;else{id=$('#g-jobNo').value.replace(/\s+/g,'').toUpperCase();if(!id)return toast('กรอกเลขใบงาน (เลขคำร้องจาก SCS) ก่อน');if(/[\/\\.#$\[\]]/.test(id))return toast('เลขใบงานห้ามมีอักขระพิเศษ / \\ . # $ [ ]');if(jobs.some(x=>x.id===id))return toast('เลขใบงาน '+id+' มีอยู่ในระบบแล้ว');if(!/^BTAH\d{8}$/.test(id)&&!confirm('เลข '+id+' ไม่ตรงรูปแบบ SCS (BTAH + ตัวเลข 8 หลัก เช่น BTAH69000255) บันทึกต่อหรือไม่'))return}p.updatedAt=Date.now();if(!j)Object.assign(p,{status:'pending',createdAt:Date.now(),createdBy:OFFICER});
+  setDoc(J(id),p,{merge:true}).catch(fail);toast('บันทึกแล้ว '+id);if(j){sel=id;rd()}else close()}}
+function setRole(r,n){role=r;me=n;localStorage.setItem('mc-role',r);localStorage.setItem('mc-me',n);close();sel=null;$('#who').textContent=r==='officer'?'เจ้าหน้าที่':n;tab('list');rall()}
+function gate(){modal('เข้าใช้งานในฐานะ',`<button class="btn btn-primary" id="g1">เจ้าหน้าที่ (${esc(OFFICER)})</button>${CONTRACTORS.map((n,i)=>`<button class="btn bs" data-c="${i}">ผู้รับเหมา: ${esc(n)}</button>`).join('')}`,'',1)}
+// ===== เหตุการณ์ =====
+function act(b){const i=b.id,j=find(sel);
+ if(b.dataset.a==='x')close();
+ else if(i==='g1'){if(prompt('รหัส PIN เจ้าหน้าที่')===OFFICER_PIN)setRole('officer','');else toast('รหัสไม่ถูกต้อง')}
+ else if(b.dataset.c!=null)setRole('contractor',CONTRACTORS[b.dataset.c]);
+ else if(i==='sw')gate();
+ else if(i==='rt'){lastErr='';toast('กำลังส่งรูป…');flush()}
+ else if(i==='tp')testRx();
+ else if(i==='rpt')repForm();
+ else if(i==='rg')genReport();
+ else if(i==='rte')rateForm();
+ else if(i==='rs')saveRates();
+ else if(b.dataset.scan){const k=b.dataset.scan;scan(t=>{const v=nz(t);$('#f-'+k).value=v;toast(pea(v)?'สแกนได้ '+v:'ได้ค่า '+v+' (ไม่ใช่เลข PEA 8–11 หลัก ตรวจสอบก่อน)')})}
+ else if(!j)return;
+ else if(i==='cp')navigator.clipboard.writeText(txt(j)).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้'));
+ else if(i==='sv')save(j,{});
+ else if(i==='sb')submit(j).catch(x=>toast('ผิดพลาด: '+x.message));
+ else if(i==='cl')closeJob(j).catch(x=>toast('ผิดพลาด: '+x.message));
+ else if(i==='ro'&&confirm('เปิดงานกลับมาแก้ไข?\n(รายการที่ลงทะเบียนคลังไปแล้วจะไม่ถูกย้อนอัตโนมัติ ถ้าแก้เลขเครื่อง ต้องแก้ทะเบียนที่แอปคลังมิเตอร์เอง)'))save(j,{status:'submitted'});
+ else if(i==='ej')form(j)}
+document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
+ if(b=c('#ov button'))return act(b);
+ if(b=c('[data-t]'))return tab(b.dataset.t);
+ if(b=c('[data-f]')){flt=b.dataset.f;return rall()}
+ if(b=c('[data-p]')){per=b.dataset.p;return dash()}
+ if(b=c('.popup-btn')){const j=find(b.dataset.id);if(!j)return;if(b.dataset.a==='nav')return nav(j);sel=j.id;return rd()}
+ if(b=c('.ticket-action-btn')){const j=find(b.closest('.ticket-card').dataset.id);if(!j)return;
+  if(b.dataset.a==='nav')return nav(j);
+  if(b.dataset.a==='map'){tab('map');return setTimeout(()=>{map.setView([j.lat,j.lng],17);mk[j.id]&&mk[j.id].openPopup()},250)}
+  if(b.dataset.a==='del'&&confirm('ลบใบงาน '+j.id+' ?'))deleteDoc(J(j.id)).catch(fail);return}
+ if(b=c('.ticket-card')){sel=b.dataset.id;return rd()}
+ if(c('.fab'))return form();
+ if(c('#gear')){modal('ตั้งค่า',`<div class="info-block">ผู้ใช้ปัจจุบัน: <b>${role==='officer'?'เจ้าหน้าที่ ('+esc(OFFICER)+')':esc(me)}</b></div>${PH_ON?'<button class="btn bs" id="tp">ทดสอบตัวรับรูป</button>':''}${role==='officer'?'<button class="btn bs" id="rpt">📄 ออกรายงานส่งมอบงาน</button><button class="btn bs" id="rte">💰 ตั้งอัตราค่าจ้าง</button>':''}`,'<button class="btn bs" data-a="x">ปิด</button><button class="btn btn-primary" id="sw">เปลี่ยนผู้ใช้</button>')}});
+document.addEventListener('input',e=>{if(e.target.matches('[data-q]')){q=e.target.value.trim().toLowerCase();rall()}});
+document.addEventListener('change',e=>{if(e.target.id==='g-type'){$('#g-inst').style.display=TYPES[e.target.value].i?'flex':'none';return}if(e.target.dataset?.slot)return pick(e.target);if(e.target.matches('[data-mo]')){mo=e.target.value;rall()}});
+if(role==='contractor'&&!CONTRACTORS.includes(me))role='';
+if(role)rall();else{rall();gate()}
+refreshPend().then(flush)
+</script></body></html>
