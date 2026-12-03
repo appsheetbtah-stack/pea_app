@@ -31,7 +31,7 @@ nav button small{display:block;font:400 10px/1.2 Sarabun;opacity:.75;margin-top:
 input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px;color:var(--tx);font:inherit;margin-top:4px}
 .btn{background:var(--ac);color:#111;border:0;border-radius:8px;padding:10px 14px;font:700 14px Sarabun;cursor:pointer;white-space:nowrap;margin-top:4px}
 .btn.g{background:var(--s2);color:var(--tx);border:1px solid var(--bd)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap} #acts{display:flex;flex-direction:column;gap:10px} #acts .chips{align-items:flex-start;gap:8px} #acts .chip{border-radius:10px;padding:9px 14px;min-height:40px;font-weight:500;line-height:1.2;transition:background .15s,border-color .15s,transform .1s} #acts .chip:active{transform:scale(.97)} #acts .chip.on{box-shadow:0 2px 8px color-mix(in srgb,var(--ac) 40%,transparent)} .autog{border:1px solid var(--bd);border-left:4px solid var(--gr);border-radius:12px;background:var(--s2);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px} .autot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--tx)} .autob{background:color-mix(in srgb,var(--gr) 18%,transparent);color:var(--gr);border:1px solid color-mix(in srgb,var(--gr) 50%,transparent);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700;white-space:nowrap} .autos{font-size:12px;color:var(--t2);margin-top:-4px}
 .chip{border:1px solid var(--bd);background:var(--sf);color:var(--t2);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .chip.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:700}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
@@ -239,8 +239,10 @@ $('#detail').addEventListener('click',e=>{if(e.target.closest('#dclose')){openK=
 const opt=a=>a.map(n=>`<option value="p:${n}">${n}</option>`).join('');
 function ra(){
 const a=ACT[act];
-$('#acts').innerHTML=Object.entries(ACT).map(([k,v])=>`<button class="chip${k===act?' on':''}" data-a="${k}">${v.t}</button>`).join('');
-$('#adesc').innerHTML='<b>'+a.t+'</b> — '+a.d;
+const AUTO=['install','pull','pullr'],chipH=k=>`<button class="chip${k===act?' on':''}" data-a="${k}">${ACT[k].t}</button>`;
+ const mainH=Object.keys(ACT).filter(k=>!AUTO.includes(k)).map(chipH).join(''),autoH=AUTO.map(chipH).join('');
+ $('#acts').innerHTML=`<div class="chips">${mainH}</div><div class="autog"><div class="autot"><span class="autob">⚡ ลงอัตโนมัติ</span><span>ปิดใบงานผ่าน <b>ucube</b> / <b>งานจ้างเหมามิเตอร์</b> ระบบตัดคลังให้เอง ไม่ต้องลงซ้ำ</span></div><div class="autos">ใช้ 3 ปุ่มนี้เฉพาะงานที่ไม่ได้ผ่าน 2 แอปนั้น หรือแก้รายการตกหล่น</div><div class="chips">${autoH}</div></div>`;
+$('#adesc').innerHTML='<b>'+a.t+'</b> — '+a.d+(AUTO.includes(act)?'<br><b>ℹ️ ถ้าปิดใบงานผ่าน ucube หรือแอปงานจ้างเหมามิเตอร์แล้ว ระบบตัดคลังให้เอง ไม่ต้องมาลงซ้ำที่นี่</b>':'');
 $('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option>${opt(HOLDERS)}</select>`:'';
 $('#refw').innerHTML=a.ref?`<div class="mu" style="margin-top:8px">${a.ref}</div><input id="ref">`:'';
 if(act==='ret')$('#ref').placeholder=nextRef();
