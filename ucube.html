@@ -2165,7 +2165,9 @@ const STK_TECH = ['ธนภัทร์', 'ชาคริต', 'อนลั�
 const STK_DEFAULT_WORKER = 'ธนภัทร์';   // ค่าเริ่มต้นของช่อง "ผู้ปฏิบัติงาน" (ถ้าใบงานยังไม่เคยเลือก และเครื่องนี้ยังไม่เคยจำชื่อไว้)
 // เทียบชื่อแบบไม่สนการันต์/ช่องว่าง (แอปคลังมิเตอร์เขียน "ธนภัทร" ส่วน ucube เขียน "ธนภัทร์" ต้องถือว่าเป็นคนเดียวกัน)
 const stkSameName = (a, b) => String(a || '').replace(/[์\s]/g, '') === String(b || '').replace(/[์\s]/g, '');
-const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'อยู่กับบุคคล', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด', returned:'ส่งคืน บรก. แล้ว' };
+const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'ชัยภูมิ (ผู้รับเหมา)', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด', returned:'ส่งคืน บรก. แล้ว' };
+// ชื่อที่อยู่ + ชื่อผู้ถือ (ไม่ซ้ำกัน เช่น "ชัยภูมิ (ผู้รับเหมา)" ไม่ต้องต่อท้ายด้วย (ชัยภูมิ (ผู้รับเหมา)) อีก)
+const stkWhere = (loc, who) => { const l = STK_LOC[loc] || loc; return who && !l.includes(who) ? `${l} (${who})` : l; };
 const STK_HOLD = ['stock', 'truck', 'pickup', 'person'];
 const STK_TH = { 'ๅ':1, '/':2, '-':3, 'ภ':4, 'ถ':5, 'ุ':6, 'ึ':7, 'ค':8, 'ต':9, 'จ':0 };
 const stkIsUrl = s => /^[a-z]+:\/\//i.test(String(s || '').trim());
@@ -2277,7 +2279,7 @@ async function stkShowBlock(plan) {
       const { collection, getDocs } = window._fsLib;
       const snap = await getDocs(collection(window._db, 'meterItems'));
       const near = snap.docs.filter(d => STK_HOLD.includes(d.data().loc) && stkNear(plan.notFound, d.id))
-        .slice(0, 4).map(d => `${d.id} (${STK_LOC[d.data().loc]}${d.data().who ? ' · ' + d.data().who : ''})`);
+        .slice(0, 4).map(d => `${d.id} (${stkWhere(d.data().loc, d.data().who)})`);
       if (near.length) msg += '\n\nเลขใกล้เคียงที่อยู่ในทะเบียน:\n' + near.join('\n');
     } catch (e) { /* ข้ามคำแนะนำ */ }
     msg += '\n\nถ้าเป็นเครื่องใหม่จริง ให้ลงทะเบียน "รับเข้าจาก บรก." ที่แอปคลังมิเตอร์ก่อน';
@@ -2307,13 +2309,13 @@ async function stkCheckNewMeter() {
     else if (it.loc === 'installed') { h.textContent = `⛔ ทะเบียนว่าติดตั้งแล้ว (ใบงาน ${it.ref || '-'})`; h.style.color = '#e74c3c'; }
     else if (!STK_HOLD.includes(it.loc)) { h.textContent = `⛔ สถานะ "${STK_LOC[it.loc]}" นำมาติดตั้งไม่ได้`; h.style.color = '#e74c3c'; }
     else {
-      // แหล่งที่ถูกต้อง = คลัง ทอห. / รถแก้ไฟ / รถกระบะ / อยู่กับบุคคล
+      // แหล่งที่ถูกต้อง = คลัง ทอห. / รถแก้ไฟ / รถกระบะ / ชัยภูมิ (ผู้รับเหมา)
       const wk = (document.getElementById('d-worker') || {}).value || '';
       if (it.loc === 'person' && wk && it.who && !stkSameName(it.who, wk)) {
         h.textContent = `⚠️ เครื่องนี้ทะเบียนว่าอยู่กับ ${it.who} แต่ผู้ปฏิบัติงานคือ ${wk} ตรวจว่าเป็นเครื่องที่เบิกมาจริงหรือไม่`;
         h.style.color = '#e67e22';
       } else {
-        h.textContent = `✓ พบในทะเบียน อยู่ที่ ${STK_LOC[it.loc]}${it.who ? ' (' + it.who + ')' : ''}`;
+        h.textContent = `✓ พบในทะเบียน อยู่ที่ ${stkWhere(it.loc, it.who)}`;
         h.style.color = '#27ae60';
       }
     }
