@@ -22,7 +22,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -695,11 +694,9 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
           <button class="btn btn-blue" style="flex:1;" onclick="onGalleryButtonClick()">🖼️ เลือกรูป</button>
           <button class="btn btn-danger" id="btn-delete-photo" style="flex:1;display:none;" onclick="deletePhoto()">🗑️ ลบรูป</button>
         </div>
-        <button class="btn btn-accent" id="btn-request-permission" style="display:none;width:100%;margin-top:8px;" onclick="onRequestPermissionClick()">🔑 ขอสิทธิ์เชื่อมต่อ Google Drive</button>
         <input type="file" id="d-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelected(event)">
         <input type="file" id="d-gallery-input" accept="image/*" style="display:none;" onchange="handlePhotoSelected(event)">
         <div class="upload-status" id="photo-upload-status"></div>
-        <div class="field-hint" id="drive-account-info"></div>
       </div>
 
       <div>
@@ -1027,13 +1024,16 @@ function applyDefaultBatchFilter() {
 }
 let editingReqNo = null;
 let isUploadingPhoto = false;
+let pendingPhotos = new Set();   // reqNo ที่มีรูปรอส่งอยู่ในคิวเครื่อง
     updateTopbarStatus(); // true ระหว่างกำลังอัปโหลดรูปขึ้น Drive (กันปิดแอปกลางคัน)
 
 function updateTopbarStatus() {
   const el = document.getElementById('topbar-status');
   if (!el) return;
   if (isUploadingPhoto) {
-    el.innerHTML = '<span class="spin">📤</span> กำลังอัปโหลดรูป';
+    el.innerHTML = '<span class="spin">📤</span> กำลังส่งรูป';
+  } else if (pendingPhotos.size) {
+    el.innerHTML = '⏳ รอส่งรูป ' + pendingPhotos.size;
   } else {
     el.innerHTML = '';
   }
@@ -1990,7 +1990,7 @@ function openDetail(reqNo) {
   document.getElementById('d-unit').value = t.unitRead || '';
   document.getElementById('d-unit-refhint').textContent = t.referenceUnit ? `หน่วยอ้างอิงในระบบ: ${t.referenceUnit}` : '';
   document.getElementById('d-newmeter').value = t.newMeterNo || '';
-  document.getElementById('d-worker').value = t.worker || (function(){ try { return localStorage.getItem('ucube_worker') || ''; } catch (e) { return ''; } })();
+  document.getElementById('d-worker').value = t.worker || (function(){ try { return localStorage.getItem('ucube_worker') || STK_DEFAULT_WORKER; } catch (e) { return STK_DEFAULT_WORKER; } })();
   document.getElementById('d-newmeter-hint').textContent = '';
   if (t.newMeterNo) stkCheckNewMeter();
   document.getElementById('d-newunit').value = t.newUnitRead || '';
@@ -2017,7 +2017,8 @@ function openDetail(reqNo) {
   }
   document.getElementById('photo-upload-status').textContent = t.photoLink ? '📎 มีรูปแนบแล้ว' : '';
   document.getElementById('photo-upload-status').className = 'upload-status';
-  renderDriveAccountInfo();
+  renderPhotoStatus(reqNo);
+  showPendingPreview(reqNo);
 
   renderReportPreview();
   document.getElementById('detail-overlay').classList.add('active');
@@ -2160,8 +2161,11 @@ window.renderReportPreview = renderReportPreview;
 //   เครื่องเก่า : → ถอดแล้ว รอส่งคืน (act pull)
 // เลขเครื่องใหม่ต้องอยู่ในทะเบียนคลังเท่านั้น ไม่เช่นนั้นบันทึกไม่ได้
 const STOCK_SYNC = true;   // false = ปิดชั่วคราว (ใช้ตอนทะเบียนคลังยังไม่มียอดตั้งต้น) ใบงานจะบันทึกได้โดยไม่แตะคลัง
-const STK_TECH = ['ชาคริต', 'อนลัส', 'นิติพัฒน์', 'สัตตยา'];
-const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'อยู่กับบุคคล', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', returned:'ส่งคืน บรก. แล้ว' };
+const STK_TECH = ['ธนภัทร์', 'ชาคริต', 'อนลัส', 'นิติพัฒน์', 'สัตตยา'];
+const STK_DEFAULT_WORKER = 'ธนภัทร์';   // ค่าเริ่มต้นของช่อง "ผู้ปฏิบัติงาน" (ถ้าใบงานยังไม่เคยเลือก และเครื่องนี้ยังไม่เคยจำชื่อไว้)
+// เทียบชื่อแบบไม่สนการันต์/ช่องว่าง (แอปคลังมิเตอร์เขียน "ธนภัทร" ส่วน ucube เขียน "ธนภัทร์" ต้องถือว่าเป็นคนเดียวกัน)
+const stkSameName = (a, b) => String(a || '').replace(/[์\s]/g, '') === String(b || '').replace(/[์\s]/g, '');
+const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'อยู่กับบุคคล', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด', returned:'ส่งคืน บรก. แล้ว' };
 const STK_HOLD = ['stock', 'truck', 'pickup', 'person'];
 const STK_TH = { 'ๅ':1, '/':2, '-':3, 'ภ':4, 'ถ':5, 'ุ':6, 'ึ':7, 'ค':8, 'ต':9, 'จ':0 };
 const stkIsUrl = s => /^[a-z]+:\/\//i.test(String(s || '').trim());
@@ -2224,7 +2228,7 @@ async function stkPlan(t, v, read) {
     else {
       ins = { s: wantIn, it };
       stk.in = wantIn; stk.inPrev = snap(it);
-      if (it.loc === 'person' && v.worker && it.who !== v.worker) info.push(`เครื่อง ${wantIn} ทะเบียนว่าอยู่กับ ${it.who} ไม่ใช่ ${v.worker}`);
+      if (it.loc === 'person' && v.worker && !stkSameName(it.who, v.worker)) info.push(`เครื่อง ${wantIn} ทะเบียนว่าอยู่กับ ${it.who} ไม่ใช่ ${v.worker}`);
     }
   }
 
@@ -2302,8 +2306,18 @@ async function stkCheckNewMeter() {
     else if (it.loc === 'installed' && it.ref === editingReqNo) h.textContent = '✓ ตัดคลังแล้ว (ติดตั้งแล้ว)';
     else if (it.loc === 'installed') { h.textContent = `⛔ ทะเบียนว่าติดตั้งแล้ว (ใบงาน ${it.ref || '-'})`; h.style.color = '#e74c3c'; }
     else if (!STK_HOLD.includes(it.loc)) { h.textContent = `⛔ สถานะ "${STK_LOC[it.loc]}" นำมาติดตั้งไม่ได้`; h.style.color = '#e74c3c'; }
-    else h.textContent = `✓ พบในทะเบียน อยู่ที่ ${STK_LOC[it.loc]}${it.who ? ' (' + it.who + ')' : ''}`;
-  } catch (e) { h.textContent = 'ตรวจกับทะเบียนคลังไม่ได้ตอนนี้ (ออฟไลน์?)'; }
+    else {
+      // แหล่งที่ถูกต้อง = คลัง ทอห. / รถแก้ไฟ / รถกระบะ / อยู่กับบุคคล
+      const wk = (document.getElementById('d-worker') || {}).value || '';
+      if (it.loc === 'person' && wk && it.who && !stkSameName(it.who, wk)) {
+        h.textContent = `⚠️ เครื่องนี้ทะเบียนว่าอยู่กับ ${it.who} แต่ผู้ปฏิบัติงานคือ ${wk} ตรวจว่าเป็นเครื่องที่เบิกมาจริงหรือไม่`;
+        h.style.color = '#e67e22';
+      } else {
+        h.textContent = `✓ พบในทะเบียน อยู่ที่ ${STK_LOC[it.loc]}${it.who ? ' (' + it.who + ')' : ''}`;
+        h.style.color = '#27ae60';
+      }
+    }
+  } catch (e) { h.textContent = 'ตรวจกับทะเบียนคลังไม่ได้ตอนนี้ (ออฟไลน์?)'; h.style.color = '#e67e22'; }
 }
 window.stkCheckNewMeter = stkCheckNewMeter;
 
@@ -2311,7 +2325,8 @@ window.stkCheckNewMeter = stkCheckNewMeter;
   const w = document.getElementById('d-worker');
   if (w) w.innerHTML = '<option value="">เลือกชื่อ</option>' + STK_TECH.map(n => `<option>${n}</option>`).join('');
   const nm = document.getElementById('d-newmeter');
-  if (nm) nm.addEventListener('change', stkCheckNewMeter);
+  if (nm) { nm.addEventListener('change', stkCheckNewMeter); nm.addEventListener('blur', stkCheckNewMeter); }
+  if (w) w.addEventListener('change', () => { if (document.getElementById('d-newmeter').value) stkCheckNewMeter(); });
 })();
 
 async function saveDetail() {
@@ -2366,7 +2381,7 @@ async function saveDetail() {
     const ref = doc(window._db, 'ucube_tickets', editingReqNo);
     if (worker) { try { localStorage.setItem('ucube_worker', worker); } catch (e) {} }
     // merge:true — เขียนเฉพาะฟิลด์ที่ฟอร์มนี้จัดการเท่านั้น ไม่แตะฟิลด์รูป (photoLink/photoFileId/photoThumb)
-    // เพื่อไม่ให้ไปทับข้อมูลรูปที่อาจกำลังอัปโหลดอยู่เบื้องหลังพร้อมกัน (ดู performPhotoUpload)
+    // เพื่อไม่ให้ไปทับข้อมูลรูปที่อาจกำลังอัปโหลดอยู่เบื้องหลังพร้อมกัน (ดู flushPhotos)
     if (!sync) {
       await setDoc(ref, updated, { merge: true });
       showToast('บันทึกเรียบร้อย ✓');
@@ -2441,390 +2456,211 @@ function closeScanner() {
 }
 window.closeScanner = closeScanner;
 
-// ══════════════════════════ GOOGLE DRIVE (รูปถ่าย) ══════════════════════════
-const GOOGLE_CLIENT_ID = '1006235611544-tv5slgr1vef55i8ol56embfdvrimns4i.apps.googleusercontent.com';
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
-const DRIVE_TARGET_EMAIL = 'appsheetbtah@gmail.com'; // บัญชีกลางที่ให้ทีมใช้เก็บรูปทั้งหมด กันรูปกระจัดกระจายหลายบัญชี
-let driveTokenClient = null;
-let driveAccessToken = null;
-let driveAccountEmail = null;
-let driveFolderCache = {};
+// ══════════════════════════ รูปถ่าย: ย่อ → เก็บในเครื่อง → ส่งผ่าน Apps Script เข้า Drive กลาง ══════════════════════════
+// ส่งรูปผ่านตัวรับรูป (Apps Script) ของ ucube เอง ไม่ต้องล็อกอิน Google ในแอปนี้อีกต่อไป
+const PHOTO_URL = 'https://script.google.com/macros/s/AKfycbz3M7XhXy61a_Nka5OesK8S15LOv_-WYnIi4w5B96dtZE-cQfEaWKAYXkKbwc5MCgqV8Q/exec';
+const PHOTO_SECRET = 'ucube-a45ae37b63ce73edfad3';   // ต้องตรงกับ SECRET ใน ucube-Code.gs
+const PHOTO_SLOT = 'p1';                    // ucube มีรูปเดียวต่อใบงาน
+const PHOTO_MAX_PX = 1600;                  // ด้านยาวสุดหลังย่อ (ถ้าต้องอ่านเลขมิเตอร์ละเอียดขึ้น ปรับเป็น 2400)
+let photoBusy = false, photoFlushAgain = false;
+const photoState = {};                      // reqNo -> {st:'send'|'err'|'ok', ...}
 
-// เก็บ token/อีเมลไว้ใน localStorage ให้ใช้ข้ามหน้า/ข้ามการเปิดแอปใหม่ได้ (ไม่ต้องขอสิทธิ์ Google ซ้ำทุกครั้งที่สลับหน้า)
-(function loadSavedDriveAuth() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('ucube_drive_token') || 'null');
-    if (saved && saved.token && saved.expiresAt && Date.now() < saved.expiresAt) {
-      driveAccessToken = saved.token;
-    }
-    driveAccountEmail = localStorage.getItem('ucube_drive_email') || null;
-  } catch (e) {}
-})();
+const photoDb = () => new Promise((res, rej) => { const r = indexedDB.open('ucube-photo-q', 1); r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'key' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const photoTx = async (mode, fn) => { const d = await photoDb(); return new Promise((res, rej) => { const t = d.transaction('q', mode), o = fn(t.objectStore('q')); t.oncomplete = () => res(o.result); t.onerror = () => rej(t.error); }); };
+const qPut = v => photoTx('readwrite', s => s.put(v));
+const qDel = k => photoTx('readwrite', s => s.delete(k));
+const qAll = () => photoTx('readonly', s => s.getAll());
+const qGet = k => photoTx('readonly', s => s.get(k));
+const photoSleep = ms => new Promise(r => setTimeout(r, ms));
+const photoMonth = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 7);
 
-function saveDriveToken(token, expiresInSec) {
-  try {
-    localStorage.setItem('ucube_drive_token', JSON.stringify({
-      token, expiresAt: Date.now() + ((expiresInSec || 3500) * 1000) - 60000 // เผื่อไว้ 1 นาทีก่อนหมดอายุจริง
-    }));
-    localStorage.setItem('ucube_drive_authorized', '1');
-    if (driveAccountEmail) localStorage.setItem('ucube_drive_email', driveAccountEmail);
-  } catch (e) {}
-}
-
-// เช็คว่า token ที่มีอยู่ใน memory หมดอายุไปหรือยัง (เทียบกับเวลาหมดอายุที่บันทึกไว้ตอนขอ token)
-// ป้องกันเคสทำงานภาคสนามต่อเนื่องนานกว่าอายุ token (~1 ชม.) แล้วเจอ 401 ตอนอัปโหลดรูปโดยไม่รู้ตัว
-function isDriveTokenExpired() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('ucube_drive_token') || 'null');
-    if (!saved || !saved.expiresAt) return true;
-    return Date.now() >= saved.expiresAt;
-  } catch (e) { return true; }
-}
-
-function getDriveTokenClient() {
-  if (driveTokenClient) return driveTokenClient;
-  if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) return null;
-  driveTokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, callback: ''
-  });
-  return driveTokenClient;
-}
-
-function requestDriveAccessToken(promptOverride) {
-  const attempt = new Promise((resolve, reject) => {
-    const client = getDriveTokenClient();
-    if (!client) { reject(new Error('โหลดระบบล็อกอิน Google ไม่สำเร็จ ลองรีเฟรชหน้าใหม่')); return; }
-    client.callback = (resp) => {
-      if (resp.error) {
-        // ขอแบบเงียบๆ ไม่สำเร็จ (เช่น ออกจากระบบ Google แล้ว) รอบหน้าให้กลับไปขอ consent เต็มรูปแบบใหม่
-        try { localStorage.removeItem('ucube_drive_authorized'); } catch (e) {}
-        reject(new Error(resp.error));
-        return;
-      }
-      driveAccessToken = resp.access_token;
-      saveDriveToken(resp.access_token, resp.expires_in);
-      resolve(driveAccessToken);
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, PHOTO_MAX_PX / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('แปลงรูปไม่สำเร็จ')), 'image/jpeg', 0.85);
     };
-    let everAuthorized = false;
-    try { everAuthorized = !!localStorage.getItem('ucube_drive_authorized'); } catch (e) {}
-    const prompt = promptOverride !== undefined ? promptOverride : ((driveAccessToken || everAuthorized) ? '' : 'consent');
-    client.requestAccessToken({ prompt, hint: DRIVE_TARGET_EMAIL });
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('อ่านไฟล์รูปไม่ได้')); };
+    im.src = url;
   });
-
-  // กัน popup ขอสิทธิ์ Google ค้างตลอดไปแบบไม่มี error (พบบ่อยเมื่อ popup ถูกบล็อก
-  // หรือเปิดแอปผ่านไอคอนหน้าจอโฮม/in-app browser ที่ Google ปิดกั้น OAuth popup)
-  const timeout = new Promise((_, reject) => {
-    setTimeout(() => reject(new Error('TIMEOUT_DRIVE_AUTH')), 20000);
-  });
-
-  return Promise.race([attempt, timeout]);
 }
+const blobToB64 = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(b); });
+const photoErrText = e => /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'ติดต่อตัวรับรูปไม่ได้ (เช็กสัญญาณอินเทอร์เน็ต)'
+  : /JSON|Unexpected token|<!DOCTYPE/i.test(e.message) ? 'ตัวรับรูปตอบผิดปกติ (ตรวจสิทธิ์ Apps Script ให้เป็น "ทุกคน")'
+  : e.name === 'AbortError' ? 'ส่งนานเกิน 2 นาที (สัญญาณช้าหรือไฟล์ใหญ่)' : e.message;
 
-async function findOrCreateFolder(name, parentId, token) {
-  const parentClause = parentId ? ` and '${parentId}' in parents` : " and 'root' in parents";
-  const qStr = encodeURIComponent(`name = '${name.replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false${parentClause}`);
-  const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qStr}&fields=files(id,name)`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  if (!searchRes.ok) { const err = new Error('ค้นหาโฟลเดอร์ไม่สำเร็จ: ' + searchRes.status); err.status = searchRes.status; throw err; }
-  const searchData = await searchRes.json();
-  if (searchData.files && searchData.files.length > 0) return searchData.files[0].id;
-
-  const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parentId ? [parentId] : undefined })
-  });
-  if (!createRes.ok) { const err = new Error('สร้างโฟลเดอร์ไม่สำเร็จ: ' + createRes.status); err.status = createRes.status; throw err; }
-  return (await createRes.json()).id;
-}
-
-async function getUcubePhotoFolderId(token) {
-  if (driveFolderCache.ucube) return driveFolderCache.ucube;
-  const rootId = driveFolderCache.__root || await findOrCreateFolder('PEA App - รูปตรวจสอบมิเตอร์', null, token);
-  driveFolderCache.__root = rootId;
-  driveFolderCache.ucube = rootId;
-  return rootId;
-}
-
-async function uploadPhotoToDrive(file, token, folderId, reqNo) {
-  const metadata = { name: `${reqNo}_${Date.now()}_${file.name}`, parents: [folderId] };
-  const boundary = 'peaAppBoundary' + Date.now();
-  const metaBytes = new TextEncoder().encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`);
-  const filePartHeader = new TextEncoder().encode(`--${boundary}\r\nContent-Type: ${file.type || 'image/jpeg'}\r\n\r\n`);
-  const closeBytes = new TextEncoder().encode(`\r\n--${boundary}--`);
-  const fileBuffer = await file.arrayBuffer();
-  const body = new Blob([metaBytes, filePartHeader, fileBuffer, closeBytes]);
-
-  const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink,thumbnailLink', {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
-    body
-  });
-  if (!uploadRes.ok) { const err = new Error('อัปโหลดไม่สำเร็จ: ' + uploadRes.status); err.status = uploadRes.status; throw err; }
-  const uploaded = await uploadRes.json();
-
-  await fetch(`https://www.googleapis.com/drive/v3/files/${uploaded.id}/permissions`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role: 'reader', type: 'anyone' })
-  }).catch(() => {});
-
-  return uploaded;
-}
-
-// ตรวจว่าเปิดแอปแบบที่ Google OAuth popup มักถูกบล็อก (ติดตั้งจากหน้าจอโฮม / เปิดผ่าน in-app browser)
-function isLikelyBlockedForDriveAuth() {
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  const ua = navigator.userAgent || '';
-  const inAppBrowser = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
-  return standalone || inAppBrowser;
-}
-
-// ขอสิทธิ์ Google Drive "ตอนแตะปุ่มนี้เลย" (ยังอยู่ในจังหวะ user gesture โดยตรง)
-// ก่อนเปิดกล้อง/แกลเลอรี่ เพราะถ้าขอหลังเลือกรูปเสร็จ มือถือส่วนใหญ่จะมองว่าไม่ใช่การแตะสดๆ แล้วบล็อก popup เงียบๆ
-// ══════════════════════════ แสดงบัญชี Google Drive ที่เชื่อมต่ออยู่ (กันอัปโหลดผิดบัญชี) ══════════════════════════
-async function fetchDriveAccountEmail(token) {
-  try {
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.email || null;
-  } catch (e) {
-    return null;
-  }
-}
-
-function renderDriveAccountInfo() {
-  const el = document.getElementById('drive-account-info');
+// แสดงสถานะรูปของใบงานที่เปิดอยู่
+function renderPhotoStatus(reqNo) {
+  if (editingReqNo !== reqNo) return;
+  const el = document.getElementById('photo-upload-status');
   if (!el) return;
-  if (driveAccountEmail) {
-    if (driveAccountEmail.toLowerCase() === DRIVE_TARGET_EMAIL.toLowerCase()) {
-      el.innerHTML = `🔗 เชื่อมต่อ Google Drive บัญชี: <b>${esc(driveAccountEmail)}</b> ✓ (บัญชีหลักของทีม)`;
-      el.style.color = '';
-    } else {
-      el.innerHTML = `⚠️ กำลังใช้บัญชี <b>${esc(driveAccountEmail)}</b> ซึ่งไม่ใช่บัญชีหลักของทีม (${esc(DRIVE_TARGET_EMAIL)}) รูปจะไปเก็บอยู่ที่นี่แทน · <span class="link-btn" onclick="switchDriveAccount()">เปลี่ยนไปบัญชีหลัก</span>`;
-      el.style.color = 'var(--accent)';
-    }
-  } else if (driveAccessToken) {
-    el.innerHTML = `🔗 เชื่อมต่อ Google Drive แล้ว · <span class="link-btn" onclick="switchDriveAccount()">เปลี่ยนบัญชี</span>`;
-    el.style.color = '';
+  const s = photoState[reqNo];
+  el.className = 'upload-status';
+  el.onclick = null; el.style.cursor = '';
+  if (s && s.st === 'send') {
+    el.className += ' uploading';
+    el.textContent = `📤 กำลังส่งรูป…${s.n > 1 ? ' (ลองรอบที่ ' + s.n + '/3)' : ''} ${s.kb} KB`;
+  } else if (s && s.st === 'err') {
+    el.className += ' error';
+    el.textContent = `❌ ส่งรูปไม่สำเร็จ: ${s.msg} · รูปยังเก็บอยู่ในเครื่อง ไม่หาย (แตะที่นี่เพื่อส่งใหม่)`;
+    el.onclick = () => flushPhotos(); el.style.cursor = 'pointer';
+  } else if (pendingPhotos.has(reqNo)) {
+    el.className += ' uploading';
+    el.textContent = '⏳ รอส่งรูป (เก็บในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ · แตะเพื่อส่งตอนนี้)';
+    el.onclick = () => flushPhotos(); el.style.cursor = 'pointer';
+  } else if (s && s.st === 'ok' && Date.now() - s.t < 8000) {
+    el.textContent = '✅ ส่งรูปสำเร็จ';
   } else {
-    el.textContent = `ยังไม่ได้เชื่อมต่อ Google Drive (จะขอสิทธิ์ตอนกดปุ่ม "ถ่ายรูป" ครั้งแรก แนะนำให้เลือกบัญชี ${DRIVE_TARGET_EMAIL})`;
-    el.style.color = '';
+    const t = (window.TICKETS || []).find(x => x.reqNo === reqNo);
+    el.textContent = t && t.photoLink ? '📎 มีรูปแนบแล้ว' : '';
   }
 }
-window.renderDriveAccountInfo = renderDriveAccountInfo;
 
-async function switchDriveAccount() {
-  driveAccessToken = null;
-  driveAccountEmail = null;
-  driveFolderCache = {};
-  renderDriveAccountInfo();
-  const statusEl = document.getElementById('photo-upload-status');
-  statusEl.className = 'upload-status uploading';
-  statusEl.textContent = '🔄 กำลังเลือกบัญชี Google...';
+// รูปที่ยังรอส่งอยู่ในเครื่อง → โชว์พรีวิวจากไฟล์ในเครื่องตอนเปิดใบงาน
+async function showPendingPreview(reqNo) {
+  if (!pendingPhotos.has(reqNo)) return;
   try {
-    const token = await requestDriveAccessToken('select_account');
-    driveAccountEmail = await fetchDriveAccountEmail(token);
-    try { localStorage.setItem('ucube_drive_email', driveAccountEmail || ''); } catch (e) {}
-    statusEl.className = 'upload-status';
-    statusEl.textContent = '';
-    renderDriveAccountInfo();
-    showToast('เปลี่ยนบัญชีสำเร็จ ✓');
-  } catch (e) {
-    console.error(e);
-    statusEl.className = 'upload-status error';
-    statusEl.textContent = '⚠️ เปลี่ยนบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง';
-  }
-}
-window.switchDriveAccount = switchDriveAccount;
-
-async function ensureDriveAccess() {
-  const statusEl = document.getElementById('photo-upload-status');
-  const permBtn = document.getElementById('btn-request-permission');
-  if (driveAccessToken && !isDriveTokenExpired()) {
-    permBtn.style.display = 'none';
-    return true;
-  }
-  if (driveAccessToken && isDriveTokenExpired()) {
-    // token หมดอายุระหว่างเปิดแอปค้างไว้ ล้างของเก่าทิ้งแล้วขอใหม่แบบเงียบๆ (ไม่ต้องให้ผู้ใช้กด consent ซ้ำถ้าเคยอนุญาตแล้ว)
-    driveAccessToken = null;
-    try { localStorage.removeItem('ucube_drive_token'); } catch (e) {}
-  }
-  statusEl.className = 'upload-status uploading';
-  statusEl.textContent = '🔄 กำลังขอสิทธิ์เชื่อมต่อ Google Drive...';
-  try {
-    const token = await requestDriveAccessToken();
-    driveAccountEmail = await fetchDriveAccountEmail(token);
-    try { localStorage.setItem('ucube_drive_email', driveAccountEmail || ''); } catch (e) {}
-    renderDriveAccountInfo();
-    if (driveAccountEmail && driveAccountEmail.toLowerCase() !== DRIVE_TARGET_EMAIL.toLowerCase()) {
-      showToast(`⚠️ นี่ไม่ใช่บัญชีหลักของทีม (${DRIVE_TARGET_EMAIL})`);
-    }
-    statusEl.className = 'upload-status';
-    statusEl.textContent = '';
-    permBtn.style.display = 'none';
-    return true;
-  } catch (e) {
-    console.error(e);
-    statusEl.className = 'upload-status error';
-    if (e && e.message === 'TIMEOUT_DRIVE_AUTH') {
-      statusEl.textContent = '⚠️ เชื่อมต่อ Google Drive ไม่สำเร็จ (หมดเวลารอ) ตรวจสอบว่าอนุญาต popup ให้เว็บนี้แล้วลองกดปุ่ม "ขอสิทธิ์" ด้านล่าง';
-    } else {
-      statusEl.textContent = '⚠️ เชื่อมต่อ Google Drive ไม่สำเร็จ ลองกดปุ่ม "ขอสิทธิ์" ด้านล่างอีกครั้ง';
-    }
-    permBtn.style.display = 'block';
-    return false;
-  }
+    const it = await qGet(reqNo);
+    if (!it || editingReqNo !== reqNo) return;
+    const preview = document.getElementById('d-photo-preview');
+    preview.src = URL.createObjectURL(it.blob);
+    preview.style.display = 'block';
+    document.getElementById('btn-delete-photo').style.display = 'block';
+  } catch (e) {}
 }
 
-async function onPhotoButtonClick() {
-  if (await ensureDriveAccess()) document.getElementById('d-photo-input').click();
+async function refreshPending(showPreview) {
+  try { pendingPhotos = new Set((await qAll()).map(x => x.key)); } catch (e) {}
+  updateTopbarStatus();
+  if (editingReqNo) { renderPhotoStatus(editingReqNo); if (showPreview) showPendingPreview(editingReqNo); }
 }
+
+function onPhotoButtonClick() { document.getElementById('d-photo-input').click(); }
+function onGalleryButtonClick() { document.getElementById('d-gallery-input').click(); }
 window.onPhotoButtonClick = onPhotoButtonClick;
-
-async function onGalleryButtonClick() {
-  if (await ensureDriveAccess()) document.getElementById('d-gallery-input').click();
-}
 window.onGalleryButtonClick = onGalleryButtonClick;
-
-async function onRequestPermissionClick() {
-  await ensureDriveAccess();
-}
-window.onRequestPermissionClick = onRequestPermissionClick;
-
-async function performPhotoUpload(file, token, reqNo) {
-  const folderId = await getUcubePhotoFolderId(token);
-  const result = await uploadPhotoToDrive(file, token, folderId, reqNo);
-
-  // อัปเดตข้อมูลรูปเข้า Firestore ทันที ไม่ต้องรอกดบันทึกฟอร์ม กันรูปหายถ้าปิดฟอร์มก่อน
-  // ใช้ reqNo ที่รับมาเป็นพารามิเตอร์ (ไม่ใช่ editingReqNo ตัวแปร global) เพราะถ้าผู้ใช้กด
-  // "บันทึก" แล้วปิดหน้ารายละเอียดไปก่อนที่รูปจะอัปโหลดเสร็จ ตัวแปร editingReqNo จะถูกรีเซ็ตเป็น null
-  // ทำให้หารายการไม่เจอและรูปที่อัปโหลดสำเร็จแล้วบน Drive จะไม่ถูกผูกเข้ากับใบงานเลย
-  const t = window.TICKETS.find(x => x.reqNo === reqNo);
-  if (!t) return; // ใบงานถูกลบไปแล้วระหว่างอัปโหลด ไม่ต้องเขียนอะไรต่อ
-  const oldPhotoFileId = t.photoFileId; // ไฟล์เดิม (ถ้ามี) เผื่อลบทิ้งหลังอัปโหลดรูปใหม่แทนที่สำเร็จ
-  const { doc, setDoc } = window._fsLib;
-  await setDoc(doc(window._db, 'ucube_tickets', reqNo), {
-    photoLink: result.webViewLink, photoFileId: result.id,
-    photoThumb: `https://drive.google.com/thumbnail?id=${result.id}&sz=w1000`,
-    updatedAt: Date.now()
-  }, { merge: true });
-
-  // ลบไฟล์รูปเดิมทิ้งจาก Drive แบบเงียบๆ กันรูปเก่าที่ถูกแทนที่ค้างเปลืองพื้นที่ (ไม่บล็อกถ้าลบไม่สำเร็จ)
-  if (oldPhotoFileId && oldPhotoFileId !== result.id) {
-    fetch(`https://www.googleapis.com/drive/v3/files/${oldPhotoFileId}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` }
-    }).catch(() => {});
-  }
-}
 
 async function handlePhotoSelected(event) {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file || !editingReqNo) return;
-  const reqNo = editingReqNo; // จับค่าไว้ตอนนี้เลย กันกรณีผู้ใช้กด "บันทึก" ปิดหน้าไปก่อนอัปโหลดเสร็จ
-
+  const reqNo = editingReqNo; // จับค่าไว้เลย กันกรณีผู้ใช้ปิด/สลับใบงานก่อนเตรียมรูปเสร็จ
   const statusEl = document.getElementById('photo-upload-status');
   statusEl.className = 'upload-status uploading';
-  statusEl.textContent = '🔄 กำลังอัปโหลดรูป...';
-
-  const preview = document.getElementById('d-photo-preview');
-  preview.src = URL.createObjectURL(file);
-  preview.style.display = 'block';
-
-  if (isLikelyBlockedForDriveAuth()) {
-    statusEl.textContent = '🔄 กำลังอัปโหลดรูป... (ถ้าค้างนาน อาจเป็นเพราะเปิดแอปผ่านไอคอนหน้าจอโฮม/แอปแชท ลองเปิดผ่าน Chrome/Safari ปกติแทน)';
-  }
-
-  isUploadingPhoto = true;
-  updateTopbarStatus();
+  statusEl.textContent = '🖼️ กำลังเตรียมรูป…';
   try {
-    let token = driveAccessToken || await requestDriveAccessToken();
-    try {
-      await performPhotoUpload(file, token, reqNo);
-    } catch (err) {
-      // โทเคน Google Drive หมดอายุระหว่างใช้งาน (พบบ่อยเมื่อทำงานภาคสนามต่อเนื่องนานกว่า ~1 ชม.)
-      // ขอโทเคนใหม่แบบเงียบๆ แล้วลองอัปโหลดซ้ำอีกครั้งก่อนจะฟ้อง error ให้ผู้ใช้เห็น
-      if (err && err.status === 401) {
-        statusEl.textContent = '🔄 การเชื่อมต่อ Google Drive หมดอายุ กำลังเชื่อมต่อใหม่และลองอัปโหลดอีกครั้ง...';
-        driveAccessToken = null;
-        try { localStorage.removeItem('ucube_drive_token'); } catch (e) {}
-        token = await requestDriveAccessToken('');
-        await performPhotoUpload(file, token, reqNo);
-      } else {
-        throw err;
-      }
+    const blob = await shrinkPhoto(file);
+    await qPut({ key: reqNo, reqNo, ts: Date.now(), month: photoMonth(), mime: blob.type || 'image/jpeg', blob });
+    delete photoState[reqNo];
+    if (editingReqNo === reqNo) {
+      const preview = document.getElementById('d-photo-preview');
+      preview.src = URL.createObjectURL(blob);
+      preview.style.display = 'block';
+      document.getElementById('btn-delete-photo').style.display = 'block';
     }
-
-    statusEl.className = 'upload-status';
-    statusEl.textContent = '📎 อัปโหลดรูปสำเร็จ';
-    document.getElementById('btn-delete-photo').style.display = 'block';
-    showToast('อัปโหลดรูปสำเร็จ ✓');
+    await refreshPending();
+    flushPhotos();
   } catch (e) {
     console.error(e);
     statusEl.className = 'upload-status error';
-    if (e && e.message === 'TIMEOUT_DRIVE_AUTH') {
-      statusEl.textContent = '⚠️ เชื่อมต่อ Google Drive ไม่สำเร็จ (หน้าต่างขอสิทธิ์อาจถูกบล็อก) ลองเปิดแอปผ่าน Chrome/Safari ปกติ ไม่ใช่ไอคอนหน้าจอโฮมหรือแอปแชท แล้วลองใหม่';
-    } else if (e && e.message === 'popup_closed_by_user' || e && e.message === 'popup_blocked_by_browser') {
-      statusEl.textContent = '⚠️ หน้าต่างขอสิทธิ์ Google ถูกปิดหรือถูกบล็อก ลองใหม่อีกครั้ง';
-    } else if (e && e.status === 401) {
-      statusEl.textContent = '⚠️ การเชื่อมต่อ Google Drive หมดอายุ กรุณากดปุ่ม "ขอสิทธิ์เชื่อมต่อ Google Drive" ด้านล่างแล้วลองอัปโหลดใหม่';
-      driveAccessToken = null;
-      try { localStorage.removeItem('ucube_drive_token'); } catch (e2) {}
-    } else {
-      statusEl.textContent = `⚠️ อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง${e && e.message ? ' (' + e.message + ')' : ''}`;
-    }
-    if (!driveAccessToken) document.getElementById('btn-request-permission').style.display = 'block';
-  } finally {
-    isUploadingPhoto = false;
-    updateTopbarStatus();
+    statusEl.textContent = '⚠️ เตรียมรูปไม่สำเร็จ: ' + (e && e.message ? e.message : e);
   }
 }
 window.handlePhotoSelected = handlePhotoSelected;
 
-window.addEventListener('beforeunload', function (e) {
-  if (isUploadingPhoto) {
-    e.preventDefault();
-    e.returnValue = 'กำลังอัปโหลดรูปอยู่ ถ้าออกตอนนี้รูปอาจไม่ถูกอัปโหลด';
-    return e.returnValue;
+// ส่งรูปที่ค้างในคิวขึ้น Drive แล้วผูกเข้าใบงานใน Firestore (ลองสูงสุด 3 รอบ/รูป)
+async function flushPhotos() {
+  if (photoBusy) { photoFlushAgain = true; return; }
+  if (!navigator.onLine || !window._db || !window._fsLib) return;
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(PHOTO_URL)) {
+    if (!window._photoUrlWarned) { window._photoUrlWarned = true; showToast('⚠️ ยังไม่ได้ตั้งค่า PHOTO_URL ของตัวรับรูป'); }
+    return;
   }
-});
+  photoBusy = true; isUploadingPhoto = true; updateTopbarStatus();
+  try {
+    for (const it of await qAll()) {
+      const reqNo = it.reqNo;
+      let fail = '';
+      try {
+        const { doc, getDoc, setDoc } = window._fsLib;
+        const ref = doc(window._db, 'ucube_tickets', reqNo);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) { await qDel(it.key); continue; }   // ใบงานถูกลบไปแล้ว ไม่ต้องส่ง/ไม่สร้างเอกสารผี
+        const oldId = snap.data().photoFileId || '';
+        const body = JSON.stringify({ secret: PHOTO_SECRET, action: 'upload', job: reqNo, slot: PHOTO_SLOT,
+                                      month: it.month, mime: it.mime, data: await blobToB64(it.blob), old: oldId });
+        for (let n = 1; n <= 3; n++) {
+          photoState[reqNo] = { st: 'send', n, kb: Math.round(it.blob.size / 1024) };
+          renderPhotoStatus(reqNo);
+          try {
+            const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 120000);
+            const r = await fetch(PHOTO_URL, { signal: ac.signal, method: 'POST', body }).then(x => x.json()).finally(() => clearTimeout(tm));
+            if (!r.ok) throw new Error(r.error || 'upload');
+            await setDoc(ref, {
+              photoLink: r.link, photoFileId: r.id,
+              photoThumb: `https://drive.google.com/thumbnail?id=${r.id}&sz=w1000`,
+              updatedAt: Date.now()
+            }, { merge: true });
+            const cur = await qGet(it.key);                      // ถ้าระหว่างส่งมีรูปใหม่ทับในคิว ห้ามลบของใหม่
+            if (cur && cur.ts === it.ts) await qDel(it.key);
+            photoState[reqNo] = { st: 'ok', t: Date.now() };
+            fail = '';
+            showToast('ส่งรูปแล้ว ✓');
+            break;
+          } catch (e) {
+            fail = photoErrText(e);
+            if (!navigator.onLine) break;
+            if (n < 3) await photoSleep(n * 2500);
+          }
+        }
+      } catch (e) { fail = photoErrText(e); }
+      if (fail) {
+        photoState[reqNo] = { st: 'err', msg: fail };
+        if (navigator.onLine) showToast('ส่งรูปไม่สำเร็จ: ' + fail);
+      }
+      await refreshPending();
+      renderPhotoStatus(reqNo);
+      setTimeout(() => renderPhotoStatus(reqNo), 8100);
+    }
+  } catch (e) { console.error(e); }
+  photoBusy = false; isUploadingPhoto = false; updateTopbarStatus();
+  if (photoFlushAgain) { photoFlushAgain = false; flushPhotos(); }
+}
+window.flushPhotos = flushPhotos;
+window.addEventListener('online', () => flushPhotos());
+setInterval(() => flushPhotos(), 60000);
+setTimeout(() => refreshPending(true).then(() => flushPhotos()), 2500);   // ตอนเปิดแอป: ส่งรูปที่ค้างจากครั้งก่อน
 
 async function deletePhoto() {
   if (!editingReqNo) return;
   if (!confirm('ลบรูปนี้ออกจากใบงานหรือไม่?')) return;
-
-  const t = window.TICKETS.find(x => x.reqNo === editingReqNo);
+  const reqNo = editingReqNo;
+  const t = window.TICKETS.find(x => x.reqNo === reqNo);
   if (!t) return;
   const oldPhotoFileId = t.photoFileId;
-
   const statusEl = document.getElementById('photo-upload-status');
   statusEl.className = 'upload-status uploading';
   statusEl.textContent = '🔄 กำลังลบรูป...';
-
   try {
+    try { await qDel(reqNo); } catch (e) {}
+    delete photoState[reqNo];
     const { doc, setDoc } = window._fsLib;
-    await setDoc(doc(window._db, 'ucube_tickets', editingReqNo), {
+    await setDoc(doc(window._db, 'ucube_tickets', reqNo), {
       photoLink: '', photoThumb: '', photoFileId: '', updatedAt: Date.now()
     }, { merge: true });
-
     document.getElementById('d-photo-preview').style.display = 'none';
     document.getElementById('btn-delete-photo').style.display = 'none';
+    await refreshPending();
     statusEl.className = 'upload-status';
     statusEl.textContent = '';
     showToast('ลบรูปแล้ว ✓ กดปุ่ม "ถ่ายรูป" เพื่อถ่ายใหม่ได้เลย');
-
-    // ลบไฟล์จริงออกจาก Drive แบบเงียบๆ ด้วย (ถ้ามี token และไฟล์เดิมอยู่)
-    if (oldPhotoFileId && driveAccessToken) {
-      fetch(`https://www.googleapis.com/drive/v3/files/${oldPhotoFileId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${driveAccessToken}` }
-      }).catch(() => {});
+    // ย้ายไฟล์ไปโฟลเดอร์ "ถูกถอด" ใน Drive แบบเงียบ ๆ (ไฟล์เก่าที่ไม่ได้อยู่ใต้โฟลเดอร์ของตัวรับรูปนี้ จะถูกข้ามให้เอง)
+    if (oldPhotoFileId && navigator.onLine) {
+      fetch(PHOTO_URL, { method: 'POST', body: JSON.stringify({ secret: PHOTO_SECRET, action: 'remove', id: oldPhotoFileId }) }).catch(() => {});
     }
   } catch (e) {
     console.error(e);
@@ -2833,6 +2669,7 @@ async function deletePhoto() {
   }
 }
 window.deletePhoto = deletePhoto;
+
 
 // ══════════════════════════ IMPORT XLSX ══════════════════════════
 const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
