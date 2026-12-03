@@ -113,9 +113,9 @@ import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleT
 const app=initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"});
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 
-const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'อยู่กับบุคคล',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด',returned:'ส่งคืน บรก. แล้ว'};
+const LOC={stock:'คลัง ทอห.',truck:'รถแก้ไฟ',pickup:'รถกระบะ',person:'ชัยภูมิ (ผู้รับเหมา)',installed:'ติดตั้งแล้ว',removed:'ถอดแล้ว รอส่งคืน',retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด',returned:'ส่งคืน บรก. แล้ว'};
 const HOLD=['truck','pickup','person'],KIT={truck:4};
-const TECH=['ชาคริต','อนลัส','นิติพัฒน์','สัตตยา'],WORK=['ประเสริฐ','ดนุภพ','ชารี','สุกนต์ธี','พุฒิพงศ์','จักรพันธ์','ธนภัทร','ชัยภูมิ (ผู้รับเหมา)'];
+const TECH=['ชาคริต','อนลัส','นิติพัฒน์','สัตตยา'],HOLDERS=['ชัยภูมิ (ผู้รับเหมา)'];   // TECH = รายชื่อผู้บันทึก (ช่อง #by) / HOLDERS = ผู้ที่เบิกมิเตอร์ไปถือ (ปลายทาง "จ่ายให้")
 const ACT={
 receive:{t:'รับเข้าจาก บรก.',d:'รับมิเตอร์ใหม่จาก บรก. เข้าคลัง ทอห. สแกนเลขเครื่องแล้วกดบันทึก ยอดในคลังจะเพิ่มขึ้น',from:[null],to:'stock'},
 issue:{t:'จ่ายออกจากคลัง',d:'เบิกมิเตอร์จากคลัง ทอห. ให้รถแก้ไฟ รถกระบะ ช่าง หรือคนงาน เลือกปลายทางที่ช่อง "จ่ายให้" (จ่ายได้เฉพาะเครื่องที่อยู่ในคลัง)',from:['stock'],dest:1},
@@ -180,7 +180,7 @@ function ra(){
 const a=ACT[act];
 $('#acts').innerHTML=Object.entries(ACT).map(([k,v])=>`<button class="chip${k===act?' on':''}" data-a="${k}">${v.t}</button>`).join('');
 $('#adesc').innerHTML='<b>'+a.t+'</b> — '+a.d;
-$('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option><optgroup label="ช่าง">${opt(TECH)}</optgroup><optgroup label="คนงาน / ผู้รับเหมา">${opt(WORK)}</optgroup></select>`:'';
+$('#destw').innerHTML=a.dest?`<div class="mu">จ่ายให้</div><select id="dest"><option value="truck">รถแก้ไฟ</option><option value="pickup">รถกระบะ</option>${opt(HOLDERS)}</select>`:'';
 $('#refw').innerHTML=a.ref?`<div class="mu" style="margin-top:8px">${a.ref}</div><input id="ref">`:'';
 if(act==='ret')$('#ref').placeholder=nextRef();
 rb();
