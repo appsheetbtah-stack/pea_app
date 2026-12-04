@@ -58,6 +58,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15
   <div><label class="lab">ประเภทงาน *</label><div class="row"><select class="f" id="pl-type"></select><button class="btn blue" onclick="addType()">＋ เพิ่ม</button></div></div>
   <div><label class="lab">ชื่องาน / ตำแหน่งที่พบ * <span class="sub">(เว้นว่างได้ถ้าเลือกอุปกรณ์แล้ว)</span></label><input class="f" id="pl-title" placeholder="เช่น หม้อแปลงหน้าวัด บ.หนองไผ่ ฟิวส์ขาด"></div>
   <div><label class="lab">ฟีดเดอร์ / รหัสอุปกรณ์</label><input class="f" id="pl-area" placeholder="เช่น LKA02VF-04"></div>
+  <div><label class="lab">พิกัด (Lat, Long) <span class="sub">(ดึงจากอุปกรณ์ที่เลือก แก้ไขเองได้)</span></label><input class="f" id="pl-ll" placeholder="16.8211, 100.2659" inputmode="decimal"></div>
   <div class="blk"><b>🧰 อุปกรณ์ที่จะซ่อม / เปลี่ยน</b><div id="eq"></div><button class="btn" onclick="addEq()">＋ เพิ่มแถวอุปกรณ์</button></div>
   <div class="blk"><b>📷 รูปถ่าย</b><img id="prev" style="max-width:100%;border-radius:8px;display:none"><div class="row"><button class="btn blue" onclick="$('in-cam').click()">ถ่ายรูป</button><button class="btn" onclick="$('in-gal').click()">เลือกรูป</button><button class="btn dang" id="ph-del" style="display:none" onclick="setPhoto('')">ลบรูป</button></div>
    <input type="file" id="in-cam" accept="image/*" capture="environment" hidden onchange="upload(event)"><input type="file" id="in-gal" accept="image/*" hidden onchange="upload(event)"></div>
@@ -121,7 +122,7 @@ window.addType=()=>{const n=(prompt('ชื่อประเภทงานใ�
 window.openPlan=id=>{
  cur=id?PLANS.find(p=>p.id===id):null;const p=cur||{};
  $('pl-h').textContent=cur?'แก้ไขแผนงาน':'เพิ่มแผนงาน';fillSel('pl-type',CFG.types,p.type);
- $('pl-title').value=p.title||'';$('pl-area').value=p.area||'';equips=JSON.parse(JSON.stringify(p.equips||[]));drawEqp();$('pl-note').value=p.note||'';$('pl-done').checked=!!p.done;
+ $('pl-title').value=p.title||'';$('pl-area').value=p.area||'';equips=JSON.parse(JSON.stringify(p.equips||[]));$('pl-ll').value=p.lat!=null?p.lat+', '+p.lng:eqLL();drawEqp();$('pl-note').value=p.note||'';$('pl-done').checked=!!p.done;
  eqRows=JSON.parse(JSON.stringify(p.items||[]));if(!eqRows.length)eqRows=[{cat:'',item:'',qty:1}];drawEq();setPhoto(p.photo||'');
  $('pl-del').style.display=cur?'':'none';openM('m-plan')};
 function allCats(){return Object.keys(CFG.cats||{})}
@@ -139,9 +140,9 @@ function setPhoto(d){photo=d;$('prev').style.display=d?'block':'none';if(d)$('pr
 window.upload=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setPhoto(c.toDataURL('image/jpeg',.6))};im.src=URL.createObjectURL(f)};
 window.savePlan=async()=>{
  const e0=equips[0],title=$('pl-title').value.trim()||(e0?e0.label+' '+e0.id:''),type=$('pl-type').value;if(!title||!type)return toast('กรอกประเภทงานและชื่องาน หรือเลือกอุปกรณ์');
- const ll=equips.find(e=>e.la!=null&&e.ln!=null),id=cur?cur.id:uid();
+ const m=$('pl-ll').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/),ll=equips.find(e=>e.la!=null&&e.ln!=null),id=cur?cur.id:uid();
  const items=eqRows.filter(r=>r.item).map(r=>({cat:r.cat,item:r.item,qty:Number(r.qty)||1}));
- const o={id,type,title,area:$('pl-area').value.trim(),equips,lat:ll?ll.la:null,lng:ll?ll.ln:null,items,photo,note:$('pl-note').value.trim(),done:$('pl-done').checked,createdAt:cur?cur.createdAt:Date.now(),updatedAt:Date.now()};
+ const o={id,type,title,area:$('pl-area').value.trim(),equips,lat:m?+m[1]:ll?ll.la:null,lng:m?+m[2]:ll?ll.ln:null,items,photo,note:$('pl-note').value.trim(),done:$('pl-done').checked,createdAt:cur?cur.createdAt:Date.now(),updatedAt:Date.now()};
  closeM('m-plan');setDoc(doc(db,'dm_plans',id),o).catch(()=>toast('บันทึกไม่สำเร็จ'))};
 window.delPlan=()=>{if(!cur||!confirm('ลบแผนงานนี้?'))return;closeM('m-plan');deleteDoc(doc(db,'dm_plans',cur.id))};
 /* ── ปฏิทินรถกระเช้า ── */
@@ -177,21 +178,22 @@ window.saveBk=()=>{const date=$('bk-date').value;if(!date)return toast('เล�
  const use=$('bk-use').value,id=curBk?curBk.id:uid(),planIds=use==='ซ่อมบำรุง'?[...$('bk-plans').querySelectorAll('input:checked')].map(x=>x.value):[];
  closeM('m-bk');setDoc(doc(db,'dm_cal',id),{id,date,use,planIds,note:$('bk-note').value.trim(),updatedAt:Date.now()}).catch(()=>toast('บันทึกไม่สำเร็จ'))};
 window.delBk=()=>{if(!curBk||!confirm('ลบแผนนี้?'))return;closeM('m-bk');deleteDoc(doc(db,'dm_cal',curBk.id))};
+const eqLL=()=>{const e=equips.find(e=>e.la!=null&&e.ln!=null);return e?e.la+', '+e.ln:''};
 function eqpTxt(e){return esc(e.label)+' '+esc(e.id)+(e.fd?' · '+esc(e.fd):'')+(e.kva?' · '+esc(e.kva)+' kVA':'')}
-function drawEqp(){$('eqp').innerHTML=equips.length?equips.map((e,i)=>'<div class="row eq"><span class="grow">'+eqpTxt(e)+(e.loc?'<div class="sub">'+esc(e.loc)+'</div>':'')+'</div><button class="btn dang" onclick="rmEqp('+i+')">✕</button></div>').join(''):'<div class="sub">ยังไม่ได้เลือกอุปกรณ์</div>'}
+function drawEqp(){$('eqp').innerHTML=equips.length?equips.map((e,i)=>'<div class="eq" style="flex-direction:row;align-items:center"><span class="grow">'+eqpTxt(e)+(e.loc?'<div class="sub">'+esc(e.loc)+'</div>':'')+'</div><button class="btn dang" onclick="rmEqp('+i+')">✕</button></div>').join(''):'<div class="sub">ยังไม่ได้เลือกอุปกรณ์</div>'}
 window.rmEqp=i=>{equips.splice(i,1);drawEqp()};
 window.pickEquip=()=>{
- const d={id:cur?cur.id:null,createdAt:cur?cur.createdAt:null,type:$('pl-type').value,title:$('pl-title').value,area:$('pl-area').value,note:$('pl-note').value,done:$('pl-done').checked,eqRows,photo,equips};
+ const d={id:cur?cur.id:null,createdAt:cur?cur.createdAt:null,type:$('pl-type').value,title:$('pl-title').value,area:$('pl-area').value,ll:$('pl-ll').value,note:$('pl-note').value,done:$('pl-done').checked,eqRows,photo,equips};
  try{sessionStorage.setItem('dmDraft',JSON.stringify(d));sessionStorage.setItem('equipmentPickerInit:dm',JSON.stringify(equips))}catch(e){return toast('เก็บร่างไม่สำเร็จ ลองลบรูปแล้วเลือกใหม่')}
  location.href='equipment.html?mode=pick&ticket=dm&return='+encodeURIComponent('dist-maintenance.html')};
 (function restore(){
  let d=null;try{d=JSON.parse(sessionStorage.getItem('dmDraft')||'null')}catch(e){}if(!d)return;
  sessionStorage.removeItem('dmDraft');
- try{const r=sessionStorage.getItem('equipmentPickerResult:dm');if(r){d.equips=JSON.parse(r);sessionStorage.removeItem('equipmentPickerResult:dm')}}catch(e){}
+ let picked=false;try{const r=sessionStorage.getItem('equipmentPickerResult:dm');if(r){d.equips=JSON.parse(r);picked=true;sessionStorage.removeItem('equipmentPickerResult:dm')}}catch(e){}
  cur=d.id?{id:d.id,createdAt:d.createdAt}:null;equips=d.equips||[];
  $('pl-h').textContent=cur?'แก้ไขแผนงาน':'เพิ่มแผนงาน';
  fillSel('pl-type',d.type&&!CFG.types.includes(d.type)?[...CFG.types,d.type]:CFG.types,d.type);
- $('pl-title').value=d.title||'';$('pl-area').value=d.area||(equips[0]&&equips[0].fd)||'';$('pl-note').value=d.note||'';$('pl-done').checked=!!d.done;
+ $('pl-ll').value=picked&&eqLL()?eqLL():(d.ll||eqLL());$('pl-title').value=d.title||'';$('pl-area').value=d.area||(equips[0]&&equips[0].fd)||'';$('pl-note').value=d.note||'';$('pl-done').checked=!!d.done;
  eqRows=d.eqRows&&d.eqRows.length?d.eqRows:[{cat:'',item:'',qty:1}];drawEq();drawEqp();setPhoto(d.photo||'');
  $('pl-del').style.display=cur?'':'none';openM('m-plan')})();
 render();
