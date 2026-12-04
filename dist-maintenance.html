@@ -127,15 +127,13 @@ window.openPlan=id=>{
  $('pl-del').style.display=cur?'':'none';openM('m-plan')};
 function allCats(){return Object.keys(CFG.cats||{})}
 function drawEq(){$('eq').innerHTML=eqRows.map((r,i)=>{
- const cats=allCats(),items=(CFG.cats||{})[r.cat]||[];
- return '<div class="eq"><div class="row"><select class="f" onchange="eqCat('+i+',this.value)"><option value="">— หมวดอุปกรณ์ —</option>'+cats.map(c=>'<option'+(c===r.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button class="btn blue" onclick="addCat('+i+')">＋ เพิ่ม</button></div>'+
- '<div class="row"><select class="f" onchange="eqRows[' +i+'].item=this.value"><option value="">— รายการ —</option>'+items.map(c=>'<option'+(c===r.item?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button class="btn blue" onclick="addItem('+i+')">＋ เพิ่ม</button></div>'+
+ const opts=allCats();if(r.item&&!opts.includes(r.item))opts.push(r.item);
+ return '<div class="eq"><div class="row"><select class="f" onchange="eqRows['+i+'].item=this.value"><option value="">— เลือกอุปกรณ์ —</option>'+opts.map(c=>'<option'+(c===r.item?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button class="btn blue" onclick="addPart('+i+')">＋ เพิ่ม</button><button class="btn dang" onclick="delPart('+i+')">🗑</button></div>'+
  '<div class="row"><span class="sub">จำนวน</span><input class="f q" type="number" min="1" inputmode="numeric" value="'+esc(r.qty)+'" oninput="eqRows['+i+'].qty=this.value"><span class="grow"></span><button class="btn dang" onclick="delEq('+i+')">ลบแถว</button></div></div>'}).join('')}
 window.eqRows=null;Object.defineProperty(window,'eqRows',{get:()=>eqRows,set:v=>{eqRows=v}});
-window.eqCat=(i,v)=>{eqRows[i].cat=v;eqRows[i].item='';drawEq()};
 window.addEq=()=>{eqRows.push({cat:'',item:'',qty:1});drawEq()};window.delEq=i=>{eqRows.splice(i,1);if(!eqRows.length)eqRows.push({cat:'',item:'',qty:1});drawEq()};
-window.addCat=i=>{const n=(prompt('ชื่อหมวดอุปกรณ์ใหม่')||'').trim();if(!n)return;CFG.cats={...CFG.cats};if(!CFG.cats[n])CFG.cats[n]=[];saveCfg();eqRows[i].cat=n;eqRows[i].item='';drawEq()};
-window.addItem=i=>{const c=eqRows[i].cat;if(!c)return toast('เลือกหมวดอุปกรณ์ก่อน');const n=(prompt('ชื่อรายการอุปกรณ์ใหม่ ในหมวด "'+c+'"')||'').trim();if(!n)return;CFG.cats={...CFG.cats};CFG.cats[c]=[...new Set([...(CFG.cats[c]||[]),n])];saveCfg();eqRows[i].item=n;drawEq()};
+window.addPart=i=>{const n=(prompt('ชื่ออุปกรณ์ใหม่')||'').trim();if(!n)return;CFG.cats={...CFG.cats};if(!CFG.cats[n])CFG.cats[n]=[];saveCfg();eqRows[i].item=n;drawEq()};
+window.delPart=i=>{const n=eqRows[i].item;if(!n)return toast('เลือกอุปกรณ์ที่จะลบก่อน');if(!confirm('ลบ "'+n+'" ออกจากตัวเลือก?\n(แผนงานที่บันทึกไว้แล้วไม่ถูกลบ)'))return;CFG.cats={...CFG.cats};delete CFG.cats[n];saveCfg();eqRows.forEach(r=>{if(r.item===n)r.item=''});drawEq()};
 function setPhoto(d){photo=d;$('prev').style.display=d?'block':'none';if(d)$('prev').src=d;$('ph-del').style.display=d?'':'none'}window.setPhoto=setPhoto;
 window.upload=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setPhoto(c.toDataURL('image/jpeg',.6))};im.src=URL.createObjectURL(f)};
 window.savePlan=async()=>{
