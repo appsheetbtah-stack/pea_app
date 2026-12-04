@@ -497,6 +497,7 @@ html[data-theme="light"] .toast.error { background:#fdeceb; }
             <button type="button" class="loc-method-btn active" data-method="gps" onclick="setLocMethod('gps')">📍 GPS มือถือ</button>
             <button type="button" class="loc-method-btn" data-method="map" onclick="setLocMethod('map')">🗺️ เลือกบนแผนที่</button>
             <button type="button" class="loc-method-btn" data-method="manual" onclick="setLocMethod('manual')">⌨️ พิมพ์พิกัดเอง</button>
+            <button type="button" class="loc-method-btn" data-method="equip" onclick="setLocMethod('equip')">🔌 เลือกจากอุปกรณ์ในระบบจำหน่าย</button>
           </div>
 
           <div id="loc-method-gps">
@@ -508,6 +509,11 @@ html[data-theme="light"] .toast.error { background:#fdeceb; }
             <div style="font-size:13px;color:var(--text2);margin-bottom:8px;">แตะบนแผนที่เพื่อปักหมุดจุดเกิดเหตุ</div>
             <div id="emg-pick-map" style="height:240px;border-radius:10px;overflow:hidden;border:1px solid var(--border);"></div>
             <div id="map-pick-result" style="margin-top:10px;font-size:13px;color:var(--text2);"></div>
+          </div>
+
+          <div id="loc-method-equip" style="display:none;">
+            <button type="button" class="btn btn-blue" style="width:100%;" onclick="openEquipmentPicker()">🔌 เปิดแอปอุปกรณ์ในระบบจำหน่าย</button>
+            <div id="equip-picked-card" style="margin-top:10px;font-size:13px;color:var(--text2);">ยังไม่ได้เลือกอุปกรณ์ — กดปุ่มด้านบน แล้วแตะหมุดอุปกรณ์ → "แจ้งไฟฟ้าขัดข้อง"</div>
           </div>
 
           <div id="loc-method-manual" style="display:none;">
@@ -1382,6 +1388,7 @@ let ticketMode = 'normal';
 let locMethod = 'gps';
 let emgPickedLat = null, emgPickedLng = null;
 let emgPickMap = null, emgPickMarker = null;
+let emgEquip = null; // อุปกรณ์ที่เลือกจากแอปอุปกรณ์ในระบบจำหน่าย
 
 function setTicketMode(mode) {
   ticketMode = mode;
@@ -1397,6 +1404,7 @@ function setLocMethod(method) {
   document.getElementById('loc-method-gps').style.display = method==='gps' ? '' : 'none';
   document.getElementById('loc-method-map').style.display = method==='map' ? '' : 'none';
   document.getElementById('loc-method-manual').style.display = method==='manual' ? '' : 'none';
+  document.getElementById('loc-method-equip').style.display = method==='equip' ? '' : 'none';
   if(method === 'map') {
     setTimeout(initEmgPickMap, 50);
   }
@@ -1431,6 +1439,87 @@ function initEmgPickMap() {
     emgPickMarker = L.marker([emgPickedLat, emgPickedLng]).addTo(emgPickMap);
     document.getElementById('map-pick-result').innerHTML = `✓ พิกัด: <span style="font-family:var(--mono);color:var(--green);">${emgPickedLat.toFixed(6)}, ${emgPickedLng.toFixed(6)}</span>`;
   });
+}
+
+// ======= เลือกจากอุปกรณ์ในระบบจำหน่าย (equipment.html?mode=report) =======
+function openEquipmentPicker() {
+  // เก็บร่างฟอร์มไว้ก่อน กันข้อมูลที่พิมพ์ไว้หายตอนสลับหน้า
+  try {
+    sessionStorage.setItem('incidentDraft', JSON.stringify({
+      name: document.getElementById('emg-name').value,
+      tel: document.getElementById('emg-tel').value,
+      addr: document.getElementById('emg-addr').value,
+      note: document.getElementById('ticket-note').value
+    }));
+  } catch(e) {}
+  window.location.href = 'equipment.html?mode=report&return=' + encodeURIComponent('incident.html');
+}
+
+function buildEquipNote(eq) {
+  const lines = [`ไฟฟ้าขัดข้อง ณ อุปกรณ์: ${eq.label || eq.tp}`];
+  const l2 = [];
+  if(eq.id) l2.push(`${eq.tp==='transformer' ? 'PEANO' : 'รหัส'}: ${eq.id}`);
+  if(eq.kva) l2.push(`${eq.kva} kVA`);
+  if(eq.own) l2.push(`เจ้าของ: ${eq.own}`);
+  if(l2.length) lines.push(l2.join(' | '));
+  const l3 = [];
+  if(eq.ut) l3.push(`ผู้ใช้ไฟ: ${eq.ut}`);
+  if(eq.fd) l3.push(`สายป้อน: ${eq.fd}`);
+  if(l3.length) lines.push(l3.join(' | '));
+  if(eq.loc || eq.it) lines.push(`สถานที่: ${[eq.loc, eq.it ? '('+eq.it+')' : ''].filter(Boolean).join(' ')}`);
+  return lines.join('\n');
+}
+
+function renderEquipCard() {
+  const el = document.getElementById('equip-picked-card');
+  if(!el) return;
+  if(!emgEquip) { el.textContent = 'ยังไม่ได้เลือกอุปกรณ์ — กดปุ่มด้านบน แล้วแตะหมุดอุปกรณ์ → "แจ้งไฟฟ้าขัดข้อง"'; return; }
+  const hasPos = emgPickedLat !== null && emgPickedLng !== null;
+  el.innerHTML = `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface2);">
+    <div style="font-weight:700;color:var(--blue);">✓ ${emgEquip.label || emgEquip.tp} · ${emgEquip.id}</div>
+    <div style="margin-top:4px;">${[emgEquip.kva?emgEquip.kva+' kVA':'', emgEquip.fd?'สายป้อน '+emgEquip.fd:'', emgEquip.loc||''].filter(Boolean).join(' · ')}</div>
+    <div style="margin-top:4px;font-family:var(--mono);color:${hasPos?'var(--green)':'var(--red)'};">${hasPos ? emgPickedLat.toFixed(6)+', '+emgPickedLng.toFixed(6) : '⚠️ อุปกรณ์นี้ไม่มีพิกัด กรุณาเลือกอุปกรณ์อื่น'}</div>
+    <button type="button" class="btn btn-ghost" style="margin-top:8px;font-size:13px;padding:6px 10px;" onclick="openEquipmentPicker()">🔄 เปลี่ยนอุปกรณ์</button>
+  </div>`;
+}
+
+// เรียกตอนโหลดหน้า: คืนร่างฟอร์ม + รับอุปกรณ์ที่ส่งกลับมาจาก equipment.html
+function applyEquipmentReturn() {
+  let draft = null, eq = null;
+  try {
+    draft = JSON.parse(sessionStorage.getItem('incidentDraft') || 'null');
+    eq = JSON.parse(sessionStorage.getItem('incidentEquipResult') || 'null');
+    sessionStorage.removeItem('incidentDraft');
+    sessionStorage.removeItem('incidentEquipResult');
+  } catch(e) {}
+  if(!draft && !eq) return;
+
+  switchTab('ticket');
+  setTicketMode('emergency');
+  if(draft) {
+    document.getElementById('emg-name').value = draft.name || '';
+    document.getElementById('emg-tel').value = draft.tel || '';
+    document.getElementById('emg-addr').value = draft.addr || '';
+    document.getElementById('ticket-note').value = draft.note || '';
+  }
+  setLocMethod('equip');
+  if(!eq) return; // กดยกเลิกกลับมา — คืนแค่ร่างฟอร์ม
+
+  emgEquip = eq;
+  emgPickedLat = (eq.la !== null && eq.la !== undefined && eq.la !== '') ? parseFloat(eq.la) : null;
+  emgPickedLng = (eq.ln !== null && eq.ln !== undefined && eq.ln !== '') ? parseFloat(eq.ln) : null;
+  if(isNaN(emgPickedLat) || isNaN(emgPickedLng)) { emgPickedLat = null; emgPickedLng = null; }
+
+  const addrEl = document.getElementById('emg-addr');
+  if(!addrEl.value.trim() && eq.loc) addrEl.value = eq.loc;
+
+  // ต่อท้ายรายละเอียดเหตุการณ์ (ไม่ลบสิ่งที่พิมพ์ไว้)
+  const noteEl = document.getElementById('ticket-note');
+  const txt = buildEquipNote(eq);
+  noteEl.value = noteEl.value.trim() ? noteEl.value.trim() + '\n' + txt : txt;
+
+  renderEquipCard();
+  showToast('เลือกอุปกรณ์ ' + eq.id + ' เรียบร้อย ✓', 'success');
 }
 
 function genTicketToken() {
@@ -1485,7 +1574,7 @@ function createTicket() {
       lat = latVal; lng = lngVal;
     } else {
       if(emgPickedLat === null || emgPickedLng === null) {
-        showToast(locMethod==='gps' ? 'กรุณากดจับพิกัด GPS ก่อน' : 'กรุณาแตะเลือกจุดบนแผนที่ก่อน', 'error');
+        showToast(locMethod==='gps' ? 'กรุณากดจับพิกัด GPS ก่อน' : locMethod==='equip' ? (emgEquip ? 'อุปกรณ์ที่เลือกไม่มีพิกัด กรุณาเลือกอุปกรณ์อื่น' : 'กรุณาเลือกอุปกรณ์จากระบบจำหน่ายก่อน') : 'กรุณาแตะเลือกจุดบนแผนที่ก่อน', 'error');
         return;
       }
       lat = emgPickedLat; lng = emgPickedLng;
@@ -1504,6 +1593,11 @@ function createTicket() {
       note, status: 'open',
       time: new Date().toLocaleString('th-TH')
     };
+    // ผูกอุปกรณ์กับ ticket (รูปแบบเดียวกับที่ update.html เลือก) — ใช้กับสถิติ/ค้นหา/ข้อความ ETR ได้เลย
+    if(locMethod === 'equip' && emgEquip) {
+      ticket.equipment = [{ tp: emgEquip.tp, id: emgEquip.id, label: emgEquip.label || '', color: emgEquip.color || '',
+        fd: emgEquip.fd || '', kva: emgEquip.kva || '', loc: emgEquip.loc || '', la: emgEquip.la || null, ln: emgEquip.ln || null }];
+    }
   }
 
   fsAddTicket(ticket);
@@ -1526,6 +1620,7 @@ function createTicket() {
   document.getElementById('map-pick-result').textContent='';
   if(emgPickMarker && emgPickMap) { emgPickMap.removeLayer(emgPickMarker); emgPickMarker=null; }
   emgPickedLat = null; emgPickedLng = null;
+  emgEquip = null; renderEquipCard();
   document.getElementById('ticket-note').value='';
   ticketSelectedUser = null;
   showToast(`สร้าง Ticket ${ticket.id} เรียบร้อย ✓ (บันทึก Firebase)`, 'success');
@@ -1614,6 +1709,7 @@ function renderTickets() {
             ${(t.callerTel && t.callerTel!=='—' && t.callerTel!==t.tel)?`<span>📱 ผู้แจ้ง: ${t.callerTel}</span>`:''}
             <span>CA: ${t.ca}</span>
             <span>🔢 PEANO: ${t.peano}</span>
+            ${(t.equipment && t.equipment.length)?`<span>🔌 ${t.equipment.map(e=>e.id).join(', ')}</span>`:''}
             ${t.lat?`<span>📡 ${t.lat?.toFixed(4)}, ${t.lng?.toFixed(4)}</span>`:'<span style="color:var(--red)">⚠️ ไม่มีพิกัด</span>'}
           </div>
         </div>
@@ -2089,6 +2185,7 @@ window.addEventListener('DOMContentLoaded', () => {
       selectTicketUser(r);
     }
   }
+  applyEquipmentReturn();
 });
 </script>
 </body>

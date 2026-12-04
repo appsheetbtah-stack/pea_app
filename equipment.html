@@ -333,6 +333,13 @@ tr.active-row td { background:rgba(245,166,35,.1); }
   border:none; font-family:var(--sans); font-weight:700; font-size:13px; width:100%;
   cursor:pointer; background:var(--surface2); color:var(--text); border:1px solid var(--border);
 }
+.popup-report-btn {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin-top:8px; padding:8px 10px; border-radius:8px; border:none;
+  font-family:var(--sans); font-weight:700; font-size:13px; width:100%;
+  cursor:pointer; background:#e74c3c; color:#fff;
+}
+.popup-report-btn:active { opacity:0.85; }
 .popup-select-btn.selected { background:var(--accent); color:#000; border-color:var(--accent); }
 .pick-checkbox {
   width:22px; height:22px; border:2px solid var(--border); border-radius:5px;
@@ -636,6 +643,7 @@ document.getElementById('total-badge').textContent = DATA.length + ' ราย�
 const _qs = new URLSearchParams(window.location.search);
 const PICK_MODE = _qs.get('mode') === 'pick';
 const PICK_TICKET = _qs.get('ticket') || '';
+const REPORT_MODE = _qs.get('mode') === 'report'; // เปิดมาจากหน้าแจ้งไฟฟ้าขัดข้อง (incident.html)
 const PICK_RETURN = _qs.get('return') || '';
 const pickedEquip = new Map(); // key `${tp}:${id}` -> summary obj
 
@@ -650,6 +658,30 @@ function equipSummary(d) {
     fd: d.fd || '', kva: d.kva || '', loc: d.loc || '',
     la: d.la || null, ln: d.ln || null
   };
+}
+
+// ── แจ้งไฟฟ้าขัดข้องจากอุปกรณ์ ─────────────────
+// ส่งข้อมูลอุปกรณ์ไปหน้า incident.html ผ่าน sessionStorage (โดเมนเดียวกัน)
+function reportIncident(tp, id) {
+  const d = DATA.find(x => x.tp === tp && (x.id + '') === (id + ''));
+  if (!d) return;
+  const payload = Object.assign(equipSummary(d), {
+    st: d.st || '', ph: d.ph || '', own: d.own || '', ut: d.ut || '', it: d.it || ''
+  });
+  try { sessionStorage.setItem('incidentEquipResult', JSON.stringify(payload)); } catch (e) {}
+  const target = REPORT_MODE && _qs.get('return') ? decodeURIComponent(_qs.get('return')) : 'incident.html';
+  window.location.href = target;
+}
+
+function initReportMode() {
+  if (!REPORT_MODE) return;
+  const banner = document.getElementById('pick-banner');
+  banner.style.display = 'block';
+  banner.textContent = '⚡ แตะที่หมุดอุปกรณ์ที่เกิดเหตุ แล้วกด "แจ้งไฟฟ้าขัดข้อง" — หรือค้นหาในแท็บค้นหา แล้วแตะแถวเพื่อไปที่หมุด';
+  const backLink = document.getElementById('back-link');
+  backLink.textContent = '✕ ยกเลิก';
+  backLink.href = _qs.get('return') ? decodeURIComponent(_qs.get('return')) : 'incident.html';
+  switchTab('map');
 }
 
 function initPickMode() {
@@ -762,6 +794,13 @@ function matchFilter(d, f) {
 }
 
 function buildPopup(d) {
+  const html = buildPopupBody(d);
+  if (PICK_MODE) return html; // โหมดเลือกอุปกรณ์ของ update.html ใช้ปุ่มเลือกแทน
+  const rpt = `<button class="popup-report-btn" onclick="reportIncident('${d.tp}','${(d.id+'').replace(/'/g,"\\'")}')">⚡ แจ้งไฟฟ้าขัดข้อง</button>`;
+  return html + rpt;
+}
+
+function buildPopupBody(d) {
   const title = `<div class="popup-title">${getTypeLabel(d)}</div>`;
   const key = equipKey(d);
   const selBtn = PICK_MODE ? `<button class="popup-select-btn${pickedEquip.has(key) ? ' selected' : ''}" id="popup-select-${idSafe(key)}" onclick="toggleEquipPick('${d.tp}','${(d.id+'').replace(/'/g,"\\'")}')">${pickedEquip.has(key) ? '✓ เลือกแล้ว' : '+ เลือกอุปกรณ์นี้'}</button>` : '';
@@ -1136,6 +1175,7 @@ function rowClick(gi) {
 renderDashboard();
 doSearch();
 initPickMode();
+initReportMode();
 </script>
 <script>
 (function(){
