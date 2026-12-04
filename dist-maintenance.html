@@ -96,7 +96,8 @@ addEventListener('online',()=>sync());addEventListener('offline',()=>sync());
 function listen(name,cb){onSnapshot(collection(db,name),{includeMetadataChanges:true},s=>{ready=true;pend=s.metadata.hasPendingWrites?1:0;cb(s.docs.map(d=>d.data()));sync()},e=>{$('sync').className='off';$('sync').textContent='ผิดพลาด'})}
 listen('dm_plans',a=>{PLANS=a.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));render()});
 listen('dm_cal',a=>{BKS=a.sort((x,y)=>x.date<y.date?-1:1);render()});
-listen('dm_cfg',a=>{const m=a.find(x=>x.id==='main');CFG={...DEF,...(m||{})};render()});
+listen('dm_cfg',a=>{const m=a.find(x=>x.id==='main');CFG={...DEF,...(m||{})};render();
+ if($('m-plan').classList.contains('on')){const v=$('pl-type').value;fillSel('pl-type',v&&!CFG.types.includes(v)?[...CFG.types,v]:CFG.types,v);drawEq()}});
 const saveCfg=()=>setDoc(doc(db,'dm_cfg','main'),{...CFG,id:'main'});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
