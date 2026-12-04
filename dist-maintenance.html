@@ -4,6 +4,8 @@
 <script>(function(){var s=localStorage.getItem('pea-theme');var t=s||(matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t)})();</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ซ่อมบำรุงระบบจำหน่าย - PEA</title><meta name="theme-color" content="#0f1923">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1923;--surface:#162030;--surface2:#1e2d3d;--border:#2a3f55;--accent:#f5a623;--blue:#3b9ede;--green:#2ecc71;--red:#e74c3c;--text:#e8f0f8;--text2:#a9bdd1;--sans:'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif}
@@ -42,13 +44,16 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15
 .d.o{background:transparent;border-color:transparent;cursor:default}.d.fri{border-color:var(--blue)}.d.truck{background:rgba(59,158,222,.22);border:2px solid var(--blue)}
 .d.today b{background:var(--accent);color:#000;border-radius:50%;padding:0 5px}.d i{display:block;font-style:normal;font-size:10px;line-height:1.2;background:var(--accent);color:#000;border-radius:4px;margin-top:2px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg{display:flex;gap:6px}.seg .btn.on{background:var(--accent);color:#000;border-color:var(--accent)}
+.leaflet-container{font-family:var(--sans)}.pop b{display:block;font-size:14px}.pop .btn{padding:4px 10px;font-size:13px;margin:6px 4px 0 0;display:inline-block;text-decoration:none;color:#000}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #1e2d3d;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.45)}.pin span{transform:rotate(45deg);font-size:16px;line-height:1}
+.loc{width:34px;height:34px;background:#fff;border:0;border-bottom:1px solid #ccc;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:4px 4px 0 0}.loc.busy svg{animation:sp 1s linear infinite}@keyframes sp{50%{opacity:.3}}
 .toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:200;display:none;font-size:14px}
 @media print{.top,.bnav,.fab,.seg,.nonprint{display:none!important}#app{position:static}}
 </style></head>
 <body>
 <div class="top"><button class="btn" onclick="location.href='survey-hub.html'">← กลับ</button><b>🛠️ ซ่อมบำรุงระบบจำหน่าย</b><span id="sync">เชื่อมต่อ…</span></div>
 <div id="app"></div>
-<div class="bnav"><button id="t-plan" onclick="setTab('plan')"><span>📋</span>แผนงาน</button><button id="t-cal" onclick="setTab('cal')"><span>📅</span>ปฏิทินรถกระเช้า</button></div>
+<div class="bnav"><button id="t-plan" onclick="setTab('plan')"><span>📋</span>แผนงาน</button><button id="t-map" onclick="setTab('map')"><span>🗺️</span>แผนที่</button><button id="t-cal" onclick="setTab('cal')"><span>📅</span>ปฏิทินรถกระเช้า</button></div>
 <button class="fab" id="fab" onclick="onFab()" aria-label="เพิ่ม">+</button>
 
 <div class="ov" id="m-plan"><div class="modal">
@@ -104,10 +109,44 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const thDate=s=>{const[y,m,d]=s.split('-');return (+d)+' '+MN[m-1].slice(0,3)+'. '+(+y+543)};
 window.openM=id=>$(id).classList.add('on');window.closeM=id=>$(id).classList.remove('on');
 window.setTab=t=>{tab=t;render()};window.onFab=()=>tab==='plan'?openPlan(null):openBk(null,ymd(new Date()));
+let map=null,mlg=null;
 function render(){
- $('t-plan').className=tab==='plan'?'on':'';$('t-cal').className=tab==='cal'?'on':'';
+ ['plan','map','cal'].forEach(t=>$('t-'+t).className=tab===t?'on':'');
+ $('fab').style.display=tab==='map'?'none':'';
+ if(tab==='map'){
+  if(!map||!$('mapw')){$('app').style.overflow='hidden';$('app').innerHTML='<div id="mapw" style="position:absolute;inset:0"></div><div id="mapnote" class="sub" style="position:absolute;left:8px;bottom:8px;z-index:500;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:2px 8px"></div>';initMap()}
+  drawMap();return}
+ if(map){map.remove();map=null;mlg=null;meL=null}
+ $('app').style.overflow='';
  $('app').innerHTML=tab==='plan'?renderPlans():renderCal();
 }
+function initMap(){
+ map=L.map('mapw',{zoomControl:false}).setView([16.75,100.0],11);L.control.zoom({position:'bottomright'}).addTo(map);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ mlg=L.layerGroup().addTo(map);map._fit=true;
+ const LC=L.Control.extend({options:{position:'bottomright'},onAdd:()=>{const b=L.DomUtil.create('button','loc');b.type='button';b.title='ตำแหน่งของฉัน';
+  b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+  L.DomEvent.disableClickPropagation(b);b.onclick=()=>locateMe(b);return b}});
+ new LC().addTo(map);setTimeout(()=>map&&map.invalidateSize(),50)}
+let meL=null;
+function locateMe(b){
+ if(!navigator.geolocation)return toast('เครื่องไม่รองรับ GPS');
+ b.classList.add('busy');
+ navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');if(!map)return;const ll=[p.coords.latitude,p.coords.longitude];
+  if(meL)map.removeLayer(meL);
+  meL=L.layerGroup([L.circle(ll,{radius:p.coords.accuracy,color:'#3b9ede',weight:1,fillOpacity:.12}),L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#3b9ede',fillOpacity:1})]).addTo(map);
+  map.flyTo(ll,Math.max(map.getZoom(),16))},()=>{b.classList.remove('busy');toast('ขอตำแหน่งไม่ได้ ตรวจสอบสิทธิ์ตำแหน่ง')},{enableHighAccuracy:true,timeout:15000})}
+function drawMap(){
+ if(!map)return;mlg.clearLayers();const pts=[];let no=0;
+ PLANS.forEach(p=>{
+  if(p.lat==null||p.lng==null){no++;return}
+  const c=p.done?'#2ecc71':'#f5a623',ll=[p.lat,p.lng];pts.push(ll);
+  const eq=(p.items||[]).map(i=>esc(i.item)+' × '+esc(i.qty)).join('<br>');
+  const html='<div class="pop"><b>'+(p.done?'✅ ':'')+esc(p.title)+'</b>'+esc(p.type)+(p.area?' · '+esc(p.area):'')+(eq?'<div style="margin-top:4px">'+eq+'</div>':'')+
+   '<a class="btn pri" href="#" onclick="openPlan(\''+p.id+'\');return false">แก้ไข</a><a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'">นำทาง</a></div>';
+  L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pin" style="background:'+c+'"><span>'+(p.done?'✅':'🛠️')+'</span></div>',iconSize:[34,34],iconAnchor:[17,41],popupAnchor:[0,-38]})}).bindPopup(html).addTo(mlg)});
+ $('mapnote').innerHTML='<span style="color:#f5a623">●</span> รอซ่อม <span style="color:#2ecc71">●</span> เสร็จแล้ว · '+pts.length+' จุด'+(no?' · ไม่มีพิกัด '+no+' แผน':'');
+ if(pts.length&&map._fit){map.fitBounds(pts,{padding:[40,40],maxZoom:16});map._fit=false}}
 /* ── แผนงาน ── */
 function renderPlans(){
  if(!PLANS.length)return '<div class="wrap"><div class="sub" style="text-align:center;padding:40px 0">ยังไม่มีแผนงาน กด + เพื่อบันทึกจุดที่พบอุปกรณ์ชำรุด</div></div>';
