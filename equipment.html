@@ -611,7 +611,7 @@ body.pick-mode #btn-tab-dashboard { display:none; }
 
 <div class="pick-confirm-bar" id="pick-confirm-bar" style="display:none;">
   <span class="pick-confirm-count" id="pick-confirm-count">เลือกแล้ว 0 รายการ</span>
-  <button class="pick-confirm-btn" onclick="confirmPickSelection()">✓ ยืนยันและกลับไป Ticket</button>
+  <button class="pick-confirm-btn" onclick="confirmPickSelection()">✓ ยืนยันและกลับ</button>
 </div>
 
 <!-- BOTTOM NAV -->
@@ -698,7 +698,7 @@ function initPickMode() {
 
   const banner = document.getElementById('pick-banner');
   banner.style.display = 'block';
-  banner.textContent = `📌 กำลังเลือกอุปกรณ์สำหรับ Ticket ${PICK_TICKET || ''} — แตะที่หมุด หรือติ๊กในรายการด้านล่าง`;
+  banner.textContent = `📌 กำลังเลือกอุปกรณ์ — แตะที่หมุด หรือติ๊กในรายการด้านล่าง`;
 
   const backLink = document.getElementById('back-link');
   backLink.textContent = '✕ ยกเลิก';
