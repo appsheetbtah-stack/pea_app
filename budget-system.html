@@ -296,7 +296,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 
 .slip-note-box{background:#fafafa;border:1px solid var(--text);border-radius:8px;padding:8px 12px;margin-bottom:10px}
 .slip-note-label{font-size:9px;color:var(--text2);font-weight:700;letter-spacing:.5px;margin-bottom:3px}
-.slip-note-val{color:var(--border2);font-size:12px}
+.slip-note-val{color:var(--border2);font-size:12px;white-space:pre-line}
 .slip-prog-wrap{margin-bottom:10px}
 
 .slip-approver-box{padding-top:10px;margin-top:48px}
@@ -909,6 +909,11 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
           <label>ยอดที่ใช้ตัดงบ <span id="fuel-vat-hint" class="imp-hint" style="margin:0;display:inline"></span></label>
           <input type="number" id="fuel-final" placeholder="0.00" min="0" step="0.01" oninput="onFuelFinalManualEdit()" style="font-weight:800;color:#38bdf8">
         </div>
+        <div class="field">
+          <label>สถานีบริการน้ำมัน</label>
+          <select class="fuel-select" id="fuel-station" onchange="onFuelStationChange()"></select>
+          <div style="text-align:right;margin-top:4px"><button type="button" onclick="deleteFuelStation()" style="background:none;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer;padding:2px 0;font-family:inherit">🗑 ลบสถานีที่เลือกออกจากรายการ</button></div>
+        </div>
         <div class="field"><label>หมายเหตุเพิ่มเติม (ถ้ามี)</label><input type="text" id="fuel-note" placeholder="ระบุรายละเอียด..."></div>
         <div class="field"><label>ผู้ขอใช้งบ</label><select class="fuel-select" id="fuel-requester"></select></div>
         <div class="field"><label>ผู้อนุมัติงบ</label><select class="fuel-select" id="fuel-approver"></select></div>
@@ -1469,6 +1474,7 @@ function showDetail(code){
     document.getElementById('fuel-gross').value='0.00';
     document.getElementById('fuel-final').value='0.00';
     document.getElementById('fuel-note').value='';
+    renderFuelStationOptions('');
     document.getElementById('fuel-date').value=localISO;
     document.getElementById('fuel-error').style.display='none';
     document.getElementById('fuel-success').style.display='none';
@@ -1809,6 +1815,45 @@ function onFuelGrossManualEdit(){
 // ผู้ใช้แก้ "ยอดที่ใช้ตัดงบ" เองด้วยมือโดยตรง — ไม่ต้องคำนวณอะไรเพิ่ม ใช้ค่าที่กรอกตรงๆ ตอนบันทึก
 function onFuelFinalManualEdit(){ /* ไม่ต้องทำอะไร แค่ปล่อยให้ผู้ใช้กรอกเอง */ }
 
+/* ---- สถานีบริการน้ำมัน (ดรอปดาวน์ที่เพิ่มรายการเองได้ เก็บในเครื่องนี้) ---- */
+const FUEL_STATION_KEY = 'budget_fuel_stations';
+function loadFuelStations(){
+  try{ const a = JSON.parse(localStorage.getItem(FUEL_STATION_KEY)||'[]'); return Array.isArray(a)?a:[]; }
+  catch(e){ return []; }
+}
+function saveFuelStations(list){
+  try{ localStorage.setItem(FUEL_STATION_KEY, JSON.stringify(list)); }catch(e){}
+}
+function renderFuelStationOptions(selected){
+  const sel = document.getElementById('fuel-station');
+  if(!sel) return;
+  sel.innerHTML = '';
+  const addOpt = (val, text)=>{ const o=document.createElement('option'); o.value=val; o.textContent=text; sel.appendChild(o); };
+  addOpt('', '— ไม่ระบุ —');
+  loadFuelStations().forEach(n=>addOpt(n,n));
+  addOpt('__add__', '➕ เพิ่มสถานีใหม่...');
+  sel.value = selected || '';
+  if(sel.value !== (selected||'')) sel.value = '';
+  syncCustomSelect('fuel-station');
+}
+function onFuelStationChange(){
+  const sel = document.getElementById('fuel-station');
+  if(sel.value !== '__add__') return;
+  const name = (prompt('ชื่อสถานีบริการน้ำมัน ที่ต้องการเพิ่ม:') || '').trim();
+  if(!name){ renderFuelStationOptions(''); return; }
+  const list = loadFuelStations();
+  if(!list.includes(name)){ list.push(name); saveFuelStations(list); }
+  renderFuelStationOptions(name);
+}
+function deleteFuelStation(){
+  const sel = document.getElementById('fuel-station');
+  const name = sel.value;
+  if(!name || name==='__add__'){ alert('กรุณาเลือกสถานีที่ต้องการลบก่อน'); return; }
+  if(!confirm(`ลบ "${name}" ออกจากรายการสถานี?\n(ใบตัดงบที่บันทึกไปแล้วไม่ได้รับผลกระทบ)`)) return;
+  saveFuelStations(loadFuelStations().filter(n=>n!==name));
+  renderFuelStationOptions('');
+}
+
 function submitFuelCut(){
   const acc = data.find(a=>a.code===currentCode);
   const carryOver = acc.budget - acc.used;
@@ -1833,7 +1878,9 @@ function submitFuelCut(){
   const docNo = `กฟส.ทอห.${acc.code}-${runNo}/${currentYear}`;
   const userNote = document.getElementById('fuel-note').value.trim();
   const autoNote = `น้ำมัน ${liters} ลิตร x ${fmt(price)} บาท = ${fmt(gross)} บาท (รถ ${v.plate} · ${v.label})`;
-  const note = userNote ? `${autoNote} — ${userNote}` : autoNote;
+  const station = document.getElementById('fuel-station').value;
+  const stationNote = (station && station!=='__add__') ? `สถานีบริการน้ำมัน: ${station}` : '';
+  const note = [autoNote, stationNote, userNote].filter(Boolean).join(' — ');
   const reqIdx = parseInt(document.getElementById('fuel-requester').value, 10) || 0;
   const appIdx = parseInt(document.getElementById('fuel-approver').value, 10) || 0;
   const requester = REQUESTERS[reqIdx];
@@ -1856,7 +1903,8 @@ function submitFuelCut(){
     fuelPricePerLiter: price,
     fuelLiters: liters,
     fuelGross: gross,
-    fuelVatIncluded: v.vatIncluded
+    fuelVatIncluded: v.vatIncluded,
+    fuelStation: stationNote ? station : ''
   };
   acc.entries.push(entry);
   acc.used += val;
@@ -2009,6 +2057,39 @@ function amtWords(n){
   return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+' บาท';
 }
 
+/* งบต่อเดือนแบบยอดยกมา ณ ตอนตัดแต่ละรายการ (คำนวณจากรายการในบัญชี ไม่อิงวันนี้)
+   - รายการแรกของเดือน: ยอดยกมา = คงเหลือสิ้นเดือนก่อน, คงเหลือ = งบต่อเดือน + ยอดยกมา - จ่าย
+   - รายการถัดไปในเดือน: ยอดยกมา = คงเหลือหลังรายการก่อนหน้า, คงเหลือ = ยอดยกมา - จ่าย
+   - เดือนแรกของปี (ม.ค.) ยอดยกมา = 0 */
+function computeSlipMonthly(acc, entry){
+  const base = acc.budget / 12;
+  const ed = new Date(entry.date);
+  const y = ed.getFullYear(), m = ed.getMonth();
+  const list = (acc.entries||[]).map((e,i)=>({e,i,d:new Date(e.date)}))
+    .filter(x=>!isNaN(x.d) && x.d.getFullYear()===y)
+    .sort((a,b)=> (a.d-b.d) || (a.i-b.i));
+  const usedIn = new Array(12).fill(0);
+  list.forEach(x=>{ usedIn[x.d.getMonth()] += (x.e.amount||0); });
+  // ยอดยกมาต้นเดือน m
+  let carry = 0;
+  for(let k=0;k<m;k++) carry = base + carry - usedIn[k];
+  // รายการก่อนหน้าในเดือนเดียวกัน
+  let usedBefore = 0, countBefore = 0;
+  for(const x of list){
+    if(x.e===entry || x.e.id===entry.id) break;
+    if(x.d.getMonth()===m){ usedBefore += (x.e.amount||0); countBefore++; }
+  }
+  let carryIn, remain;
+  if(countBefore===0){
+    carryIn = carry;
+    remain  = base + carry - entry.amount;
+  } else {
+    carryIn = base + carry - usedBefore;
+    remain  = carryIn - entry.amount;
+  }
+  return { monthlyBase: base, carryIn, monthRemain: remain, refMonth: m, refYear: y };
+}
+
 function buildSlipHTML(acc, entry, slipNo){
   const carryOver = entry.carryOver ?? (acc.budget - acc.used + entry.amount); // ยอดก่อนตัดครั้งนี้
   const rem = carryOver - entry.amount; // คงเหลือหลังตัดครั้งนี้
@@ -2021,7 +2102,8 @@ function buildSlipHTML(acc, entry, slipNo){
   // monthly calc (แบบเดียวกับกระดาษ: งบต่อเดือนคงที่ + ยอดยกมา)
   const now = new Date();
   const monthNames = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-  const { monthlyBase: avgBase, carryIn, monthRemain, refMonth } = computeFixedMonthly(acc, now);
+  const { monthlyBase: avgBase, carryIn, monthRemain, refMonth, refYear } = computeSlipMonthly(acc, entry);
+  const slipYearTh = refYear < 2400 ? refYear + 543 : refYear;
   const diffStr = fmt(monthRemain);
   const diffColor = monthRemain<0?'#dc2626':monthRemain<avgBase*0.2?'#d97706':'#15803d';
   const monthlyBgColor = monthRemain < 0 ? '#fef2f2' : monthRemain < avgBase*0.2 ? '#fffbeb' : '#f0fdf4';
@@ -2053,26 +2135,22 @@ function buildSlipHTML(acc, entry, slipNo){
       <div class="slip-account-name">${acc.name}</div>
     </div>
 
-    <!-- ชั้น 4: สรุปงบ 5 ช่อง -->
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px">
+    <!-- ชั้น 4: สรุปงบ 4 ช่อง -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px">
       <div class="slip-sum-box">
-        <div class="slip-sum-label">งบทำการ</div>
+        <div class="slip-sum-label">งบทำการ (ทั้งปี)</div>
         <div class="slip-sum-val gray">${fmt(acc.budget)}</div>
-      </div>
-      <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:10px;text-align:center">
-        <div style="font-size:9px;color:#16a34a;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px">ยอดยกมา</div>
-        <div style="font-size:15px;font-weight:800;color:#16a34a">${fmt(entry.carryOver??acc.carryOver??0)}</div>
       </div>
       <div style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:10px;text-align:center">
         <div style="font-size:9px;color:#a16207;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px">จ่ายครั้งนี้</div>
         <div style="font-size:15px;font-weight:800;color:#ca8a04">${fmt(entry.amount)}</div>
       </div>
       <div class="slip-sum-box">
-        <div class="slip-sum-label">คงเหลือ</div>
+        <div class="slip-sum-label">คงเหลือ (ทั้งปี)</div>
         <div class="slip-sum-val ${rem<0?'orange':'blue'}">${fmt(rem)}</div>
       </div>
       <div class="slip-sum-box">
-        <div class="slip-sum-label">รวมจ่ายทั้งหมด</div>
+        <div class="slip-sum-label">รวมจ่ายทั้งหมด (ทั้งปี)</div>
         <div class="slip-sum-val orange">${fmt(acc.budget - carryOver + entry.amount)}</div>
       </div>
     </div>
@@ -2092,7 +2170,7 @@ function buildSlipHTML(acc, entry, slipNo){
     <div style="background:${monthlyBgColor};border:1.5px solid ${monthlyBdColor};border-radius:10px;padding:10px 16px;margin-bottom:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-size:12px;font-weight:800;color:${monthlyTxtColor}">📅 งบต่อเดือน (แบบยอดยกมา)</span>
-        <span style="font-size:10px;color:${monthlyTxtColor};background:rgba(0,0,0,0.06);padding:2px 8px;border-radius:5px;font-weight:700">${monthNames[refMonth]} ${currentYear}</span>
+        <span style="font-size:10px;color:${monthlyTxtColor};background:rgba(0,0,0,0.06);padding:2px 8px;border-radius:5px;font-weight:700">${monthNames[refMonth]} ${slipYearTh}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1px 1fr 1px 1fr;gap:8px;align-items:center">
         <div style="text-align:center">
@@ -2124,7 +2202,7 @@ function buildSlipHTML(acc, entry, slipNo){
     ${entry.note?`<!-- ชั้น 7.5: หมายเหตุ -->
     <div class="slip-note-box">
       <div class="slip-note-label">หมายเหตุ</div>
-      <div class="slip-note-val">${entry.note}</div>
+      <div class="slip-note-val">${String(entry.note).replace(/ — (สถานีบริการ(?:น้ำมัน)?: )/, '\n$1')}</div>
     </div>`:''}
 
 
@@ -2182,7 +2260,7 @@ function doPrint(){
     /* ชั้น 4.5: หมายเหตุ */
     .slip-note-box{background:#fafafa;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin-bottom:10px}
     .slip-note-label{font-size:9px;color:#94a3b8;font-weight:700;margin-bottom:3px}
-    .slip-note-val{color:#334155;font-size:12px}
+    .slip-note-val{color:#334155;font-size:12px;white-space:pre-line}
     /* ชั้น 5: สรุปงบ */
     .slip-summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
     .slip-sum-box{background:#f8fafc;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center}
@@ -3290,6 +3368,8 @@ buildCustomSelect('year-badge', { wrapClass: 'year-badge-wrap', btnClass: 'year-
 buildCustomSelect('ym-select');
 buildCustomSelect('rpt-account-select', { initiallyHidden: true });
 document.getElementById('rpt-account-select').addEventListener('change', updateReportPreview);
+renderFuelStationOptions('');
+buildCustomSelect('fuel-station');
 buildCustomSelect('fuel-vehicle');
 
 fillPersonSelect('f-requester', REQUESTERS);
