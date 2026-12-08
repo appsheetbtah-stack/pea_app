@@ -738,8 +738,8 @@ async function submit(j){const p={...collect(),status:'submitted',submittedAt:Da
   if(!(j.stk&&j.stk.out===r.out)||it!==undefined)p.stk={...(j.stk||{}),out:r.out,...(it!==undefined&&!(j.stk&&j.stk.out===r.out)?{outPrev:it?{loc:it.loc,who:it.who||'',ref:it.ref||'',t:it.t||0}:null}:{})}}
  save(j,p)}
 // บันทึกมิเตอร์ที่ถอดเข้ากล่อง ผู้รับเหมา (รอส่งคืน) ใน meterItems + meterMoves + meterInfo (หน่วย/วันที่ถอน/แอมป์)
-async function recvOut(w,j,s,it,t0,t,by){const sp=STOCK_PERSON[j.contractor]||j.contractor;
- w.set(doc(db,'meterItems',s),{loc:'person',who:sp,ref:j.id,t:t0,pend:'return',hid:'',ht:0},{merge:true});
+async function recvOut(w,j,s,it,t0,t,by){const sp=STOCK_PERSON[j.contractor]||j.contractor,M=await sapGet();
+ w.set(doc(db,'meterItems',s),{loc:'person',who:sp,ref:j.id,t:t0,pend:'return',hid:'',ht:0,...sapFill(s,it,M)},{merge:true});
  w.set(doc(db,'meterMoves',`${j.id}_${s}_recvc`),{s,act:'recvc',from:it?it.loc:null,to:'person',who:sp,ref:j.id,by,t,via:'contract'});
  const inf={};if(j.oldUnit!==''&&j.oldUnit!=null)inf.units=String(j.oldUnit);if(j.workDate)inf.wd=new Date(j.workDate+'T00:00:00').toLocaleDateString('th-TH');
  if(j.oldType){try{const d=await getDoc(doc(db,'meterInfo',s));if(!(d.exists()&&d.data().amp))inf.amp=j.oldType.split(' ')[0]}catch(e){}}
@@ -758,47 +758,46 @@ async function rebase(j,nn){const o=j.stk.out;
  await recvOut(w,j,nn,ni,t,t,OFFICER);w.commit().catch(fail);
  return{...j.stk,out:nn,outPrev:ni?{loc:ni.loc,who:ni.who||'',ref:ni.ref||'',t:ni.t||0}:null}}
 const nzs=v=>nz(String(v||'')).replace(/\s+/g,'');
+// ขนาด/ประเภทมิเตอร์จากคลังข้อมูล SAP (sapRef ที่แอปคลังมิเตอร์เก็บไว้) ใช้เติมเฉพาะช่องที่ว่าง
+let sapP=null;const sapGet=()=>sapP||(sapP=getDocs(collection(db,'sapRef')).then(sn=>{const m={};sn.forEach(d=>{if(d.id!=='meta')Object.assign(m,(d.data()||{}).m||{})});return m}).catch(()=>({})));
+const sapFill=(s,it,M)=>{const r=M[s]||[],o={};if(!(it&&it.size)&&r[0])o.size=r[0];if(!(it&&it.mtype)&&r[1])o.mtype=r[1];return o};
 async function closeJob(j){const t=Date.now(),p={...collect(),status:'closed',closedAt:t,closedBy:OFFICER},m={...j,...p},e=val(m);if(e)return toast(e);
 const d=dup(m);if(d&&!confirm(d))return;const z=sizeChk(m);if(z&&!confirm('⚠️ '+z+'\n\nปิดงานต่อหรือไม่'))return;
  toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);if(r.fail)return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nปิดงานและลงบันทึกคลังต่อหรือไม่'))return;
- const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t,...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{})});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
+ const SAPM=await sapGet(),w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t,...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{}),...sapFill(s,it,SAPM)});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
  if(r.in)mv(r.in,r.inIt,'install','installed');if(r.out&&!(r.outIt&&r.outIt.loc==='person'&&r.outIt.pend&&r.outIt.ref===j.id)){const rt=['off','up','down'].includes(j.type);mv(r.out,r.outIt,rt?'pullr':'pull',rt?'retired':'removed')}
  const ip=r.in?(r.inIt&&r.inIt.loc==='installed'&&r.inIt.ref===j.id?(j.stk&&j.stk.inPrev!==undefined?j.stk.inPrev:undefined):(r.inIt?{loc:r.inIt.loc,who:r.inIt.who||'',ref:r.inIt.ref||'',t:r.inIt.t||0}:null)):undefined;
  Object.assign(p,{stk:{...(j.stk||{}),in:r.in||'',out:r.out||'',...(ip!==undefined?{inPrev:ip}:{})},updatedAt:t,updatedBy:OFFICER});w.set(J(j.id),p,{merge:true});
  w.commit().catch(fail);toast(j.type==='move'?'ปิดงานแล้ว (งานย้ายจุด ไม่ตัดคลัง)':'ปิดงานแล้ว และลงบันทึกคลังแล้ว');close()}
 
-// ===== ย้อนสถานะใบงาน 1 ขั้น (เจ้าหน้าที่เท่านั้น) พร้อมย้อนสถานะมิเตอร์ในคลัง =====
-// ปิดงานแล้ว → ส่งงานแล้ว : คืนสถานะเดิมของมิเตอร์ที่ติดตั้ง (inPrev) / ใบงานเก่าที่ตัดตัวเก่าตอนปิดงาน คืนเป็น ติดตั้งอยู่
-// ส่งงานแล้ว → รอรับงาน   : คืนสถานะเดิมของตัวเก่าที่ผู้รับเหมาถืออยู่ (outPrev) ถ้ายังไม่ได้ส่งคืน
+// ===== ย้อนสถานะใบงาน 1 ขั้น (เจ้าหน้าที่เท่านั้น) =====
+// ปิดงานแล้ว → ส่งงานแล้ว : ย้อนเฉพาะงานของเจ้าหน้าที่ เปลี่ยนแค่สถานะใบงาน มิเตอร์ในคลังไม่เปลี่ยน (งานติดตั้งของผู้รับเหมาเสร็จแล้ว)
+// ส่งงานแล้ว → รอรับงาน   : ย้อนงานของผู้รับเหมา ข้อมูลที่บันทึกไว้ในใบงานอยู่ครบ (ไม่ล้าง) แต่คืนสถานะมิเตอร์ในคลังให้เป็นเหมือนยังไม่ได้ส่งงาน
 async function revertJob(j){
  if(role!=='officer')return toast('เฉพาะเจ้าหน้าที่');
  const to=j.status==='closed'?'submitted':j.status==='submitted'?'pending':null;if(!to)return;
  const sp=STOCK_PERSON[j.contractor]||j.contractor,k=j.stk||{},t=Date.now(),w=writeBatch(db),eff=[];let block='';
- const get=async s=>{const d=await getDoc(doc(db,'meterItems',s));return d.exists()?d.data():null};
- const keep=it=>({...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{})});
- const put=(s,it,x)=>{w.set(doc(db,'meterItems',s),{...x,...keep(it)});w.set(doc(db,'meterMoves',`${j.id}_${s}_undo_${t}`),{s,act:'undo',from:it?it.loc:null,to:x.loc,who:x.who||'',ref:x.ref||'',by:OFFICER,t,via:'contract'});eff.push(`${s}: ${LOC[it?it.loc:'']||'-'} → ${LOC[x.loc]||x.loc}`)};
- try{
-  if(to==='submitted'){
-   if(k.in){const it=await get(k.in);
-    if(it&&it.loc==='installed'&&it.ref===j.id){const pv=k.inPrev||{loc:'person',who:sp,ref:'',t};put(k.in,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t})}
-    else eff.push(`${k.in}: ทะเบียนไม่ได้อยู่สถานะ ติดตั้งแล้ว ของใบงานนี้ (ไม่แก้)`)}
-   if(k.out&&k.outPrev===undefined){const it=await get(k.out);
-    if(it&&(it.loc==='retired'||it.loc==='removed')&&it.ref===j.id)put(k.out,it,{loc:'installed',who:'',ref:'',t});
-    else if(it)eff.push(`${k.out}: ตัวเก่าอยู่ ${LOC[it.loc]||it.loc} (ไม่แก้)`)}
-  }else if(k.out&&k.outPrev!==undefined){
-   const it=await get(k.out);
-   if(it&&it.ref===j.id){
-    if(it.pend==='handover')block=`มิเตอร์ที่ถอด ${k.out} ผู้รับเหมาส่งคืนแล้ว รอยืนยันรับ ให้กด ตีกลับ ที่แท็บ มิเตอร์รอส่งคืน ก่อน`;
-    else if(it.loc==='retired'||it.loc==='removed')block=`มิเตอร์ที่ถอด ${k.out} เจ้าหน้าที่รับคืนเข้าคลังแล้ว ย้อนสถานะใบงานไม่ได้`;
-    else if(it.loc==='person'&&it.pend==='return'){const pv=k.outPrev;
-     if(pv)put(k.out,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t});
-     else{w.delete(doc(db,'meterItems',k.out));w.set(doc(db,'meterMoves',`${j.id}_${k.out}_undo_${t}`),{s:k.out,act:'undo',from:'person',to:null,who:'',ref:j.id,by:OFFICER,t,via:'contract'});eff.push(`${k.out}: เอาออกจากกล่องผู้รับเหมา`)}}
-   }}
- }catch(e){return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ')}
+ if(to==='pending'&&(k.in||k.out)){
+  const get=async s=>{const d=await getDoc(doc(db,'meterItems',s));return d.exists()?d.data():null};
+  const keep=it=>({...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{})});
+  const mvl=(s,it,to2)=>w.set(doc(db,'meterMoves',`${j.id}_${s}_undo_${t}`),{s,act:'undo',from:it?it.loc:null,to:to2,who:'',ref:j.id,by:OFFICER,t,via:'contract'});
+  const put=(s,it,x)=>{w.set(doc(db,'meterItems',s),{...x,...keep(it)});mvl(s,it,x.loc);eff.push(`${s}: ${LOC[it?it.loc:'']||'-'} → ${LOC[x.loc]||x.loc}`)};
+  try{
+   if(k.in){const it=await get(k.in);   // มิเตอร์ใหม่ที่ติดตั้ง (ถ้าเจ้าหน้าที่ปิดงานไปแล้ว) → กลับไปอยู่ก่อนติดตั้ง
+    if(it&&it.loc==='installed'&&it.ref===j.id){const pv=k.inPrev||{loc:'person',who:sp,ref:'',t};put(k.in,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t})}}
+   if(k.out){const it=await get(k.out);   // ตัวเก่าที่ถอด
+    if(it&&it.ref===j.id){
+     if(it.pend==='handover')block=`มิเตอร์ที่ถอด ${k.out} ผู้รับเหมาส่งคืนแล้ว รอยืนยันรับ ให้กด ตีกลับ ที่แท็บ มิเตอร์รอส่งคืน ก่อน`;
+     else if((it.loc==='retired'||it.loc==='removed')&&!it.pend&&k.outPrev!==undefined)block=`มิเตอร์ที่ถอด ${k.out} เจ้าหน้าที่รับคืนเข้าคลังแล้ว ย้อนสถานะใบงานไม่ได้`;
+     else if(it.loc==='person'&&it.pend==='return'&&k.outPrev===null){w.delete(doc(db,'meterItems',k.out));mvl(k.out,it,null);eff.push(`${k.out}: เอาออกจากกล่องผู้รับเหมา`)}
+     else if(it.loc==='person'&&it.pend==='return'||it.loc==='retired'||it.loc==='removed'){const pv=k.outPrev||{loc:'installed',who:'',ref:'',t};put(k.out,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t})}}}
+  }catch(e){return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ')}
+ }
  if(block)return toast(block);
- if(!confirm(`ย้อนสถานะใบงานเป็น "${ST[to].l}"\n\n`+(eff.length?'ทะเบียนคลังที่จะเปลี่ยน:\n'+eff.join('\n'):'ไม่มีรายการในทะเบียนคลังที่ต้องเปลี่ยน')+'\n\nดำเนินการต่อหรือไม่'))return;
- w.set(J(j.id),{status:to,updatedAt:t,updatedBy:OFFICER,...(j.stk?{stk:{...k,...(to==='pending'&&k.outPrev!==undefined?{out:''}:{})}}:{})},{merge:true});
+ const note=to==='submitted'?'ใบงานจะกลับไปรอตรวจรับ ทะเบียนคลังไม่เปลี่ยน (มิเตอร์ยังเป็นสถานะ ติดตั้งแล้ว)':'ข้อมูลที่ผู้รับเหมาบันทึกไว้ในใบงานยังอยู่ครบ ผู้รับเหมากลับมาแก้ไขและส่งงานใหม่ได้\n\n'+(eff.length?'ทะเบียนคลังที่จะเปลี่ยน:\n'+eff.join('\n'):'ไม่มีรายการในทะเบียนคลังที่ต้องเปลี่ยน');
+ if(!confirm(`ย้อนสถานะใบงานเป็น "${ST[to].l}"\n\n${note}\n\nดำเนินการต่อหรือไม่`))return;
+ w.set(J(j.id),{status:to,updatedAt:t,updatedBy:OFFICER,...(to==='pending'&&j.stk?{stk:{...k,out:''}}:{})},{merge:true});
  w.commit().catch(fail);toast('ย้อนสถานะเป็น '+ST[to].l+' แล้ว');close()}
 // ===== รายงานส่งมอบงาน + อัตราค่าจ้าง =====
 let rates={};onSnapshot(doc(db,'contractCfg','rates'),d=>{rates=d.exists()?d.data():{}},()=>{});
