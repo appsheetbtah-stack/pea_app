@@ -122,8 +122,8 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 <section class="pane" id="p4"><div class="hint"><b>ucube</b> — ucube ตัดคลังอัตโนมัติตอนช่างปิดใบงานแล้ว แท็บนี้ใช้ตรวจซ้ำรายการที่ยังไม่ตรง (ตัวเลขในวงเล็บที่เมนู) กด "แก้" เพื่อปรับทะเบียนตามใบงาน</div><div class="mu" id="usince"></div><div id="ures"></div></section>
 
 <section class="pane" id="p5">
-<div class="hint"><b>ซาก</b> — นำเข้าไฟล์มิเตอร์ชำรุดจาก SAP แล้วสแกนซากที่ค้นเจอ จากนั้นพิมพ์ใบติดมิเตอร์ หรือส่งคืน บรก. (ถ้าต้องการเติมขนาด/ประเภทมิเตอร์ ให้ใช้การ์ดที่หน้า ภาพรวม ไม่ใช่ช่องนำเข้านี้)</div>
-<div class="card" style="margin-top:0"><b>ไฟล์มิเตอร์ชำรุดจาก SAP</b><div class="mu">ช่างดึงจาก SAP เป็น .xlsx แล้วนำเข้าที่นี่ ระบบอ่านยี่ห้อ ขนาด หน่วย สาเหตุให้เอง</div><input type="file" id="xf" accept=".xlsx,.xls"></div>
+<div class="hint"><b>ซาก</b> — สแกนซากที่ค้นเจอ จากนั้นพิมพ์ใบติดมิเตอร์ หรือส่งคืน บรก. ข้อมูลซากมาจากไฟล์มิเตอร์คงคลัง SAP ที่อัปโหลดไว้ที่หน้า ภาพรวม (ไม่ต้องอัปโหลดซ้ำที่นี่)</div>
+<div class="mu" id="fvm" style="margin:0 0 8px">ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม</div>
 <div class="row"><input id="fn" placeholder="เลขซากที่ค้นเจอ พิมพ์หรือสแกน"><button class="btn g" id="fadd">พบ</button><button class="btn" id="fsc">สแกน</button></div>
 <div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><select id="tgsz" title="ขนาดกระดาษ" style="width:auto"><option value="a4">A4 (6 ใบ/แผ่น)</option><option value="80">POS 80 มม.</option></select><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
 <div id="fl"></div></section>
@@ -189,6 +189,7 @@ let sref={},smeta=null,srefOk=false,afDone=false,srefErr='';
 const szv=(k,i,f)=>i[f]||(sref[k]&&sref[k][f==='size'?0:1])||'';
 onSnapshot(collection(db,'sapRef'),{includeMetadataChanges:true},sn=>{const m={};let mt=null;sn.forEach(d=>{if(d.id==='meta')mt=d.data();else Object.assign(m,(d.data()||{}).m||{})});sref=m;smeta=mt;srefOk=!sn.metadata.fromCache;srefErr='';
  const el=document.getElementById('spm');if(el)el.textContent=mt?`คลังข้อมูล SAP: เวอร์ชัน ${mt.ver} · ${Object.keys(m).length} เครื่อง · อัปเดต ${new Date(mt.at).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'คลังข้อมูล SAP: ยังไม่มีข้อมูล (อัปโหลดไฟล์ SAP ครั้งแรกเพื่อเริ่มเก็บ)';
+ const fv=document.getElementById('fvm');if(fv)fv.textContent=mt?`ข้อมูลซากมาจากไฟล์ SAP เวอร์ชัน ${mt.ver} (อัปโหลดที่หน้า ภาพรวม)`:'ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม';
  autoFill();ov();rf()},e=>{if(!srefErr)toast('อ่านคลังข้อมูล SAP ไม่ได้ ('+(e.code||e.message)+') ตรวจกฎ Firestore ของคอลเลกชัน sapRef');srefErr=e.code||e.message});
 // เติมเฉพาะช่องที่ว่างในทะเบียน จากคลังข้อมูล SAP (ไม่ทับค่าที่มีอยู่) ทำหนึ่งครั้งต่อการเปิดแอป
 function autoFill(){if(afDone||!itOk||!srefOk||!Object.keys(sref).length)return;afDone=true;const up=[];
@@ -420,7 +421,7 @@ const st=s=>{const i=items[s];return i&&(i.loc==='removed'||i.loc==='retired')?'
 function rf(){
 const nN=Object.keys(info).filter(isN).length,ks=Object.keys(info).filter(s=>!isN(s)),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
 const all=[...f,...m].filter(s=>!fq||(s+' '+(info[s].brand||'')+' '+(info[s].amp||'')+' '+(info[s].cause||'')).toLowerCase().includes(fq)),shown=all.slice(0,fmax);
-$('#fl').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button></span><button class="chip" id="fclr" style="color:#c0392b;border-color:#c0392b">ล้างข้อมูล SAP</button></div><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}${nN?` · มิเตอร์ใหม่ N ${nN} (ไม่นำมาเทียบ)`:''}</div>${ks.length?'':'<div class="mu">ยังไม่มีไฟล์ SAP เลือกไฟล์ด้านบน</div>'}<input id="fqi" placeholder="กรอง เลข/ขนาด/สาเหตุ" value="${esc(fq)}" style="margin-top:6px">${shown.map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${[x.brand,x.amp,x.cause].filter(Boolean).map(esc).join(' · ')}${ckind(x.cause)?` <b>[${ckind(x.cause)}]</b>`:''}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}${all.length>shown.length?`<button class="chip" id="fmore">แสดงเพิ่ม (เหลือ ${all.length-shown.length})</button>`:''}</div>`;
+$('#fl').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button></span><button class="chip" id="fclr" style="color:#c0392b;border-color:#c0392b">ล้างข้อมูล SAP</button></div><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}${nN?` · มิเตอร์ใหม่ N ${nN} (ไม่นำมาเทียบ)`:''}</div>${ks.length?'':'<div class="mu">ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม</div>'}<input id="fqi" placeholder="กรอง เลข/ขนาด/สาเหตุ" value="${esc(fq)}" style="margin-top:6px">${shown.map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${[x.brand,x.amp,x.cause].filter(Boolean).map(esc).join(' · ')}${ckind(x.cause)?` <b>[${ckind(x.cause)}]</b>`:''}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}${all.length>shown.length?`<button class="chip" id="fmore">แสดงเพิ่ม (เหลือ ${all.length-shown.length})</button>`:''}</div>`;
 if(fq){const i=$('#fqi');i.focus();i.setSelectionRange(fq.length,fq.length)}}
 $('#fl').oninput=e=>{if(e.target.id==='fqi'){fq=e.target.value.trim().toLowerCase();fmax=100;rf()}};
 $('#fl').onchange=e=>{const c=e.target.closest('[data-f]');if(c)c.checked?sel.add(c.dataset.f):sel.delete(c.dataset.f)};
@@ -461,22 +462,8 @@ setTimeout(()=>print(),200)}
 $('#tgsz').value=(['a4','80'].includes(localStorage.getItem('ms-tgsz'))?localStorage.getItem('ms-tgsz'):'a4');
 $('#ftag').onclick=()=>{const l=pick();l.length?tags(l):toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน')};
 $('#fret').onclick=()=>{const l=pick();if(!l.length)return toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน');act='ret';batch=l;ra();document.querySelector('nav button[data-p="1"]').click()};
-function parseSap(wb){
-const K=[['pea',['หมายเลข PEA']],['brand',['บริษัทผู้ผลิต','ผู้ผลิต','ยี่ห้อ']],['desc',['คำอธิบายรหัสพัสดุ','รายละเอียดพัสดุ']],['type',['ประเภทอุปกรณ์']],['phase',['เฟส']],['amp',['แอมป์']],['inst1',['วันติดตั้งครั้งแรก']],['inst',['วันที่ติดตั้ง']],['wd',['วันที่ถอนคืน']],['units',['หน่วยถอนคืน']],['cause',['สาเหตุ']],['batch',['แบทช์สต็อค','แบตช์สต็อค','แบทช์','Batch']]],map=new Map();let col={},dup=0;
-Object.values(wb.Sheets).forEach(ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).forEach(r=>{
-if(r.some(c=>String(c).includes('หมายเลข PEA'))){col={};r.forEach((c,i)=>K.forEach(([k,al])=>{if(col[k]===undefined&&al.some(m=>String(c).includes(m)))col[k]=i}));return}
-if(col.pea===undefined)return;
-const s=nz(String(r[col.pea]??'').replace(/[,\s]/g,'').replace(/^0+(?=\d{8})/,''));if(!/^\d{8,11}$/.test(s))return;
-const g=k=>col[k]===undefined?'':String(r[col[k]]??'').trim(),o={t:Date.now()};
-K.slice(1).forEach(([k])=>o[k]=g(k));
-o.batch=o.batch.toUpperCase();
-if(map.has(s)){dup++;const old=map.get(s);Object.keys(o).forEach(k=>{if(!old[k]&&o[k])old[k]=o[k]})}else map.set(s,o)}));
-const out=[...map];out.col=col;out.dup=dup;return out}
-$('#xf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{const sap=sapParse(XLSX.read(await f.arrayBuffer(),{type:'array'}));
-  if(!sap.size)toast('ไม่พบเลขเครื่อง (หมายเลข PEA) ในไฟล์ ตรวจว่ามีหัวตาราง');
-  else{const fd=infoDiff(sap);infoWrite(fd);const nn=[...sap.values()].filter(v=>(v.x||{}).batch==='N').length;toast(`อ่าน ${sap.size} เครื่อง (ซาก ${sap.size-nn} · มิเตอร์ใหม่ N ${nn}) · เขียนเฉพาะที่เปลี่ยน ${fd.length} เครื่อง`+(sap.st.dup?` · เลขซ้ำ ${sap.st.dup}`:''))}}
- catch(x){toast('อ่านไฟล์ไม่ได้: '+x.message)}e.target.value=''};
+
+
 
 let buf='',bt=0;
 document.addEventListener('keydown',e=>{
