@@ -85,10 +85,36 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .dt .pea{padding-left:28px}
 .dt th:not(:last-child),.dt td:not(:last-child){border-right:1px solid var(--bd)}
 .dt th:not(:last-child){border-right-color:rgba(127,127,127,.45)}
+.top button.hq{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--s2);color:var(--ac);font:700 17px Sarabun;cursor:pointer;flex-shrink:0}
+.mn{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column}
+.mn.on{display:flex}
+.mnh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--sf);border-bottom:1px solid var(--bd);font-size:16px}
+.mnt{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--sf);border-bottom:1px solid var(--bd);flex-shrink:0}
+.mnt .chip{white-space:nowrap;flex-shrink:0}
+.mnb{flex:1;overflow:auto;padding:12px 12px 28px}
+.mnb>div{max-width:980px;margin:0 auto}
+.mh2{font-size:16px;margin:18px 0 8px;padding-left:8px;border-left:3px solid var(--ac)}
+.mh2:first-child{margin-top:4px}
+.mp{font-size:13px;color:var(--t2);margin:6px 0}
+.ml{font-size:13px;color:var(--t2);margin:8px 0 0 18px;line-height:1.6}.ml b{color:var(--tx)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--t2);margin-bottom:4px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 25%,var(--sf));margin-right:4px;vertical-align:-1px}
+.fx{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}
+.br{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;align-items:start}
+.nd{--c:var(--bd);border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--sf));border-radius:10px;padding:7px 11px;text-align:center;font-size:13px;line-height:1.35;max-width:100%;min-width:130px}
+.nd b{display:block}.nd small{display:block;color:var(--t2);font-size:11.5px;margin-top:1px}
+.nd.st{--c:var(--ac)}.nd.uc{--c:#3b9cf5}.nd.ct{--c:#9b6bff}.nd.sap{--c:#1abc9c}.nd.db{--c:var(--gr);border-style:dashed}.nd.ex{--c:var(--t2)}.nd.bad{--c:var(--rd)}.nd.ok{--c:var(--gr)}
+.nd.dc{border-style:dashed;border-radius:20px}
+.nd.sm{min-width:0;padding:5px 9px;font-size:12.5px}
+.ar{color:var(--t2);text-align:center;line-height:1.15;padding:3px 0;font-size:13px}
+.ar small{display:block;font-size:11px;max-width:260px;margin:1px auto 0}
+.rw{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.ah{color:var(--t2)}
+.mc{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-top:10px}
+.mct{font-weight:700;margin-bottom:6px;color:var(--ac)}
 </style></head><body>
 <header class="top"><a href="index.html">← กลับ</a>
 <div class="tt"><img src="data:image/png;base64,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" alt=""><b>คลังมิเตอร์</b></div>
-<div class="hr"><button class="stat" id="stat" aria-live="polite"><span class="r1"><i class="dot" id="d1"></i><span id="t1">กำลังเชื่อมต่อ…</span></span><span class="r2" id="t2">พร้อมบันทึก</span></button></div></header>
+<div class="hr"><button class="stat" id="stat" aria-live="polite"><span class="r1"><i class="dot" id="d1"></i><span id="t1">กำลังเชื่อมต่อ…</span></span><span class="r2" id="t2">พร้อมบันทึก</span></button><button class="hq" id="mbtn" type="button" title="คู่มือ" aria-label="คู่มือ">?</button></div></header>
 
 <section class="pane on" id="p0"><div class="hint"><b>ภาพรวม</b> — จำนวนมิเตอร์ในแต่ละสถานะ (คลัง รถแก้ไฟ รถกระบะ ผู้รับเหมา ติดตั้งแล้ว ถอดรอส่งคืน ถอดกลับ ส่งคืนแล้ว) แตะการ์ดเพื่อดูตารางเลขเครื่อง พร้อมขนาด/ประเภทมิเตอร์ (แตะซ้ำหรือกด ✕ ปิด เพื่อหุบ) การ์ดสีแดง = จำนวนต่ำกว่ามาตรฐานที่กำหนด ส่วนการ์ดด้านล่างใช้อัปโหลดไฟล์มิเตอร์คงคลัง SAP (เติมขนาด/ประเภท และอัปเดตข้อมูลแท็บ ซาก)</div><div id="alerts"></div><div class="tiles" id="tiles"></div>
 <div class="card"><b>อัปโหลดไฟล์มิเตอร์คงคลังจาก SAP</b><div class="mu">เลือกไฟล์ EXPORT มิเตอร์คงคลังจาก SAP (.xlsx) ครั้งเดียว ระบบจะ (1) เก็บขนาด/ประเภทมิเตอร์รายเครื่อง (จากแอมป์/อัตราส่วน และ 1P,2W / 3P,4W) พร้อมเลขเวอร์ชันไว้ในคลังข้อมูล SAP แล้วเติมช่องที่ว่างในทะเบียนให้อัตโนมัติ (2) อัปเดตข้อมูลแท็บ ซาก (หน่วยถอนคืน สาเหตุ แบทช์ ฯลฯ) เขียนเฉพาะเครื่องที่ค่าเปลี่ยน ไม่ทับค่าเดิมด้วยค่าว่าง</div><input type="file" id="spf" accept=".xlsx,.xls"><div id="spm" class="mu" style="margin-top:6px"></div><div id="spo"></div><button class="btn" id="spall" style="width:100%;margin-top:10px">ดาวน์โหลดทะเบียนมิเตอร์ (.xlsx)</button></div>
@@ -243,23 +269,28 @@ $('#spf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   const hit=[],miss=[];sap.forEach((v,k)=>(items[k]?hit:miss).push([k,v]));
   const chg=hit.filter(([k,v])=>(v.size&&items[k].size!==v.size)||(v.mtype&&items[k].mtype!==v.mtype)),noT=hit.filter(([k,v])=>!v.mtype).length,notSap=Object.keys(items).filter(k=>!sap.has(k)).length;
   const sd=[...sap].filter(([k,v])=>(v.size||v.mtype)&&(!sref[k]||(v.size&&sref[k][0]!==v.size)||(v.mtype&&sref[k][1]!==v.mtype))),ver=sapVer(f.name),nCh=new Set(sd.map(([k])=>sapCid(k))).size,fd=infoDiff(sap),nN=[...sap.values()].filter(v=>(v.x||{}).batch==='N').length;
-  spRes={sap,hit,miss,chg,sd,fd,ver,name:f.name,st};
+  const stI=k=>{const i=items[k];return i&&(i.loc==='removed'||i.loc==='retired')?'f':i&&i.loc==='returned'?'d':'m'};
+  const gk=Object.keys(info).filter(k=>!sap.has(k)),gd=gk.filter(k=>stI(k)==='d'),gw=gk.filter(k=>stI(k)!=='d');
+  const gs=rets.filter(r=>!r.rcv&&(r.items||[]).length&&r.items.every(x=>!sap.has(x.s))),gp=rets.filter(r=>!r.rcv&&(r.items||[]).some(x=>!sap.has(x.s))&&(r.items||[]).some(x=>sap.has(x.s)));
+  const goneH=gk.length?`<div class="it"><span>หายจากไฟล์ใหม่ (SAP ตัดออกจากคลังแล้ว)</span><b>${gk.length}</b></div><div class="it"><span>&nbsp;&nbsp;↳ ส่งคืน บรก. แล้ว (SAP ยืนยันตัดออก)</span><b>${gd.length}</b></div>${gs.length?`<div class="it"><span>&nbsp;&nbsp;↳ ใบส่งคืนที่จะปิดงาน (SAP ตัดครบทุกเครื่อง)</span><b>${gs.length}</b></div>`:''}${gp.length?`<div class="mu">ใบส่งคืนที่ SAP ตัดออกบางส่วน ยังไม่ปิดงาน: ${gp.map(r=>esc(r.ref)).join(', ')}</div>`:''}${gw.length?`<div class="wn">${gw.length} เครื่องหายจากไฟล์ แต่ยังไม่เคยออกใบส่งคืนในแอป (ไม่เปลี่ยนสถานะ ควรตรวจสอบ): ${gw.slice(0,8).map(k=>esc(k)+' ('+(stI(k)==='f'?'พบแล้ว':'ยังไม่พบ')+')').join(', ')}${gw.length>8?' …':''}</div>`:''}`:'';
+  spRes={sap,hit,miss,chg,sd,fd,ver,name:f.name,st,gone:{gs}};
   $('#spo').innerHTML=`<div class="it"><span>ไฟล์ ${esc(f.name)}</span><span>${st.rows} แถว · ${sap.size} เครื่อง</span></div>${st.dup?`<div class="it"><span>เลขซ้ำในไฟล์ (รวมเป็นเครื่องเดียว)</span><b>${st.dup}</b></div>`:''}${st.conf?`<div class="wn">${st.conf} เลขซ้ำที่ขนาด/ประเภทไม่ตรงกัน ใช้แถวหลังสุด</div>`:''}<div class="mu">อ่านจากคอลัมน์: ${esc(st.cols[0])} · ${esc(st.cols[1])} · ${esc(st.cols[2])}</div>
 <div class="it"><span>เวอร์ชันไฟล์ (แก้ได้)</span><input id="spv" value="${esc(ver)}" style="width:130px"></div>
 <div class="it"><span>เก็บในคลังข้อมูล SAP (ใหม่/ค่าเปลี่ยน)</span><b>${sd.length} เครื่อง · เขียน ${nCh} เอกสาร</b></div>
 <div class="it"><span>ข้อมูลแท็บ ซาก (หน่วย/สาเหตุ/แบทช์) ใหม่/ค่าเปลี่ยน</span><b>${fd.length} เครื่อง</b></div><div class="mu">ในไฟล์: ซาก ${sap.size-nN} · มิเตอร์ใหม่ (N) ${nN}</div>
-<div class="it"><span>จับคู่เลข PEA ได้ในทะเบียน</span><b>${hit.length}</b></div><div class="it"><span>&nbsp;&nbsp;↳ ต้องเติม/แก้ไข</span><b>${chg.length}</b></div><div class="it"><span>ไม่พบในทะเบียน (ไม่แตะทะเบียน แต่เก็บในคลังข้อมูล SAP)</span><b>${miss.length}</b></div><div class="it"><span>อยู่ในทะเบียนแต่ไม่มีใน SAP</span><b>${notSap}</b></div>${noT?`<div class="wn">${noT} รายการอ่านประเภท 1P/3P ไม่ได้ (เติมเฉพาะขนาด)</div>`:''}<div class="row" style="margin-top:8px"><button class="btn g" id="spgo" style="flex:1"${chg.length||sd.length||fd.length?'':' disabled'}>${chg.length||sd.length||fd.length?`บันทึก (ทะเบียน ${chg.length} · คลังข้อมูล SAP ${sd.length} · ซาก ${fd.length})`:'ข้อมูลเหมือนเดิม ไม่ต้องบันทึก'}</button><button class="btn" id="spdl">ดาวน์โหลดผลจับคู่</button></div>`}
+<div class="it"><span>จับคู่เลข PEA ได้ในทะเบียน</span><b>${hit.length}</b></div><div class="it"><span>&nbsp;&nbsp;↳ ต้องเติม/แก้ไข</span><b>${chg.length}</b></div><div class="it"><span>ไม่พบในทะเบียน (ไม่แตะทะเบียน แต่เก็บในคลังข้อมูล SAP)</span><b>${miss.length}</b></div><div class="it"><span>อยู่ในทะเบียนแต่ไม่มีใน SAP</span><b>${notSap}</b></div>${goneH}${noT?`<div class="wn">${noT} รายการอ่านประเภท 1P/3P ไม่ได้ (เติมเฉพาะขนาด)</div>`:''}<div class="row" style="margin-top:8px"><button class="btn g" id="spgo" style="flex:1"${chg.length||sd.length||fd.length||gs.length?'':' disabled'}>${chg.length||sd.length||fd.length||gs.length?`บันทึก (ทะเบียน ${chg.length} · คลังข้อมูล SAP ${sd.length} · ซาก ${fd.length}${gs.length?' · ปิดใบส่งคืน '+gs.length:''})`:'ข้อมูลเหมือนเดิม ไม่ต้องบันทึก'}</button><button class="btn" id="spdl">ดาวน์โหลดผลจับคู่</button></div>`}
  catch(x){toast('อ่านไฟล์ไม่ได้: '+x.message)}};
 const xl=(rows,name)=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Sheet1');XLSX.writeFile(wb,name+'-'+new Date().toISOString().slice(0,10)+'.xlsx')};
 $('#p0').addEventListener('click',e=>{const id=e.target.id;
- if(id==='spgo'&&spRes){const l=spRes.chg,sd=spRes.sd,fd=spRes.fd;if(!l.length&&!sd.length&&!fd.length)return;e.target.disabled=true;if(fd.length)infoWrite(fd);
+ if(id==='spgo'&&spRes){const l=spRes.chg,sd=spRes.sd,fd=spRes.fd,gs=spRes.gone.gs;if(!l.length&&!sd.length&&!fd.length&&!gs.length)return;e.target.disabled=true;if(fd.length)infoWrite(fd);
+    if(gs.length){const w=writeBatch(db),t=Date.now(),vv=(($('#spv')||{}).value||'').trim()||spRes.ver;gs.forEach(r=>w.set(doc(db,'meterReturns',rid(r.ref)),{rcv:t,rcvBy:'SAP ตัดออกแล้ว (ไฟล์ '+vv+')'},{merge:true}));track(w.commit()).catch(x=>toast('ปิดใบส่งคืนไม่สำเร็จ: '+x.message))}
    for(let i=0;i<l.length;i+=400){const w=writeBatch(db);l.slice(i,i+400).forEach(([k,v])=>w.set(doc(db,'meterItems',k),{...(v.size?{size:v.size}:{}),...(v.mtype?{mtype:v.mtype}:{})},{merge:true}));track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}
    {const ver=(($('#spv')||{}).value||'').trim()||spRes.ver,by={};
     sd.forEach(([k,v])=>{const r=sref[k]||[];(by[sapCid(k)]=by[sapCid(k)]||{})[k]=[v.size||r[0]||'',v.mtype||r[1]||'',ver]});
     const w=writeBatch(db);Object.entries(by).forEach(([cid,m])=>w.set(doc(db,'sapRef',cid),{m},{merge:true}));
     w.set(doc(db,'sapRef','meta'),{ver,n:Object.keys({...sref,...Object.fromEntries(sd.map(([k])=>[k,1]))}).length,rows:spRes.st.rows,name:spRes.name,at:Date.now()},{merge:true});
     track(w.commit()).catch(x=>toast('บันทึกคลังข้อมูล SAP ไม่สำเร็จ: '+x.message+' (ตรวจกฎ Firestore ของ sapRef)'))}
-   toast(`เติมขนาด/ประเภทให้ทะเบียน ${l.length} รายการ · เก็บคลังข้อมูล SAP ${sd.length} เครื่อง · ข้อมูลซาก ${fd.length} เครื่อง`+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'));spRes=null;$('#spo').innerHTML='<div class="ok">✓ บันทึกแล้ว</div>'}
+   toast(`เติมขนาด/ประเภทให้ทะเบียน ${l.length} รายการ · เก็บคลังข้อมูล SAP ${sd.length} เครื่อง · ข้อมูลซาก ${fd.length} เครื่อง`+(gs.length?` · ปิดใบส่งคืน ${gs.length} ใบ`:'')+(navigator.onLine?'':' (เก็บในเครื่อง รอสัญญาณ)'));spRes=null;$('#spo').innerHTML='<div class="ok">✓ บันทึกแล้ว</div>'}
  else if(id==='spdl'&&spRes)xl([['หมายเลข PEA','ขนาดมิเตอร์','ประเภทมิเตอร์','ผลการจับคู่','สถานที่ในทะเบียน'],...spRes.hit.map(([k,v])=>[k,v.size,v.mtype,'จับคู่ได้',LOC[items[k].loc]||items[k].loc||'']),...spRes.miss.map(([k,v])=>[k,v.size,v.mtype,'ไม่พบในทะเบียน',''])],'SAP-match');
  else if(id==='spall')xl([['หมายเลข PEA','ขนาดมิเตอร์','ประเภทมิเตอร์','สถานที่','ผู้ถือ/อ้างอิง'],...Object.keys(items).sort().map(k=>{const i=items[k];return[k,i.size||'',i.mtype||'',LOC[i.loc]||i.loc||'',i.who||i.ref||'']})],'meter-stock')});
 function ov(){
@@ -422,17 +453,29 @@ const st=s=>{const i=items[s];return i&&(i.loc==='removed'||i.loc==='retired')?'
 function rf(){fvmUpd();
 const nN=Object.keys(info).filter(isN).length,ks=Object.keys(info).filter(s=>!isN(s)),f=ks.filter(s=>st(s)==='f'),m=ks.filter(s=>st(s)==='m'),d=ks.length-f.length-m.length;
 const all=[...f,...m].filter(s=>!fq||(s+' '+(info[s].brand||'')+' '+(info[s].amp||'')+' '+(info[s].cause||'')).toLowerCase().includes(fq)),shown=all.slice(0,fmax);
-$('#fl').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button></span><button class="chip" id="fclr" style="color:#c0392b;border-color:#c0392b">ล้างข้อมูลซาก</button></div><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}${nN?` · มิเตอร์ใหม่ N ${nN} (ไม่นำมาเทียบ)`:''}</div>${ks.length?'':'<div class="mu">ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม</div>'}<input id="fqi" placeholder="กรอง เลข/ขนาด/สาเหตุ" value="${esc(fq)}" style="margin-top:6px">${shown.map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${[x.brand,x.amp,x.cause].filter(Boolean).map(esc).join(' · ')}${ckind(x.cause)?` <b>[${ckind(x.cause)}]</b>`:''}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}${all.length>shown.length?`<button class="chip" id="fmore">แสดงเพิ่ม (เหลือ ${all.length-shown.length})</button>`:''}</div>`;
+$('#fl').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>รายการ SAP ${ks.length}</b> <button class="chip" id="fsa">เลือกที่พบทั้งหมด</button></span><button class="chip" id="frs" style="color:#c0392b;border-color:#c0392b">รีเซ็ต</button></div><div class="mu">พบแล้ว ${f.length} · ยังไม่พบ ${m.length} · ส่งคืนแล้ว ${d}${nN?` · มิเตอร์ใหม่ N ${nN} (ไม่นำมาเทียบ)`:''}</div>${ks.length?'':'<div class="mu">ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม</div>'}<input id="fqi" placeholder="กรอง เลข/ขนาด/สาเหตุ" value="${esc(fq)}" style="margin-top:6px">${shown.map(s=>{const x=info[s],k=st(s)==='f';return`<div class="it"><label style="display:flex;gap:8px;align-items:center">${k?`<input type="checkbox" data-f="${esc(s)}" style="width:auto"${sel.has(s)?' checked':''}>`:''}<span>${esc(s)}<br><span class="mu">${[x.brand,x.amp,x.cause].filter(Boolean).map(esc).join(' · ')}${ckind(x.cause)?` <b>[${ckind(x.cause)}]</b>`:''}</span></span></label><span class="${k?'ok':'wn'}">${k?'พบแล้ว':'ยังไม่พบ'}</span></div>`}).join('')}${all.length>shown.length?`<button class="chip" id="fmore">แสดงเพิ่ม (เหลือ ${all.length-shown.length})</button>`:''}</div>`;
 if(fq){const i=$('#fqi');i.focus();i.setSelectionRange(fq.length,fq.length)}}
 $('#fl').oninput=e=>{if(e.target.id==='fqi'){fq=e.target.value.trim().toLowerCase();fmax=100;rf()}};
 $('#fl').onchange=e=>{const c=e.target.closest('[data-f]');if(c)c.checked?sel.add(c.dataset.f):sel.delete(c.dataset.f)};
-$('#fl').onclick=async e=>{if(e.target.id==='fclr'){
-if(!confirm('ล้างข้อมูลซากที่นำเข้าจาก SAP ทั้งหมด?\n\n• ทะเบียนมิเตอร์ ประวัติ และคลังข้อมูลขนาด/ประเภท SAP ไม่ถูกลบ\n• หน่วย/วันที่ถอนที่ผู้รับเหมากรอกไว้ในแอปงานจ้างเหมาจะถูกลบด้วย\n• กลับมาได้โดยอัปโหลดไฟล์ SAP ที่หน้า ภาพรวมอีกครั้ง'))return;
-const bt=e.target;bt.disabled=true;bt.textContent='กำลังล้าง...';
-try{let n=0;for(let r=0;r<20;r++){const sn=await getDocs(collection(db,'meterInfo'));if(sn.empty)break;
-for(let i=0;i<sn.docs.length;i+=400){const w=writeBatch(db);sn.docs.slice(i,i+400).forEach(d=>w.delete(d.ref));await track(w.commit());n+=Math.min(400,sn.docs.length-i)}}
-sel.clear();fq='';toast(`ล้างข้อมูลซากแล้ว ${n} รายการ`)}catch(x){toast('ล้างไม่สำเร็จ: '+x.message)}
-rf();return}
+$('#fl').onclick=async e=>{if(e.target.id==='frs'){
+// รีเซ็ต: ย้อนซากที่ "พบแล้ว" (สแกนจากแท็บนี้) กลับเป็น "ยังไม่พบ" ย้อนทะเบียน + เขียนรายการ undo ลงประวัติ (ไม่ลบประวัติเดิม)
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+const bt=e.target,cand=Object.keys(info).filter(s=>{const i=items[s];return i&&i.loc==='removed'&&i.ref==='SAP'});
+if(!cand.length){sel.clear();rf();return toast('ไม่มีซากที่พบจากแท็บนี้ให้รีเซ็ต')}
+const nRet=Object.keys(info).filter(s=>st(s)==='d').length,nOth=Object.keys(info).filter(s=>st(s)==='f').length-cand.length;
+if(!confirm('รีเซ็ต: ย้อน '+cand.length+' เครื่องที่พบแล้ว กลับเป็น "ยังไม่พบ"\n\n• ย้อนทะเบียน และบันทึกรายการย้อนไว้ในประวัติ (ไม่ลบประวัติเดิม)\n• ไม่แตะเครื่องที่ส่งคืน บรก. แล้ว ('+nRet+' เครื่อง)'+(nOth>0?'\n• ไม่แตะ '+nOth+' เครื่องที่บันทึกจากแท็บ บันทึก (มีเลขใบงาน)':'')+'\n• ข้อมูลซากจากไฟล์ SAP ยังอยู่ครบ'))return;
+bt.disabled=true;
+try{const q=await getDocs(query(collection(db,'meterMoves'),where('via','==','sap'))),last={};
+q.docs.forEach(d=>{const x=d.data();if(!last[x.s]||x.t>last[x.s].t)last[x.s]=x});
+const t=Date.now();let n=0,sk=0;
+for(let i=0;i<cand.length;i+=200){const w=writeBatch(db);
+ cand.slice(i,i+200).forEach(s=>{const m=last[s];if(!m||m.act!=='pull'){sk++;return}
+  const fr=m.from||null;
+  if(fr)w.set(doc(db,'meterItems',s),{loc:fr,who:'',ref:'',t,...sm(s)});else w.delete(doc(db,'meterItems',s));
+  w.set(doc(db,'meterMoves',t+'_'+s+'_undo'),{s,act:'undo',from:'removed',to:fr,who:'',ref:'SAP',by:b,t,via:'sap'});n++});
+ track(w.commit()).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message))}
+sel.clear();toast('รีเซ็ตแล้ว '+n+' เครื่อง'+(sk?' · ข้าม '+sk+' เครื่อง (ไม่พบประวัติการสแกน)':''))}catch(x){toast('รีเซ็ตไม่สำเร็จ: '+x.message)}
+bt.disabled=false;rf();return}
 if(e.target.id==='fmore'){fmax+=200;rf();return}if(e.target.id==='fsa'){Object.keys(info).filter(s=>st(s)==='f').forEach(s=>sel.add(s));rf()}};
 function found(r){
 if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');
@@ -493,4 +536,126 @@ $('#by').value=by;$('#by').onchange=e=>localStorage.setItem('ms-by',e.target.val
 
 
 ra();rc();
-</script></body></html>
+</script>
+<script>
+// ===== คู่มือ (โฟลว์ชาร์ต) — แยกจากสคริปต์หลัก เปิดได้แม้ Firebase ยังไม่เชื่อมต่อ =====
+(function(){
+const N=(c,t,s)=>`<div class="nd ${c}"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+const A=l=>`<div class="ar">▼${l?`<small>${l}</small>`:''}</div>`;
+const C=(...x)=>`<div class="fx">${x.join('')}</div>`;
+const B=(...x)=>`<div class="br">${x.map(y=>`<div class="fx">${y}</div>`).join('')}</div>`;
+const R=(...x)=>`<div class="rw">${x.join('<span class="ah">→</span>')}</div>`;
+const H=t=>`<h3 class="mh2">${t}</h3>`;
+const P=t=>`<p class="mp">${t}</p>`;
+const U=(...x)=>`<ul class="ml">${x.map(y=>`<li>${y}</li>`).join('')}</ul>`;
+const M=(t,r)=>`<div class="mc"><div class="mct">${t}</div>${r}</div>`;
+const LG=`<div class="lg"><span><i style="--c:var(--ac)"></i>คลังมิเตอร์ (แอปนี้)</span><span><i style="--c:#3b9cf5"></i>ucube</span><span><i style="--c:#9b6bff"></i>งานจ้างเหมามิเตอร์</span><span><i style="--c:#1abc9c"></i>ไฟล์ SAP</span><span><i style="--c:var(--gr)"></i>ฐานข้อมูลกลาง / สำเร็จ</span><span><i style="--c:var(--rd)"></i>แจ้งเตือน / ทำต่อไม่ได้</span></div>`;
+
+// 1) ภาพรวมระบบ
+const t1=()=>LG+H('3 แอป ใช้ทะเบียนมิเตอร์เดียวกัน')+C(
+ N('sap','ไฟล์ SAP EXPORT (.xlsx)','มิเตอร์คงคลัง กฟส.ทอห. จากระบบ SAP'),
+ A('เลือกไฟล์ที่ คลังมิเตอร์ › ภาพรวม แล้วกดบันทึก'),
+ B(N('st','คลังมิเตอร์','รับ/จ่าย/คืน/นับคลัง · อัปโหลด SAP · ค้นซาก · ส่งคืน บรก.'),
+   N('uc','ucube ตรวจสอบ/สับเปลี่ยน','ช่างปิดใบงาน (หน้างาน/SAP) → ติดตั้ง/ถอด ตัดคลังให้เอง'),
+   N('ct','งานจ้างเหมามิเตอร์','ผู้รับเหมาส่งงาน → รับตัวเก่า · เจ้าหน้าที่ปิดงาน → ตัดคลัง')),
+ A('อ่านและเขียนทะเบียนชุดเดียวกัน'),
+ N('db','ฐานข้อมูลกลาง (Firestore)','meterItems = ตำแหน่งปัจจุบันของแต่ละเครื่อง · meterMoves = ประวัติการย้าย · meterInfo = ข้อมูลซากจาก SAP · sapRef = ขนาด/ประเภท · meterReturns = ใบส่งคืน บรก.'))
++U('<b>ลงที่ไหนก็เห็นตรงกันทุกแอป</b> เครื่องที่ ucube หรือ งานจ้างเหมา ตัดให้แล้ว ไม่ต้องมาลงซ้ำที่แท็บ บันทึก',
+  '<b>แท็บ ประวัติ</b> ค้นเลขเครื่องแล้วเห็นทุกการย้าย พร้อมป้ายบอกว่ามาจาก ucube หรือ SAP',
+  '<b>ขนาด/ประเภทมิเตอร์</b> มาจากไฟล์ SAP ที่อัปโหลดครั้งเดียว แอปงานจ้างเหมาก็ดึงไปเติมให้ด้วย',
+  '<b>ปุ่ม ? นี้</b> เปิดได้ทุกเมื่อ ไม่ต้องรอเชื่อมต่อฐานข้อมูล');
+
+// 2) สถานะมิเตอร์
+const t2=()=>LG+H('เส้นทางชีวิตของมิเตอร์ 1 เครื่อง')+C(
+ N('ex','บรก.','ส่งมิเตอร์ใหม่มาให้'),A('รับเข้า'),
+ N('st','คลัง ทอห.'),A('จ่ายออก (คืนเข้าคลังได้)'),
+ B(N('st sm','รถแก้ไฟ'),N('st sm','รถกระบะ'),N('st sm','ช่าง / ผู้รับเหมา (คนถือ)')),
+ A('ติดตั้งหน้างาน (บันทึก หรือ ucube/งานจ้างเหมาตัดให้อัตโนมัติ)'),
+ N('st','ติดตั้งแล้ว'),A('ถอดตัวเก่าออก'),
+ B(N('st','ถอดแล้ว รอส่งคืน','ชำรุด'),N('st','ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด','ตัด PM แล้วเอาขึ้นชั้น กลับเข้าคลังได้')),
+ A('ส่งคืน บรก. (ออกใบส่งคืน พิมพ์รายงาน)'),
+ N('st','ส่งคืน บรก. แล้ว'),
+ A('SAP ตัดออกจากคลัง → ไฟล์ SAP รอบถัดไปไม่มีเลขนี้ → ปิดใบส่งคืน'),
+ N('ok','จบ: บรก. รับแล้ว'))
++U('<b>ตัวเก่าที่ผู้รับเหมาถอด</b> จะอยู่กับผู้รับเหมาก่อน (รอส่งคืน) แล้วเจ้าหน้าที่ยืนยันรับเข้า ถอดกลับ ดูในแท็บ ข้ามแอป',
+  '<b>ติดตั้งแล้ว → ถอด</b> ได้เฉพาะเครื่องที่ทะเบียนว่าติดตั้งอยู่ ถ้าสถานะไม่ตรง แอปจะเตือนก่อนบันทึก');
+
+// 3) แต่ละแท็บ
+const t3=()=>H('เมนูล่าง 6 แท็บ ทำอะไรได้บ้าง')+
+ M('ภาพรวม',R(N('st sm','ดูยอดแต่ละที่'),N('st sm','แตะการ์ด → ตารางเลขเครื่อง ขนาด/ประเภท'))+'<div class="ar" style="padding:2px 0 0">หรือ</div>'+R(N('sap sm','เลือกไฟล์ SAP'),N('st sm','ดูสรุปผล'),N('st sm','กดบันทึก')))+
+ M('บันทึก',R(N('st sm','เลือกรายการ (รับเข้า / จ่ายออก / คืนเข้าคลัง / ติดตั้ง / รับตัวเก่า / ส่งคืน บรก.)'),N('st sm','เลือกผู้บันทึก'),N('st sm','สแกนหรือพิมพ์เลข'),N('dc sm','เลขตรงสถานะเดิมไหม?'),N('ok sm','กดบันทึก')))+
+ M('นับคลัง',R(N('st sm','เลือกที่ที่นับ'),N('st sm','สแกนของจริง'),N('dc sm','เทียบทะเบียน ขาด/เกิน'),N('st sm','บันทึกผลนับ')))+
+ M('ucube',R(N('uc sm','รายการที่ใบงานกับทะเบียนไม่ตรง'),N('st sm','กด แก้'),N('ok sm','ทะเบียนตรงตามใบงาน')))+
+ M('ซาก',R(N('sap sm','รายการจากไฟล์ SAP'),N('st sm','สแกนซากที่ค้นเจอ'),N('st sm','พิมพ์ใบติด / ส่งคืน บรก.'))+'<div class="mp">ขั้นตอนละเอียดดูแท็บ ซาก ในคู่มือ</div>')+
+ M('ประวัติ',R(N('st sm','พิมพ์เลขเครื่อง'),N('st sm','เห็นตำแหน่งปัจจุบัน + ไทม์ไลน์'))+'<div class="ar" style="padding:2px 0 0">และ</div>'+R(N('st sm','รายการใบส่งคืน บรก.'),N('st sm','พิมพ์ซ้ำ / ยืนยันรับ')))+
+ U('<b>แท็บ บันทึก</b> ใช้ตัดคลังด้วยมือ (รับเข้า จ่ายออก ฯลฯ) ส่วน ติดตั้ง/ถอด ถ้าปิดใบงานผ่าน ucube หรืองานจ้างเหมาแล้วระบบตัดให้เอง','<b>ทุกการบันทึก</b> ต้องเลือกชื่อผู้บันทึกก่อน');
+
+// 4) ซาก
+const t4=()=>LG+H('ขั้นที่ 1 · เตรียมข้อมูลซาก')+C(
+ N('sap','ภาพรวม › เลือกไฟล์ SAP'),A(),
+ N('st','ดูสรุป','ซาก / มิเตอร์ใหม่ (N) / หายจากไฟล์ใหม่'),A(),
+ N('st','กด บันทึก'),A(),
+ N('st','แท็บ ซาก มีรายการ SAP','ทุกเครื่องเป็น "ยังไม่พบ"'))
++H('ขั้นที่ 2 · ค้นเจอซาก สแกนหรือพิมพ์เลข')+C(
+ N('st','เลือกผู้บันทึก (แท็บ บันทึก) แล้วสแกน / พิมพ์เลข กด พบ'),A(),
+ N('dc','เลขนี้อยู่ในรายการ SAP หรือไม่ และสถานะเป็นอย่างไร'),A(),
+ B(N('bad sm','ไม่อยู่ในรายการ SAP','ตรวจเลข หรืออัปโหลดไฟล์ใหม่'),
+   N('bad sm','มิเตอร์ใหม่ (N)','ไม่ใช่ซาก'),
+   N('bad sm','ส่งคืนไปแล้ว'),
+   N('bad sm','อยู่ที่ตำแหน่งอื่น','ไม่ใช่เครื่องที่ติดตั้งอยู่'),
+   N('ok sm','พบแล้ว','ตั้งเป็น ถอดแล้ว รอส่งคืน บันทึกลงประวัติ')))
++H('ขั้นที่ 3 · พิมพ์ใบติด และส่งคืน บรก.')+C(
+ N('st','ติ๊กเลือกที่พบ (หรือ เลือกที่พบทั้งหมด)'),A(),
+ B(N('st','พิมพ์ใบติดมิเตอร์','A4 6 ใบ/แผ่น หรือ POS 80 มม.'),N('st','ไปส่งคืน บรก.','พาไปแท็บ บันทึก → ออกใบส่งคืน พิมพ์รายงาน')),
+ A(),N('st','ส่งคืน บรก. แล้ว'))
++H('ขั้นที่ 4 · SAP ตัดออก อัปโหลดไฟล์รอบถัดไป')+C(
+ N('sap','อัปโหลดไฟล์ SAP ใหม่ที่ ภาพรวม'),A(),
+ N('dc','เครื่องไหนหายจากไฟล์ใหม่'),A(),
+ B(N('ok sm','ส่งคืนแล้ว และ SAP ตัดครบทุกเครื่องในใบ','ปิดใบส่งคืน = บรก. รับแล้ว'),
+   N('bad sm','ยังไม่เคยออกใบส่งคืน','แจ้งเตือนให้ตรวจ ไม่เปลี่ยนสถานะ')))
++H('รีเซ็ต')+C(N('st','กด รีเซ็ต (ต้องเลือกผู้บันทึก)'),A('ยืนยันแล้ว'),N('st','ย้อน "พบแล้ว" → "ยังไม่พบ"','บันทึก ย้อนรายการ ลงประวัติ'))
++U('<b>รีเซ็ตย้อนเฉพาะเครื่องที่สแกนพบในแท็บนี้</b> ไม่แตะเครื่องที่ส่งคืน บรก. แล้ว และเครื่องที่ลงจากแท็บ บันทึก (มีเลขใบงาน)',
+  '<b>ซากที่ ucube / งานจ้างเหมา ถอดมา</b> ถ้าเลขอยู่ในไฟล์ SAP จะนับเป็น "พบแล้ว" ให้เอง',
+  '<b>ไม่มีปุ่มล้างข้อมูลซาก</b> ข้อมูลอัปเดตโดยอัปโหลดไฟล์ SAP ทับ (เขียนเฉพาะช่องที่ไฟล์มีค่า ไม่ลบเครื่องเดิม)');
+
+// 5) ข้ามแอป
+const t5=()=>LG+H('ucube → คลังมิเตอร์')+C(
+ N('uc','ช่างปิดใบงาน ใน ucube','สถานะ หน้างาน / SAP + เลขเครื่องใหม่ + เลขเครื่องเก่า'),A(),
+ N('dc','ตรวจกับทะเบียนคลังมิเตอร์'),A(),
+ B(N('bad sm','บันทึกไม่ได้','เลขใหม่ไม่อยู่ในทะเบียน / ติดตั้งซ้ำ / อยู่ในสถานะที่ไม่ควรนำมาติดตั้ง'),
+   C(N('ok sm','บันทึกใบงาน + ตัดคลัง','ใน transaction เดียวกัน'),A(),
+     B(N('uc sm','เครื่องใหม่','→ ติดตั้งแล้ว'),N('uc sm','เครื่องเก่า','→ ถอดแล้ว รอส่งคืน (ผิดปกติ: ข้ามและแจ้ง)')))))
++C(A(),N('st','ที่คลังมิเตอร์'),A(),
+   B(N('st sm','ตัวเก่าอยู่ใน ถอดแล้ว รอส่งคืน','ถ้าเลขอยู่ในไฟล์ SAP = "พบแล้ว" ในแท็บ ซาก'),
+     N('st sm','แท็บ ucube','ตรวจซ้ำรายการที่ไม่ตรง กด แก้'),
+     N('uc sm','แก้/ย้อน/ลบใบงานใน ucube','ย้อนทะเบียนให้ (ย้อนรายการ)')))
++H('งานจ้างเหมามิเตอร์ → คลังมิเตอร์')+C(
+ N('ct','ผู้รับเหมากรอกใบงาน','เลขใหม่ / เลขที่ถอด / รูป · ตรวจเลขกับทะเบียน เตือนถ้าไม่ตรง'),A('กด ส่งงาน'),
+ B(C(N('ct sm','ตัวเก่าที่ถอด → อยู่กับผู้รับเหมา','รอส่งคืน'),A('ผู้รับเหมากด ส่งคืนเข้าคลัง'),N('ct sm','รอเจ้าหน้าที่ยืนยันรับ'),A(),
+      N('dc sm','เจ้าหน้าที่ตรวจตัวเก่า'),A(),
+      B(N('ok sm','ยืนยันรับ','→ ถอดกลับ'),N('bad sm','ตีกลับ','ผู้รับเหมาถือต่อ'))),
+   C(N('ct sm','ตัวใหม่ → ติดตั้งแล้ว','ตัดคลังทันทีตอนส่งงาน (เลขต้องอยู่ในทะเบียนและมาจากคลัง/รถ/ผู้รับเหมา)'),A('เจ้าหน้าที่ตรวจรับ แล้วกด ปิดงาน'),
+      N('ct sm','ปิดใบงาน','ตัดเฉพาะส่วนที่ยังไม่ถูกตัด เช่น ตัวเก่าที่ไม่ผ่านผู้รับเหมา · ตัวใหม่ที่ตัดตอนส่งงานไม่ได้'),A(),
+      N('ex sm','งานย้ายจุด','ไม่ตัดคลัง'))))
++C(A('เจ้าหน้าที่แก้เลขตัวใหม่หลังส่งงาน → ระบบย้อนเลขเดิม แล้วตัดเลขใหม่ให้ · ย้อนสถานะใบงานได้ ระบบย้อนทะเบียนให้'),N('st','ที่คลังมิเตอร์: ถอดกลับ / ถอดแล้ว รอส่งคืน','พร้อมส่งคืน บรก. ตามแท็บ ซาก'))
++H('รวมทุกอย่าง: จุดจบ')+C(
+ N('st','คลังมิเตอร์: ส่งคืน บรก. (ออกใบส่งคืน)'),A(),
+ N('sap','SAP ตัดมิเตอร์ออกจากคลัง ทอห.'),A(),
+ N('st','อัปโหลดไฟล์ SAP รอบถัดไป'),A(),
+ N('ok','ปิดใบส่งคืนอัตโนมัติ','เลขหายจากไฟล์ = บรก. รับแล้ว'))
++U('<b>ต้องใช้เลขเครื่องเดียวกันทุกแอป</b> (เลข PEA 8-11 หลัก) พิมพ์ผิดจะไม่ตรงทะเบียน ทุกแอปมีตัวเตือนเลขใกล้เคียง',
+  '<b>ชื่อผู้บันทึก</b> ucube กับคลังมิเตอร์เขียนชื่อต่างกันเล็กน้อย (การันต์) ระบบถือว่าเป็นคนเดียวกัน');
+
+const T=[['ภาพรวมระบบ',t1],['สถานะมิเตอร์',t2],['แท็บในแอป',t3],['ซาก',t4],['ข้ามแอป',t5]];
+const ov=document.createElement('div');ov.id='mn';ov.className='mn';
+ov.innerHTML='<div class="mnh"><b>📖 คู่มือ · คลังมิเตอร์</b><button class="chip" id="mnx" type="button">✕ ปิด</button></div><div class="mnt" id="mnt"></div><div class="mnb" id="mnb"><div></div></div>';
+document.body.appendChild(ov);
+const tb=ov.querySelector('#mnt'),bd=ov.querySelector('#mnb');
+function show(i){tb.innerHTML=T.map((t,k)=>`<button class="chip${k===i?' on':''}" type="button" data-i="${k}">${t[0]}</button>`).join('');bd.firstChild.innerHTML=T[i][1]();bd.scrollTop=0;try{sessionStorage.setItem('ms-man',i)}catch(e){}}
+tb.onclick=e=>{const b=e.target.closest('[data-i]');if(b)show(+b.dataset.i)};
+const open=()=>{let i=0;try{i=+sessionStorage.getItem('ms-man')||0}catch(e){}show(i);ov.classList.add('on')},close=()=>ov.classList.remove('on');
+document.getElementById('mbtn').onclick=open;ov.querySelector('#mnx').onclick=close;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+})();
+</script>
+</body></html>

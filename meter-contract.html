@@ -732,10 +732,17 @@ async function submit(j){const p={...collect(),status:'submitted',submittedAt:Da
  const d=dup(m);if(d&&!confirm(d))return;const z=sizeChk(m);if(z){toast('⛔ '+z);if(!confirm('⚠️ '+z+'\n\nส่งงานต่อหรือไม่'))return}toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nส่งงานต่อหรือไม่'))return;
  const oo=r.out&&m.type!=='move';
- if(!confirm('เมื่อส่งงานแล้ว ผู้รับเหมาจะแก้ไขใบงานเองไม่ได้ ถ้าจำเป็นต้องแก้ไขให้แจ้งเจ้าหน้าที่'+(oo?'\n\nมิเตอร์ที่ถอด '+r.out+' จะถูกบันทึกว่ายังอยู่กับผู้รับเหมา รอส่งคืน (ดูที่แท็บ มิเตอร์รอส่งคืน คลัง ทอห.)':'')+'\n\nยืนยันส่งงาน?'))return;
+ // มิเตอร์ใหม่: ติดตั้งหน้างานแล้ว จึงตัดคลังเป็น ติดตั้งแล้ว ตั้งแต่ส่งงาน (ต้องอยู่ในทะเบียน มาจาก คลัง/รถ/ผู้รับเหมา และไม่ใช่ตัวที่ถอดมารอส่งคืน) ถ้าตัดไม่ได้ ปล่อยให้ตอนเจ้าหน้าที่ปิดงานตัดตามเดิม
+ const ii=r.in&&m.type!=='move'&&r.inIt&&!r.inIt.pend&&SRC.includes(r.inIt.loc);
+ if(!confirm('เมื่อส่งงานแล้ว ผู้รับเหมาจะแก้ไขใบงานเองไม่ได้ ถ้าจำเป็นต้องแก้ไขให้แจ้งเจ้าหน้าที่'+(oo?'\n\nมิเตอร์ที่ถอด '+r.out+' จะถูกบันทึกว่ายังอยู่กับผู้รับเหมา รอส่งคืน (ดูที่แท็บ มิเตอร์รอส่งคืน คลัง ทอห.)':'')+(ii?'\n\nมิเตอร์ใหม่ '+r.in+' จะถูกตัดคลังเป็น ติดตั้งแล้ว ทันที (ไม่ต้องรอเจ้าหน้าที่ปิดงาน)':'')+'\n\nยืนยันส่งงาน?'))return;
  if(oo){const t=Date.now(),w=writeBatch(db),it=r.outIt,t0=it&&it.loc==='person'&&it.pend&&it.ref===j.id?it.t:t;
   await recvOut(w,m,r.out,it,t0,t,me);w.commit().catch(fail);
   if(!(j.stk&&j.stk.out===r.out)||it!==undefined)p.stk={...(j.stk||{}),out:r.out,...(it!==undefined&&!(j.stk&&j.stk.out===r.out)?{outPrev:it?{loc:it.loc,who:it.who||'',ref:it.ref||'',t:it.t||0}:null}:{})}}
+ if(ii){const t=Date.now(),w=writeBatch(db),it=r.inIt,M=await sapGet();
+  w.set(doc(db,'meterItems',r.in),{loc:'installed',who:'',ref:j.id,t,...(it.size!==undefined?{size:it.size}:{}),...(it.mtype!==undefined?{mtype:it.mtype}:{}),...sapFill(r.in,it,M)});
+  w.set(doc(db,'meterMoves',`${j.id}_${r.in}_install`),{s:r.in,act:'install',from:it.loc,to:'installed',who:'',ref:j.id,by:me,t,via:'contract'});
+  w.commit().catch(fail);
+  p.stk={...(p.stk||j.stk||{}),in:r.in,inPrev:{loc:it.loc,who:it.who||'',ref:it.ref||'',t:it.t||0}}}
  save(j,p)}
 // บันทึกมิเตอร์ที่ถอดเข้ากล่อง ผู้รับเหมา (รอส่งคืน) ใน meterItems + meterMoves + meterInfo (หน่วย/วันที่ถอน/แอมป์)
 async function recvOut(w,j,s,it,t0,t,by){const sp=STOCK_PERSON[j.contractor]||j.contractor,M=await sapGet();
@@ -757,6 +764,23 @@ async function rebase(j,nn){const o=j.stk.out;
  w.set(doc(db,'meterMoves',`${j.id}_${o}_undo_${t}`),{s:o,act:'undo',from:'person',to:pv?pv.loc:null,who:'',ref:j.id,by:OFFICER,t,via:'contract'});
  await recvOut(w,j,nn,ni,t,t,OFFICER);w.commit().catch(fail);
  return{...j.stk,out:nn,outPrev:ni?{loc:ni.loc,who:ni.who||'',ref:ni.ref||'',t:ni.t||0}:null}}
+// เจ้าหน้าที่แก้เลขมิเตอร์ใหม่หลังส่งงาน (ตัดคลังเป็น ติดตั้งแล้ว ไปแล้วตอนส่งงาน): คืนสถานะเดิมของเลขเก่า แล้วตัดเลขใหม่เป็น ติดตั้งแล้ว แทน
+async function rebaseIn(j,nn,k){const o=k.in;
+ if(k.inPrev===undefined){toast('เปลี่ยนเลขมิเตอร์ใหม่อัตโนมัติไม่ได้ ต้องแก้ทะเบียนที่แอปคลังมิเตอร์เอง');return null}
+ if(!pea(nn)){toast('เลขมิเตอร์ใหม่ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)');return null}
+ let it,ni;try{const d=await getDoc(doc(db,'meterItems',o)),e=await getDoc(doc(db,'meterItems',nn));it=d.exists()?d.data():null;ni=e.exists()?e.data():null}catch(e){toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');return null}
+ if(!it||it.loc!=='installed'||it.ref!==j.id){toast('เครื่อง '+o+' ไม่ได้อยู่สถานะ ติดตั้งแล้ว ของใบงานนี้แล้ว (ทะเบียนถูกแก้ไปแล้ว) แก้เลขอัตโนมัติไม่ได้ ต้องแก้ที่แอปคลังมิเตอร์');return null}
+ if(ni&&ni.pend){toast('เลข '+nn+' เป็นมิเตอร์รอส่งคืนของใบงาน '+(ni.ref||'-')+' ใช้ติดตั้งไม่ได้');return null}
+ if(ni&&ni.loc==='installed'){toast('เลข '+nn+' ทะเบียนว่าติดตั้งแล้ว (ใบงาน '+(ni.ref||'-')+') ใช้ซ้ำไม่ได้');return null}
+ if(ni&&!SRC.includes(ni.loc)){toast('เลข '+nn+' สถานะ "'+(LOC[ni.loc]||ni.loc)+'" นำมาติดตั้งไม่ได้');return null}
+ if(!confirm('เปลี่ยนเลขมิเตอร์ใหม่จาก '+o+' เป็น '+nn+'\nระบบจะคืนสถานะเดิมของ '+o+' แล้วตัด '+nn+' เป็น ติดตั้งแล้ว แทน'+(ni?'':'\n\n⚠️ '+nn+' ไม่อยู่ในทะเบียนคลัง จะลงเป็นเครื่องที่ติดตั้งแล้ว')+'\n\nดำเนินการต่อหรือไม่'))return null;
+ const t=Date.now(),w=writeBatch(db),pv=k.inPrev,M=await sapGet(),keep=x=>({...(x&&x.size!==undefined?{size:x.size}:{}),...(x&&x.mtype!==undefined?{mtype:x.mtype}:{})});
+ if(pv)w.set(doc(db,'meterItems',o),{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t},{merge:true});else w.delete(doc(db,'meterItems',o));
+ w.set(doc(db,'meterMoves',`${j.id}_${o}_undo_${t}`),{s:o,act:'undo',from:'installed',to:pv?pv.loc:null,who:'',ref:j.id,by:OFFICER,t,via:'contract'});
+ w.set(doc(db,'meterItems',nn),{loc:'installed',who:'',ref:j.id,t,...keep(ni),...sapFill(nn,ni,M)});
+ w.set(doc(db,'meterMoves',`${j.id}_${nn}_install`),{s:nn,act:'install',from:ni?ni.loc:null,to:'installed',who:'',ref:j.id,by:OFFICER,t,via:'contract'});
+ w.commit().catch(fail);
+ return{...k,in:nn,inPrev:ni?{loc:ni.loc,who:ni.who||'',ref:ni.ref||'',t:ni.t||0}:null}}
 const nzs=v=>nz(String(v||'')).replace(/\s+/g,'');
 // ขนาด/ประเภทมิเตอร์จากคลังข้อมูล SAP (sapRef ที่แอปคลังมิเตอร์เก็บไว้) ใช้เติมเฉพาะช่องที่ว่าง
 let sapP=null;const sapGet=()=>sapP||(sapP=getDocs(collection(db,'sapRef')).then(sn=>{const m={};sn.forEach(d=>{if(d.id!=='meta')Object.assign(m,(d.data()||{}).m||{})});return m}).catch(()=>({})));
@@ -773,7 +797,7 @@ const d=dup(m);if(d&&!confirm(d))return;const z=sizeChk(m);if(z&&!confirm('⚠�
 
 // ===== ย้อนสถานะใบงาน 1 ขั้น (เจ้าหน้าที่เท่านั้น) =====
 // ปิดงานแล้ว → ส่งงานแล้ว : ย้อนเฉพาะงานของเจ้าหน้าที่ เปลี่ยนแค่สถานะใบงาน มิเตอร์ในคลังไม่เปลี่ยน (งานติดตั้งของผู้รับเหมาเสร็จแล้ว)
-// ส่งงานแล้ว → รอรับงาน   : ย้อนงานของผู้รับเหมา ข้อมูลที่บันทึกไว้ในใบงานอยู่ครบ (ไม่ล้าง) แต่คืนสถานะมิเตอร์ในคลังให้เป็นเหมือนยังไม่ได้ส่งงาน
+// ส่งงานแล้ว → รอรับงาน   : ย้อนงานของผู้รับเหมา ข้อมูลที่บันทึกไว้ในใบงานอยู่ครบ (ไม่ล้าง) แต่คืนสถานะมิเตอร์ในคลังให้เป็นเหมือนยังไม่ได้ส่งงาน (มิเตอร์ใหม่ที่ตัดเป็น ติดตั้งแล้ว ตอนส่งงานก็ถูกคืนด้วย)
 async function revertJob(j){
  if(role!=='officer')return toast('เฉพาะเจ้าหน้าที่');
  const to=j.status==='closed'?'submitted':j.status==='submitted'?'pending':null;if(!to)return;
@@ -797,7 +821,7 @@ async function revertJob(j){
  if(block)return toast(block);
  const note=to==='submitted'?'ใบงานจะกลับไปรอตรวจรับ ทะเบียนคลังไม่เปลี่ยน (มิเตอร์ยังเป็นสถานะ ติดตั้งแล้ว)':'ข้อมูลที่ผู้รับเหมาบันทึกไว้ในใบงานยังอยู่ครบ ผู้รับเหมากลับมาแก้ไขและส่งงานใหม่ได้\n\n'+(eff.length?'ทะเบียนคลังที่จะเปลี่ยน:\n'+eff.join('\n'):'ไม่มีรายการในทะเบียนคลังที่ต้องเปลี่ยน');
  if(!confirm(`ย้อนสถานะใบงานเป็น "${ST[to].l}"\n\n${note}\n\nดำเนินการต่อหรือไม่`))return;
- w.set(J(j.id),{status:to,updatedAt:t,updatedBy:OFFICER,...(to==='pending'&&j.stk?{stk:{...k,out:''}}:{})},{merge:true});
+ w.set(J(j.id),{status:to,updatedAt:t,updatedBy:OFFICER,...(to==='pending'&&j.stk?{stk:{...k,out:'',in:''}}:{})},{merge:true});
  w.commit().catch(fail);toast('ย้อนสถานะเป็น '+ST[to].l+' แล้ว');close()}
 // ===== รายงานส่งมอบงาน + อัตราค่าจ้าง =====
 let rates={};onSnapshot(doc(db,'contractCfg','rates'),d=>{rates=d.exists()?d.data():{}},()=>{});
@@ -894,6 +918,7 @@ const val=j=>{const T=TYPES[j.type];if(!j.workDate)return'กรอกวัน�
 const dup=j=>{for(const k of['newNo','oldNo']){const o=j[k]&&jobs.find(x=>x.id!==j.id&&(x.newNo===j[k]||x.oldNo===j[k]));if(o)return`เลข ${j[k]} ซ้ำกับใบงาน ${o.id} บันทึกต่อหรือไม่`}return''};
 async function save(j,x,chk){const p={...collect(),...x};if(chk){const m={...j,...p},e=val(m);if(e)return toast(e);const w=dup(m);if(w&&!confirm(w))return}
  if(role==='officer'&&j.stk&&j.stk.out&&p.oldNo&&nzs(p.oldNo)!==j.stk.out){const sk=await rebase(j,nzs(p.oldNo));if(!sk)return;p.stk=sk}
+ if(role==='officer'&&j.status==='submitted'&&j.stk&&j.stk.in&&p.newNo&&nzs(p.newNo)!==j.stk.in){const sk=await rebaseIn(j,nzs(p.newNo),p.stk||j.stk);if(!sk)return;p.stk=sk}
  p.updatedAt=Date.now();p.updatedBy=role==='officer'?OFFICER:me;setDoc(J(j.id),p,{merge:true}).catch(fail);toast(x.status?ST[x.status].l:'บันทึกแล้ว');if(x.status)close()}
 const opt=(L,v,ph)=>`<option value="">${ph}</option>${[...new Set([...L,...(v?[v]:[])])].map(z=>`<option${z===v?' selected':''}>${esc(z)}</option>`).join('')}`;
 function jobPrefix(){return'BTAH'+String((new Date().getFullYear()+543)%100).padStart(2,'0')+'000000'}
