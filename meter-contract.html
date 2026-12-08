@@ -762,10 +762,44 @@ async function closeJob(j){const t=Date.now(),p={...collect(),status:'closed',cl
 const d=dup(m);if(d&&!confirm(d))return;const z=sizeChk(m);if(z&&!confirm('⚠️ '+z+'\n\nปิดงานต่อหรือไม่'))return;
  toast('กำลังตรวจกับทะเบียนคลัง…');const r=await stk(m);if(r.fail)return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');
  if(r.warn.length&&!confirm('ข้อสังเกตจากทะเบียนคลัง:\n'+r.warn.join('\n')+'\n\nปิดงานและลงบันทึกคลังต่อหรือไม่'))return;
- const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
+ const w=writeBatch(db),mv=(s,it,act,to)=>{if(it&&it.loc===to&&it.ref===j.id)return;w.set(doc(db,'meterItems',s),{loc:to,who:'',ref:j.id,t,...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{})});w.set(doc(db,'meterMoves',`${j.id}_${s}_${act}`),{s,act,from:it?it.loc:null,to,who:'',ref:j.id,by:OFFICER,t,via:'contract'})};
  if(r.in)mv(r.in,r.inIt,'install','installed');if(r.out&&!(r.outIt&&r.outIt.loc==='person'&&r.outIt.pend&&r.outIt.ref===j.id)){const rt=['off','up','down'].includes(j.type);mv(r.out,r.outIt,rt?'pullr':'pull',rt?'retired':'removed')}
- Object.assign(p,{stk:{...(j.stk||{}),in:r.in||'',out:r.out||''},updatedAt:t,updatedBy:OFFICER});w.set(J(j.id),p,{merge:true});
+ const ip=r.in?(r.inIt&&r.inIt.loc==='installed'&&r.inIt.ref===j.id?(j.stk&&j.stk.inPrev!==undefined?j.stk.inPrev:undefined):(r.inIt?{loc:r.inIt.loc,who:r.inIt.who||'',ref:r.inIt.ref||'',t:r.inIt.t||0}:null)):undefined;
+ Object.assign(p,{stk:{...(j.stk||{}),in:r.in||'',out:r.out||'',...(ip!==undefined?{inPrev:ip}:{})},updatedAt:t,updatedBy:OFFICER});w.set(J(j.id),p,{merge:true});
  w.commit().catch(fail);toast(j.type==='move'?'ปิดงานแล้ว (งานย้ายจุด ไม่ตัดคลัง)':'ปิดงานแล้ว และลงบันทึกคลังแล้ว');close()}
+
+// ===== ย้อนสถานะใบงาน 1 ขั้น (เจ้าหน้าที่เท่านั้น) พร้อมย้อนสถานะมิเตอร์ในคลัง =====
+// ปิดงานแล้ว → ส่งงานแล้ว : คืนสถานะเดิมของมิเตอร์ที่ติดตั้ง (inPrev) / ใบงานเก่าที่ตัดตัวเก่าตอนปิดงาน คืนเป็น ติดตั้งอยู่
+// ส่งงานแล้ว → รอรับงาน   : คืนสถานะเดิมของตัวเก่าที่ผู้รับเหมาถืออยู่ (outPrev) ถ้ายังไม่ได้ส่งคืน
+async function revertJob(j){
+ if(role!=='officer')return toast('เฉพาะเจ้าหน้าที่');
+ const to=j.status==='closed'?'submitted':j.status==='submitted'?'pending':null;if(!to)return;
+ const sp=STOCK_PERSON[j.contractor]||j.contractor,k=j.stk||{},t=Date.now(),w=writeBatch(db),eff=[];let block='';
+ const get=async s=>{const d=await getDoc(doc(db,'meterItems',s));return d.exists()?d.data():null};
+ const keep=it=>({...(it&&it.size!==undefined?{size:it.size}:{}),...(it&&it.mtype!==undefined?{mtype:it.mtype}:{})});
+ const put=(s,it,x)=>{w.set(doc(db,'meterItems',s),{...x,...keep(it)});w.set(doc(db,'meterMoves',`${j.id}_${s}_undo_${t}`),{s,act:'undo',from:it?it.loc:null,to:x.loc,who:x.who||'',ref:x.ref||'',by:OFFICER,t,via:'contract'});eff.push(`${s}: ${LOC[it?it.loc:'']||'-'} → ${LOC[x.loc]||x.loc}`)};
+ try{
+  if(to==='submitted'){
+   if(k.in){const it=await get(k.in);
+    if(it&&it.loc==='installed'&&it.ref===j.id){const pv=k.inPrev||{loc:'person',who:sp,ref:'',t};put(k.in,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t})}
+    else eff.push(`${k.in}: ทะเบียนไม่ได้อยู่สถานะ ติดตั้งแล้ว ของใบงานนี้ (ไม่แก้)`)}
+   if(k.out&&k.outPrev===undefined){const it=await get(k.out);
+    if(it&&(it.loc==='retired'||it.loc==='removed')&&it.ref===j.id)put(k.out,it,{loc:'installed',who:'',ref:'',t});
+    else if(it)eff.push(`${k.out}: ตัวเก่าอยู่ ${LOC[it.loc]||it.loc} (ไม่แก้)`)}
+  }else if(k.out&&k.outPrev!==undefined){
+   const it=await get(k.out);
+   if(it&&it.ref===j.id){
+    if(it.pend==='handover')block=`มิเตอร์ที่ถอด ${k.out} ผู้รับเหมาส่งคืนแล้ว รอยืนยันรับ ให้กด ตีกลับ ที่แท็บ มิเตอร์รอส่งคืน ก่อน`;
+    else if(it.loc==='retired'||it.loc==='removed')block=`มิเตอร์ที่ถอด ${k.out} เจ้าหน้าที่รับคืนเข้าคลังแล้ว ย้อนสถานะใบงานไม่ได้`;
+    else if(it.loc==='person'&&it.pend==='return'){const pv=k.outPrev;
+     if(pv)put(k.out,it,{loc:pv.loc,who:pv.who||'',ref:pv.ref||'',t:pv.t||t});
+     else{w.delete(doc(db,'meterItems',k.out));w.set(doc(db,'meterMoves',`${j.id}_${k.out}_undo_${t}`),{s:k.out,act:'undo',from:'person',to:null,who:'',ref:j.id,by:OFFICER,t,via:'contract'});eff.push(`${k.out}: เอาออกจากกล่องผู้รับเหมา`)}}
+   }}
+ }catch(e){return toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ')}
+ if(block)return toast(block);
+ if(!confirm(`ย้อนสถานะใบงานเป็น "${ST[to].l}"\n\n`+(eff.length?'ทะเบียนคลังที่จะเปลี่ยน:\n'+eff.join('\n'):'ไม่มีรายการในทะเบียนคลังที่ต้องเปลี่ยน')+'\n\nดำเนินการต่อหรือไม่'))return;
+ w.set(J(j.id),{status:to,updatedAt:t,updatedBy:OFFICER,...(j.stk?{stk:{...k,...(to==='pending'&&k.outPrev!==undefined?{out:''}:{})}}:{})},{merge:true});
+ w.commit().catch(fail);toast('ย้อนสถานะเป็น '+ST[to].l+' แล้ว');close()}
 // ===== รายงานส่งมอบงาน + อัตราค่าจ้าง =====
 let rates={};onSnapshot(doc(db,'contractCfg','rates'),d=>{rates=d.exists()?d.data():{}},()=>{});
 const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -843,7 +877,7 @@ bi=T.i?`<div class="info-block"><b>${mvj?'งานติดตั้งมิ�
 bo=T.o?`<div class="info-block"><b>${mvj?'งานรื้อถอนมิเตอร์':'มิเตอร์ถอดกลับ'}</b>${f('oldNo','เลข PEA มิเตอร์','','','text',1)}<div id="ow"></div>${sl('oldType','ประเภท/ขนาด')}${f('oldUnit','หน่วย (เลขสุดท้ายของเครื่องที่ถอด)')}</div>`:'';
 return mvj?bo+bi:bi+bo})()}
 ${PH_ON?`<div class="info-block"><b>รูปถ่าย</b>${SLOTS.filter(s=>s.w==='c'||(s.w==='i'?T.i:T.o)).map(s=>ps(j,s,s.k==='ck'?off&&j.status!=='closed':ed)).join('')}</div>`:''}`,
- `${ed?'<button class="btn bs" id="sv"><span class="ic ic-save"></span>บันทึก</button>':''}${ed&&!off?'<button class="btn btn-primary" id="sb"><span class="ic ic-send"></span>ส่งงาน</button>':''}${off&&j.status==='submitted'?'<button class="btn btn-primary" id="cl">ปิดงาน</button>':''}${off&&j.status==='closed'?'<button class="btn bs" id="ro">เปิดงานกลับ</button>':''}${off?'<button class="btn bs" id="ej">แก้ข้อมูลใบงาน</button>':''}`);chkNew();updOld();updSz()}
+ `${ed?'<button class="btn bs" id="sv"><span class="ic ic-save"></span>บันทึก</button>':''}${ed&&!off?'<button class="btn btn-primary" id="sb"><span class="ic ic-send"></span>ส่งงาน</button>':''}${off&&j.status==='submitted'?'<button class="btn btn-primary" id="cl">ปิดงาน</button>':''}${off&&j.status==='closed'?'<button class="btn bs" id="rv">ย้อนสถานะ → ส่งงานแล้ว</button>':''}${off&&j.status==='submitted'?'<button class="btn bs" id="rv">ย้อนสถานะ → รอรับงาน</button>':''}${off?'<button class="btn bs" id="ej">แก้ข้อมูลใบงาน</button>':''}`);chkNew();updOld();updSz()}
 const txt=j=>{const T=TYPES[j.type],m=k=>j[k]||'-';return[`ใบงาน ${j.id}`,T.t,`ชื่อ-นามสกุล: ${j.name}`,`เบอร์โทร: ${m('phone')}`,`หัวสาย-ลำดับจดหน่วย: ${m('route')}`,`วันที่ปฏิบัติงาน: ${bd(j.workDate)}`,...(j.type==='move'?[`พิกัดจุดรื้อถอน (เดิม): ${j.oldLat?`https://maps.google.com/?q=${j.oldLat},${j.oldLng}`:'-'}`,`พิกัดจุดติดตั้ง (ใหม่): ${j.lat?`https://maps.google.com/?q=${j.lat},${j.lng}`:'-'}`]:[`พิกัด: ${j.lat?`https://maps.google.com/?q=${j.lat},${j.lng}`:'-'}`]),
  ...(T.i?['','มิเตอร์ติดตั้ง',`PEA มิเตอร์: ${m('newNo')}`,`ประเภท/ขนาด: ${m('newType')}`,...(j.instType?[`ขนาดที่ติดตั้งจริง: ${j.instType}`]:[]),`หน่วย: ${j.newUnit??'-'}`,`เฟส: ${m('phase')}`]:[]),
  ...(T.o?['','มิเตอร์ถอดกลับ',`PEA มิเตอร์: ${m('oldNo')}`,`ประเภท/ขนาด: ${m('oldType')}`,`หน่วย: ${j.oldUnit??'-'}`]:[]),'',`ผู้รับจ้าง: ${j.contractor}`,`สถานะ: ${ST[j.status].l}`].join('\n')};
@@ -901,7 +935,7 @@ function act(b){const i=b.id,j=find(sel);
  else if(i==='sv'){if(role==='contractor'){const e=valM({...j,...collect()});if(e)return toast(e)}save(j,{})}
  else if(i==='sb')submit(j).catch(x=>toast('ผิดพลาด: '+x.message));
  else if(i==='cl')closeJob(j).catch(x=>toast('ผิดพลาด: '+x.message));
- else if(i==='ro'&&confirm('เปิดงานกลับมาแก้ไข?\n(รายการที่ลงทะเบียนคลังไปแล้วจะไม่ถูกย้อนอัตโนมัติ ถ้าแก้เลขเครื่อง ต้องแก้ทะเบียนที่แอปคลังมิเตอร์เอง)'))save(j,{status:'submitted'});
+ else if(i==='rv')revertJob(j).catch(x=>toast('ผิดพลาด: '+x.message));
  else if(i==='ej')form(j)}
 
 // ===== แท็บ มิเตอร์รอส่งคืน คลัง ทอห. (ข้อมูลอยู่ที่ meterItems ที่เดียว: pend='return' อยู่กับผู้รับเหมา / 'handover' ส่งแล้วรอเจ้าหน้าที่รับ) =====
