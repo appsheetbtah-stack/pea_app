@@ -198,11 +198,11 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .form-title { font-size:14px; font-weight:700; margin-bottom:14px; color:var(--accent); }
 .form-row { display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:10px; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.form-label { font-size:13px; color:var(--text2); text-transform:uppercase; letter-spacing:0.7px; }
+.form-label { font-size:13px; color:var(--text2); text-transform:uppercase; letter-spacing:0.7px; line-height:1.9; }
 .form-control {
   background:var(--surface2); border:1px solid var(--border);
   border-radius:8px; padding:10px 12px; color:var(--text);
-  font-family:var(--sans); font-size:14px; line-height:1.5; outline:none; -webkit-appearance:none;
+  font-family:var(--sans); font-size:14px; line-height:2; outline:none; -webkit-appearance:none;
 }
 .form-control:focus { border-color:var(--accent); }
 textarea.form-control { resize:vertical; min-height:70px; }
@@ -331,6 +331,15 @@ html[data-theme="light"] .toast.error { background:#fdeceb; }
   padding:14px 18px; border-top:1px solid var(--border); flex-shrink:0;
 }
 .etr-sheet-footer .btn { padding:9px 14px; font-size:13.5px; }
+
+/* ── Thai marks fix: ไม้เอก/ไม้โท/สระล่าง ไม่ถูกตัดใน input และ placeholder ── */
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea {
+  line-height: 2;
+}
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]) { min-height: 48px; }
+input::placeholder, textarea::placeholder {
+  line-height: 2; overflow: visible !important; text-overflow: clip;
+}
 </style>
 </head>
 <body>
@@ -548,7 +557,7 @@ html[data-theme="light"] .toast.error { background:#fdeceb; }
 <div class="tab-pane" id="pane-ticketlist">
   <div class="ticket-wrap">
     <div class="ticket-list-title">รายการแจ้งเหตุ</div>
-    <input type="text" id="ticket-list-search" placeholder="🔍 ค้นหาชื่อ / CA / PEANO / ที่อยู่" oninput="onTicketListSearchInput()" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;font-family:var(--sans);line-height:1.5;">
+    <input type="text" id="ticket-list-search" placeholder="🔍 ค้นหาชื่อ / CA / PEANO / ที่อยู่" oninput="onTicketListSearchInput()" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;font-family:var(--sans);line-height:2;min-height:48px;">
     <div class="ticket-filter-row">
       <span class="ticket-status-legend" style="display:flex;align-items:center;gap:14px;font-size:13px;opacity:0.8;padding:6px 4px;">
         <span>🔴 รอดำเนินการ</span>
