@@ -373,6 +373,7 @@ textarea.form-control { resize:vertical; min-height:70px; }
           <tr>
             <th>CA</th>
             <th>PEANO</th>
+            <th>หัวสายจดหน่วย</th>
             <th>ชื่อ-นามสกุล</th>
             <th>ที่อยู่</th>
             <th>ตำบล / อำเภอ</th>
@@ -658,7 +659,7 @@ function doSearch() {
     searchResults = base.filter(r => {
       const haystack = [
         r.CA, r.PEANO, r.CUSTOMERNAME, r.CUSTOMERSIRNAME,
-        r.TUMBOL, r.AMPHOE, r.MOBILE_NO, r.ADDRESSNO
+        r.TUMBOL, r.AMPHOE, r.MOBILE_NO, r.ADDRESSNO, r.ROUTEHEAD
       ].map(v => (v+'').toLowerCase());
       return terms.every(term => haystack.some(field => field.includes(term)));
     });
@@ -708,6 +709,7 @@ function renderTable() {
     return `<tr>
       <td><span style="font-family:var(--mono);font-size:13px;color:var(--accent)">${hl(r.CA,q)}</span></td>
       <td><span style="font-family:var(--mono);font-size:13px;color:var(--blue)">${hl(r.PEANO||'—',q)}</span></td>
+      <td><span style="font-family:var(--mono);font-size:13px;color:var(--green)">${hl(r.ROUTEHEAD||'—',q)}</span></td>
       <td>${hl(name,q)}</td>
       <td style="color:var(--text2)">${hl(addr,q)}</td>
       <td style="color:var(--text2)">${hl(loc,q)}</td>
@@ -756,6 +758,7 @@ function openUserModal(r) {
     <div class="info-item col-span-2"><div class="info-key">ที่อยู่</div><div class="info-val">${addr}</div></div>
     <div class="info-item"><div class="info-key">ประเภทมิเตอร์</div><div class="info-val">${r.METERTYPE||'—'}${r.VOLT ? ' · แรงสูง ' + r.VOLT : ''}</div></div>
     <div class="info-item"><div class="info-key">ขนาดมิเตอร์</div><div class="info-val">${r.AMPFROMCIS ? r.AMPFROMCIS + 'A' + (r.METERTYPE ? ' (' + r.METERTYPE + ')' : '') : '—'}</div></div>
+    <div class="info-item"><div class="info-key">หัวสายจดหน่วย</div><div class="info-val mono">${r.ROUTEHEAD||'—'}</div></div>
     <div class="info-item"><div class="info-key">พิกัด</div><div class="info-val mono" style="font-size:13px">${r.LATITUDE?.toFixed(6)||'—'}, ${r.LONGITUDE?.toFixed(6)||'—'}</div></div>
   `;
   document.getElementById('modal-map-btn').onclick = () => { closeModal('modal-user'); switchTab('map'); setTimeout(()=>{ if(mapFull) mapFull.invalidateSize(); focusMapUser(r); },350); };

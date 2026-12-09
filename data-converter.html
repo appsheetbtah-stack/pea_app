@@ -305,6 +305,17 @@ function pick(rowObj, candidates) {
   }
   return null;
 }
+// หัวสายจดหน่วย = CODE + ROUTE + "-" + ACCOUNTNUMBER  เช่น BTAH0002-014802
+// ถ้าในไฟล์ต้นทางเก็บเป็นตัวเลข (เลข 0 นำหน้าหาย) จะเติมศูนย์ให้ ROUTE ครบ 4 หลัก และ ACCOUNTNUMBER ครบ 6 หลัก
+function buildRouteHead(row) {
+  const raw = (k) => pick(row, [k]);
+  const code = s(raw('CODE'));
+  let rt = raw('ROUTE'), ac = raw('ACCOUNTNUMBER');
+  rt = typeof rt === 'number' ? String(rt).padStart(4, '0') : s(rt);
+  ac = typeof ac === 'number' ? String(ac).padStart(6, '0') : s(ac);
+  if (!code || !rt || !ac) return '';
+  return code + rt + '-' + ac;
+}
 function looksNumeric(str) {
   if (!str) return false;
   return !isNaN(parseFloat(str)) && isFinite(str);
@@ -340,6 +351,8 @@ function extractCustomers(rows, map, stats, fileName, sheetName = 'DS_LowVoltage
 
     const rec = {};
     CUSTOMER_FIELDS.forEach(k => rec[k] = s(pick(row, [k])));
+    rec.ROUTEHEAD = buildRouteHead(row);
+    if (!rec.ROUTEHEAD) stats.routeMissing = (stats.routeMissing || 0) + 1;
     rec.LATITUDE = lat;
     rec.LONGITUDE = lon;
     // ผู้ใช้ไฟรายใหญ่ (แรงสูง): เก็บระดับแรงดันไว้ใช้แสดงป้าย 22 kV ในหน้าค้นหา
@@ -455,6 +468,7 @@ async function convertFiles() {
   newStats = stats;
 
   log(`\n✅ เสร็จสิ้น: ผู้ใช้ไฟฟ้า ${customersMap.size} ราย, อุปกรณ์ ${equipmentMap.size} เครื่อง`, 'ok');
+  if (stats.routeMissing) log(`ℹ️ ผู้ใช้ไฟ ${stats.routeMissing} ราย ไม่มีข้อมูลหัวสายจดหน่วย (CODE/ROUTE/ACCOUNTNUMBER ไม่ครบ)`, 'warn');
   if (stats.customerDropped || stats.equipmentDropped) {
     log(`⚠️ ตัดทิ้ง ${stats.customerDropped + stats.equipmentDropped} แถว (ไม่มีรหัส/พิกัดใช้งานไม่ได้)`, 'warn');
   }
