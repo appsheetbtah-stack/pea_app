@@ -672,7 +672,7 @@ onSnapshot(col,s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));rall()},e=>toast(
 
 // ===== สแกนบาร์โค้ดเลข PEA มิเตอร์ =====
 const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
-const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-'),pea=s=>/^\d{8,11}$/.test(s);
+const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-'),pea=s=>/^(?:\d{8,11}|[A-Z]{1,3}\d{4,})$/i;
 let qr=null,tor=false;
 function scan(cb){$('#scan').style.display='flex';qr=new Html5Qrcode('qr',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
  qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.round(w*.9),height:Math.round(h*.45)})},t=>{if(!qr)return;cb(t);navigator.vibrate&&navigator.vibrate(60);stopScan()},()=>{}).catch(()=>{toast('เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์');stopScan()})}
@@ -690,14 +690,14 @@ function near(a,b){if(a===b)return false;if(a.slice(-6)===b.slice(-6))return tru
  const[l,t]=a.length>b.length?[a,b]:[b,a];return l.slice(i+1)===t.slice(i)}
 // งานย้ายจุดติดตั้ง: เครื่องเดิมย้ายที่ ไม่เข้าคลัง ไม่เขียนทะเบียน แค่ตรวจว่ายังเป็นเครื่องที่ติดตั้งอยู่
 function moveState(j,s,it){
- if(!pea(s))return['bad','ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)'];
+ if(!pea(s))return['bad','ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098)'];
  if(it===undefined)return['off','ตรวจกับทะเบียนคลังไม่ได้ตอนนี้ (ออฟไลน์?)'];
  if(!it)return['bad','ไม่อยู่ในทะเบียนคลัง ตรวจเลขอีกครั้ง'];
  if(it.loc==='installed')return['ok','✓ งานย้ายจุด: เครื่องเดิมยังติดตั้งอยู่ ไม่มีการตัดคลัง'];
  return['warn',`ทะเบียนคลังระบุว่า "${LOC[it.loc]||it.loc||'ไม่ระบุ'}" ไม่ใช่เครื่องที่ติดตั้งอยู่หน้างาน ตรวจเลขอีกครั้ง`]}
 // ตรวจเลขมิเตอร์ติดตั้งกับทะเบียนคลัง → [ระดับ(ok/warn/bad), ข้อความ]  แหล่งที่ถูกต้อง = คลัง ทอห. / รถแก้ไฟ / รถกระบะ / ชัยภูมิ (ผู้รับเหมา)
 function newState(j,s,sp,it){
- if(!pea(s))return['bad','ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)'];
+ if(!pea(s))return['bad','ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098)'];
  if(it===undefined)return['off','ตรวจกับทะเบียนคลังไม่ได้ตอนนี้ (ออฟไลน์?)'];
  if(!it)return['bad','ไม่อยู่ในทะเบียนคลัง ตรวจเลขอีกครั้ง'];
  if(it.pend)return['bad','เครื่องนี้เป็นมิเตอร์ที่ถอดมา รอส่งคืน นำมาติดตั้งไม่ได้ (ใบงาน '+(it.ref||'-')+')'];
@@ -774,7 +774,7 @@ async function rebase(j,nn){const o=j.stk.out;
 // เจ้าหน้าที่แก้เลขมิเตอร์ใหม่หลังส่งงาน (ตัดคลังเป็น ติดตั้งแล้ว ไปแล้วตอนส่งงาน): คืนสถานะเดิมของเลขเก่า แล้วตัดเลขใหม่เป็น ติดตั้งแล้ว แทน
 async function rebaseIn(j,nn,k){const o=k.in;
  if(k.inPrev===undefined){toast('เปลี่ยนเลขมิเตอร์ใหม่อัตโนมัติไม่ได้ ต้องแก้ทะเบียนที่แอปคลังมิเตอร์เอง');return null}
- if(!pea(nn)){toast('เลขมิเตอร์ใหม่ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)');return null}
+ if(!pea(nn)){toast('เลขมิเตอร์ใหม่ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098)');return null}
  let it,ni;try{const d=await getDoc(doc(db,'meterItems',o)),e=await getDoc(doc(db,'meterItems',nn));it=d.exists()?d.data():null;ni=e.exists()?e.data():null}catch(e){toast('อ่านทะเบียนคลังไม่ได้ ลองใหม่เมื่อมีสัญญาณ');return null}
  if(!it||it.loc!=='installed'||it.ref!==j.id){toast('เครื่อง '+o+' ไม่ได้อยู่สถานะ ติดตั้งแล้ว ของใบงานนี้แล้ว (ทะเบียนถูกแก้ไปแล้ว) แก้เลขอัตโนมัติไม่ได้ ต้องแก้ที่แอปคลังมิเตอร์');return null}
  if(ni&&ni.pend){toast('เลข '+nn+' เป็นมิเตอร์รอส่งคืนของใบงาน '+(ni.ref||'-')+' ใช้ติดตั้งไม่ได้');return null}
@@ -935,16 +935,16 @@ function jobPrefix(){return'BTAH'+String((new Date().getFullYear()+543)%100).pad
 function form(j){const v=j||{type:'new',route:'BTAH00',contractor:CONTRACTORS[0],payDate:today()};
  const i=(id,l,t='text')=>`<div><label class="field-label">${l}</label><input class="field-input" id="g-${id}" type="${t}" value="${esc(v[id]??'')}"></div>`;
  modal(j?'แก้ข้อมูลใบงาน':'เพิ่มใบงาน',`${j?`<div><label class="field-label">เลขใบงาน (เลขคำร้องจาก SCS)</label><input class="field-input" value="${esc(j.id)}" disabled></div>`:`<div><label class="field-label">เลขใบงาน (กรอกตามเลขคำร้องจาก SCS)</label><input class="field-input" id="g-jobNo" placeholder="เช่น BTAH69000255" value="${jobPrefix()}" maxlength="12" inputmode="text" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"></div>`}${i('payDate','วันที่ ผชฟ.จ่ายเงิน','date')}<div><label class="field-label">ประเภทรายการ</label><select class="field-select" id="g-type">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}"${k===v.type?' selected':''}>${t.t}</option>`).join('')}</select></div>
-<div id="g-rm" style="display:${isUD(v.type)?'flex':'none'};flex-direction:column;gap:16px"><div style="font-weight:800;font-size:15px">งานรื้อถอนมิเตอร์ <span style="font-weight:500;font-size:12.5px;color:var(--text2)">(เจ้าหน้าที่กรอก)</span></div><div><label class="field-label">เลข PEA มิเตอร์ที่ถอด</label><input class="field-input" id="g-oldNo" inputmode="numeric" value="${esc(v.oldNo||'')}"></div><div><label class="field-label">ขนาดมิเตอร์ที่ถอด</label><select class="field-select" id="g-oldType">${opt(SIZES,v.oldType,'เลือกประเภท/ขนาด')}</select></div><div style="font-size:12.5px;color:var(--text2)">หน่วยถอดกลับ: ผู้รับเหมากรอกตอนปฏิบัติงาน (ไม่กรอกจะบันทึกไม่ได้)</div></div>
+<div id="g-rm" style="display:${isUD(v.type)?'flex':'none'};flex-direction:column;gap:16px"><div style="font-weight:800;font-size:15px">งานรื้อถอนมิเตอร์ <span style="font-weight:500;font-size:12.5px;color:var(--text2)">(เจ้าหน้าที่กรอก)</span></div><div><label class="field-label">เลข PEA มิเตอร์ที่ถอด</label><input class="field-input" id="g-oldNo" inputmode="text" value="${esc(v.oldNo||'')}"></div><div><label class="field-label">ขนาดมิเตอร์ที่ถอด</label><select class="field-select" id="g-oldType">${opt(SIZES,v.oldType,'เลือกประเภท/ขนาด')}</select></div><div style="font-size:12.5px;color:var(--text2)">หน่วยถอดกลับ: ผู้รับเหมากรอกตอนปฏิบัติงาน (ไม่กรอกจะบันทึกไม่ได้)</div></div>
 <div id="g-inst" style="display:${TYPES[v.type].i?'flex':'none'};flex-direction:column;gap:16px"><div class="g-ih" style="display:${isUD(v.type)?'block':'none'};font-weight:800;font-size:15px">งานติดตั้งมิเตอร์ <span style="font-weight:500;font-size:12.5px;color:var(--text2)">(ผู้รับเหมากรอกเลข PEA และหน่วย)</span></div><div><label class="field-label">ขนาดมิเตอร์ที่ติดตั้ง (เจ้าหน้าที่กำหนด)</label><select class="field-select" id="g-newType">${opt(SIZES,v.newType,'เลือกประเภท/ขนาด')}</select></div><div><label class="field-label">เฟสที่ติดตั้ง (เจ้าหน้าที่กำหนด)</label><select class="field-select" id="g-phase">${opt(PH,v.phase,'เลือกเฟส')}</select></div><div class="g-ih" style="display:${isUD(v.type)?'block':'none'};font-size:12.5px;color:var(--text2)">เลข PEA มิเตอร์ที่ติดตั้ง และหน่วยติดตั้ง: ผู้รับเหมากรอกตอนปฏิบัติงาน (ไม่กรอกจะบันทึกไม่ได้)</div></div>
-${i('name','ชื่อ-นามสกุล (ผู้ใช้ไฟ)')}${i('phone','เบอร์โทร','tel')}<div id="g-ow" style="display:${TYPES[v.type].o&&!isUD(v.type)?'block':'none'}"><label class="field-label">หมายเลข PEA มิเตอร์ถอดกลับ</label><input class="field-input" id="g-oldNoX" inputmode="numeric" value="${esc(v.oldNo||'')}"><label class="field-label" style="margin-top:16px">ขนาดมิเตอร์ที่ถอดกลับ</label><select class="field-select" id="g-oldTypeX">${opt(SIZES,v.oldType,'เลือกประเภท/ขนาด')}</select></div>${i('route','หัวสาย-ลำดับจดหน่วย')}
+${i('name','ชื่อ-นามสกุล (ผู้ใช้ไฟ)')}${i('phone','เบอร์โทร','tel')}<div id="g-ow" style="display:${TYPES[v.type].o&&!isUD(v.type)?'block':'none'}"><label class="field-label">หมายเลข PEA มิเตอร์ถอดกลับ</label><input class="field-input" id="g-oldNoX" inputmode="text" value="${esc(v.oldNo||'')}"><label class="field-label" style="margin-top:16px">ขนาดมิเตอร์ที่ถอดกลับ</label><select class="field-select" id="g-oldTypeX">${opt(SIZES,v.oldType,'เลือกประเภท/ขนาด')}</select></div>${i('route','หัวสาย-ลำดับจดหน่วย')}
 <div id="g-old" style="display:${v.type==='move'?'block':'none'}"><label class="field-label">พิกัดจุดรื้อถอน (ที่อยู่เดิม) (วางจาก Google Maps เช่น 16.8211, 100.2659)</label><input class="field-input" id="g-ll0" inputmode="decimal" value="${v.oldLat?esc(v.oldLat+', '+v.oldLng):''}"></div>
 <div><label class="field-label" id="g-ll-l">${v.type==='move'?'พิกัดจุดติดตั้ง (ที่อยู่ใหม่)':'พิกัดจุดติดตั้ง'} (วางจาก Google Maps เช่น 16.8211, 100.2659)</label><input class="field-input" id="g-ll" inputmode="decimal" value="${v.lat?esc(v.lat+', '+v.lng):''}"></div>
 <div><label class="field-label">ผู้รับจ้าง</label><select class="field-select" id="g-contractor">${CONTRACTORS.map(n=>`<option${n===v.contractor?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
 ${i('note','หมายเหตุ (แสดงเป็นแถบเตือนบนใบงาน)')}`,(j?'<button class="btn bs" id="gd">รายละเอียดงาน</button>':'')+'<button class="btn bs" data-a="x">ยกเลิก</button><button class="btn btn-primary" id="gs">บันทึก</button>');
  mode='f';if(j&&$('#gd'))$('#gd').onclick=()=>{sel=j.id;rd()};$('#gs').onclick=async()=>{const p={};['payDate','type','name','phone','route','contractor','note'].forEach(k=>p[k]=$('#g-'+k).value.trim());const ti=TYPES[p.type].i;p.newType=ti?$('#g-newType').value:'';p.phase=ti?$('#g-phase').value:'';if(ti&&!(p.newType&&p.phase))return toast('เลือกขนาดมิเตอร์และเฟสที่ติดตั้งก่อน');
-  if(isUD(p.type)){p.oldNo=nz($('#g-oldNo').value).replace(/\s+/g,'');p.oldType=$('#g-oldType').value;if(!p.oldNo)return toast('กรอกเลข PEA มิเตอร์ที่ถอดก่อน');if(!p.oldType)return toast('เลือกขนาดมิเตอร์ที่ถอดก่อน');if(!pea(p.oldNo)&&!confirm('เลข '+p.oldNo+' ไม่ใช่เลข PEA (ตัวเลข 8-11 หลัก) บันทึกต่อหรือไม่'))return}
-  if(TYPES[p.type].o&&!isUD(p.type)){const x=nz($('#g-oldNoX').value).replace(/\s+/g,'');if(x){if(!pea(x)&&!confirm('เลข '+x+' ไม่ใช่เลข PEA (ตัวเลข 8-11 หลัก) บันทึกต่อหรือไม่'))return;p.oldNo=x;p.oldNoOff=true;p.oldNoC=false;if(j&&j.oldNo&&j.oldNo!==x)p.oldNoV=''}else if(j&&j.oldNoOff){p.oldNo='';p.oldNoOff=false;p.oldNoV=''}}
+  if(isUD(p.type)){p.oldNo=nz($('#g-oldNo').value).replace(/\s+/g,'');p.oldType=$('#g-oldType').value;if(!p.oldNo)return toast('กรอกเลข PEA มิเตอร์ที่ถอดก่อน');if(!p.oldType)return toast('เลือกขนาดมิเตอร์ที่ถอดก่อน');if(!pea(p.oldNo)&&!confirm('เลข '+p.oldNo+' ไม่ใช่เลข PEA (ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) บันทึกต่อหรือไม่'))return}
+  if(TYPES[p.type].o&&!isUD(p.type)){const x=nz($('#g-oldNoX').value).replace(/\s+/g,'');if(x){if(!pea(x)&&!confirm('เลข '+x+' ไม่ใช่เลข PEA (ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) บันทึกต่อหรือไม่'))return;p.oldNo=x;p.oldNoOff=true;p.oldNoC=false;if(j&&j.oldNo&&j.oldNo!==x)p.oldNoV=''}else if(j&&j.oldNoOff){p.oldNo='';p.oldNoOff=false;p.oldNoV=''}}
   if(TYPES[p.type].o&&!isUD(p.type)){const t=$('#g-oldTypeX').value;if(t){p.oldType=t;p.oldTypeC=false;if(j&&j.oldType!==t)p.oldTypeV=''}else if(j&&j.oldType&&!j.oldTypeC){p.oldType='';p.oldTypeV=''}}
   if(!p.name)return toast('กรอกชื่อผู้ใช้ไฟก่อน');const PL=t=>{if(!t)return['',''];const m=t.match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/);return m?[m[1],m[2]]:null},OUT=a=>a[0]!==''&&(a[0]<5||a[0]>21||a[1]<97||a[1]>106);
   const A=PL($('#g-ll').value.trim());if(!A)return toast('อ่านพิกัดจุดติดตั้งไม่ได้ ใส่แบบ 16.8211, 100.2659');let B=['',''];if(p.type==='move'){B=PL($('#g-ll0').value.trim());if(!B)return toast('อ่านพิกัดจุดรื้อถอนไม่ได้ ใส่แบบ 16.8211, 100.2659')}
@@ -965,7 +965,7 @@ function act(b){const i=b.id,j=find(sel);
  else if(i==='rgt')genReport('table');else if(i==='rgp')genReport('photo');
  else if(i==='rte')rateForm();
  else if(i==='rs')saveRates();
- else if(b.dataset.scan){const k=b.dataset.scan;scan(t=>{const v=nz(t);$('#f-'+k).value=v;if(k==='newNo')chkNew();if(k==='oldNo'||k==='oldNoV')updOld();toast(pea(v)?'สแกนได้ '+v:'ได้ค่า '+v+' (ไม่ใช่เลข PEA 8–11 หลัก ตรวจสอบก่อน)')})}
+ else if(b.dataset.scan){const k=b.dataset.scan;scan(t=>{const v=nz(t);$('#f-'+k).value=v;if(k==='newNo')chkNew();if(k==='oldNo'||k==='oldNoV')updOld();toast(pea(v)?'สแกนได้ '+v:'ได้ค่า '+v+' (ไม่ใช่เลข PEA — ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098 ตรวจสอบก่อน)')})}
  else if(!j)return;
  else if(i==='cp')navigator.clipboard.writeText(txt(j)).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้'));
  else if(i==='sv'){if(role==='contractor'){const e=valM({...j,...collect()});if(e)return toast(e)}save(j,{})}

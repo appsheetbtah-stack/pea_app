@@ -191,7 +191,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
 const nz=s=>th(s.trim()).replace(/^\][A-Za-z][0-9A-Za-z]/,'').toUpperCase().replace(/\//g,'-');
-const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^\d{8,11}$/.test(s);
+const isUrl=s=>/^[a-z]+:\/\//i.test(s.trim()),pea=s=>/^(?:\d{8,11}|[A-Z]{1,3}\d{4,})$/i;
 const day=i=>Math.floor((Date.now()-i.t)/864e5);
 const fmt=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2200+m.length*50)};
@@ -350,7 +350,7 @@ $('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b){act=b.dataset.
 
 function chk(s){const it=items[s],cur=it?it.loc:null;if(it&&it.pend)return `ตัวเก่ารอส่งคืน (ใบงาน ${it.ref||'-'}) ทำที่แอปงานจ้างเหมามิเตอร์`;return ACT[act].from.includes(cur)?null:it?`อยู่ที่ ${LOC[cur]}${it.who?' ('+it.who+')':''}`:'ยังไม่อยู่ในทะเบียน'}
 function rb(){
-$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)}${spec(items[s]||{})} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}${pea(s)?'':' <span class="wn">ความยาวผิดปกติ (ปกติ 8-11 หลัก) ตรวจก่อน</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
+$('#batch').innerHTML=batch.map(s=>{const e=chk(s);return`<div class="it"><span>${esc(s)}${spec(items[s]||{})} ${e?`<span class="er">${esc(e)}</span>`:'<span class="ok">✓</span>'}${pea(s)?'':' <span class="wn">รูปแบบผิดปกติ (ปกติ ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) ตรวจก่อน</span>'}</span><button class="chip" data-x="${esc(s)}">ลบ</button></div>`}).join('');
 $('#go').textContent=`บันทึก ${batch.filter(s=>!chk(s)).length} เครื่อง`;
 }
 function add(r){if(isUrl(r))return toast('ข้าม QR/ลิงก์ สแกนบาร์โค้ดเลข PEA แทน');const p=r.trim().split(/[\s,;]+/);if(p.length>1)return p.forEach(x=>add(x));const s=nz(r);if(!s)return;if(batch.includes(s))return toast('สแกนซ้ำ '+s);batch.push(s);rb()}
@@ -407,7 +407,7 @@ live.forEach(t=>{const n=K(t.newMeterNo),o=K(t.peanoMeter),nr=cl(t.newMeterNo),o
 if(!n)out.push({t,m:'ปิดสับเปลี่ยนแล้ว แต่ไม่ได้ลงเลขเครื่องใหม่'});
 else{if(cnt[n]>1)out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ซ้ำหลายใบงาน`});
 const e=m[n];
-if(!pea(nr))out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ไม่ใช่เลข PEA (8-11 หลัก) ให้แก้เลขที่ ucube`});
+if(!pea(nr))out.push({t,m:`เลขเครื่องใหม่ ${t.newMeterNo} ไม่ใช่เลข PEA (ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) ให้แก้เลขที่ ucube`});
 else if(!e)out.push({t,m:`เครื่องใหม่ ${t.newMeterNo} ไม่อยู่ในทะเบียน (ตรวจเลขที่ ucube หรือรับเข้าทะเบียนก่อน)`});
 else if(e[1].loc!=='installed')out.push({t,k:'new',s:e[0],m:`เครื่องใหม่ ${e[0]} ยังอยู่ที่ ${LOC[e[1].loc]}`,fix:ACT.install.from.includes(e[1].loc)})}
 if(o){const e=m[o];
@@ -671,7 +671,7 @@ const t5=()=>LG+H('ucube → คลังมิเตอร์')+C(
  N('sap','SAP ตัดมิเตอร์ออกจากคลัง ทอห.'),A(),
  N('st','อัปโหลดไฟล์ SAP รอบถัดไป'),A(),
  N('ok','ปิดใบส่งคืนอัตโนมัติ','เลขหายจากไฟล์ = บรก. รับแล้ว'))
-+U('<b>ต้องใช้เลขเครื่องเดียวกันทุกแอป</b> (เลข PEA 8-11 หลัก) พิมพ์ผิดจะไม่ตรงทะเบียน ทุกแอปมีตัวเตือนเลขใกล้เคียง',
++U('<b>ต้องใช้เลขเครื่องเดียวกันทุกแอป</b> (เลข PEA 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) พิมพ์ผิดจะไม่ตรงทะเบียน ทุกแอปมีตัวเตือนเลขใกล้เคียง',
   '<b>ชื่อผู้บันทึก</b> ucube กับคลังมิเตอร์เขียนชื่อต่างกันเล็กน้อย (การันต์) ระบบถือว่าเป็นคนเดียวกัน');
 
 const T=[['ภาพรวมระบบ',t1],['สถานะมิเตอร์',t2],['แท็บในแอป',t3],['ซาก',t4],['ข้ามแอป',t5]];

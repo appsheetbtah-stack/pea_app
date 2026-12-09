@@ -2161,9 +2161,9 @@ window.renderReportPreview = renderReportPreview;
 //   เครื่องเก่า : → ถอดแล้ว รอส่งคืน (act pull)
 // เลขเครื่องใหม่ต้องอยู่ในทะเบียนคลังเท่านั้น ไม่เช่นนั้นบันทึกไม่ได้
 const STOCK_SYNC = true;   // false = ปิดชั่วคราว (ใช้ตอนทะเบียนคลังยังไม่มียอดตั้งต้น) ใบงานจะบันทึกได้โดยไม่แตะคลัง
-const STK_TECH = ['ธนภัทร์', 'ชาคริต', 'อนลัส', 'นิติพัฒน์', 'สัตตยา'];
-const STK_DEFAULT_WORKER = 'ธนภัทร์';   // ค่าเริ่มต้นของช่อง "ผู้ปฏิบัติงาน" (ถ้าใบงานยังไม่เคยเลือก และเครื่องนี้ยังไม่เคยจำชื่อไว้)
-// เทียบชื่อแบบไม่สนการันต์/ช่องว่าง (แอปคลังมิเตอร์เขียน "ธนภัทร" ส่วน ucube เขียน "ธนภัทร์" ต้องถือว่าเป็นคนเดียวกัน)
+const STK_TECH = ['ธนภัทร', 'ชาคริต', 'อนลัส', 'นิติพัฒน์', 'สัตตยา'];
+const STK_DEFAULT_WORKER = 'ธนภัทร';   // ค่าเริ่มต้นของช่อง "ผู้ปฏิบัติงาน" (ถ้าใบงานยังไม่เคยเลือก และเครื่องนี้ยังไม่เคยจำชื่อไว้)
+// เทียบชื่อแบบไม่สนการันต์/ช่องว่าง (แอปคลังมิเตอร์เขียน "ธนภัทร" ส่วนใบงานเก่าใน ucube อาจเขียน "ธนภัทร์" ต้องถือว่าเป็นคนเดียวกัน)
 const stkSameName = (a, b) => String(a || '').replace(/[์\s]/g, '') === String(b || '').replace(/[์\s]/g, '');
 const STK_LOC = { stock:'คลัง ทอห.', truck:'รถแก้ไฟ', pickup:'รถกระบะ', person:'ชัยภูมิ (ผู้รับเหมา)', installed:'ติดตั้งแล้ว', removed:'ถอดแล้ว รอส่งคืน', retired:'ถอดกลับ เลิกใช้ / เพิ่ม-ลดขนาด', returned:'ส่งคืน บรก. แล้ว' };
 // ชื่อที่อยู่ + ชื่อผู้ถือ (ไม่ซ้ำกัน เช่น "ชัยภูมิ (ผู้รับเหมา)" ไม่ต้องต่อท้ายด้วย (ชัยภูมิ (ผู้รับเหมา)) อีก)
@@ -2171,7 +2171,7 @@ const stkWhere = (loc, who) => { const l = STK_LOC[loc] || loc; return who && !l
 const STK_HOLD = ['stock', 'truck', 'pickup', 'person'];
 const STK_TH = { 'ๅ':1, '/':2, '-':3, 'ภ':4, 'ถ':5, 'ุ':6, 'ึ':7, 'ค':8, 'ต':9, 'จ':0 };
 const stkIsUrl = s => /^[a-z]+:\/\//i.test(String(s || '').trim());
-const stkIsPea = s => /^\d{8,11}$/.test(s);
+const stkIsPea = s => /^(?:\d{8,11}|[A-Z]{1,3}\d{4,})$/i;
 const stkClosed = s => s === 'field' || s === 'sap';
 
 // รูปแบบเลขเครื่องเดียวกับแอปคลังมิเตอร์ (nz) + ตัดช่องว่าง
@@ -2221,7 +2221,7 @@ async function stkPlan(t, v, read) {
 
   // 2) เครื่องใหม่ → ติดตั้งแล้ว (ต้องอยู่ในทะเบียน)
   if (wantIn && wantIn !== prev.in) {
-    if (!stkIsPea(wantIn)) return { block: `เลขมิเตอร์ใหม่ "${wantIn}" ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก) ตรวจแล้วพิมพ์ใหม่` };
+    if (!stkIsPea(wantIn)) return { block: `เลขมิเตอร์ใหม่ "${wantIn}" ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098) ตรวจแล้วพิมพ์ใหม่` };
     const it = await read(wantIn);
     if (!it) return { block: `เลขมิเตอร์ใหม่ ${wantIn} ไม่อยู่ในทะเบียนคลัง`, notFound: wantIn };
     if (it.loc === 'installed' && it.ref === reqNo) { stk.in = wantIn; }
@@ -2297,7 +2297,7 @@ async function stkCheckNewMeter() {
   if (el.value !== s) el.value = s;
   h.style.color = '';
   if (!STOCK_SYNC || !s) { h.textContent = ''; return; }
-  if (!stkIsPea(s)) { h.textContent = '⚠️ ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก)'; h.style.color = '#e74c3c'; return; }
+  if (!stkIsPea(s)) { h.textContent = '⚠️ ไม่ใช่เลข PEA (ต้องเป็นตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098)'; h.style.color = '#e74c3c'; return; }
   h.textContent = 'กำลังตรวจกับทะเบียนคลัง…';
   try {
     const { doc, getDoc } = window._fsLib;
