@@ -102,7 +102,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
 .chart-title { font-size:13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 12px; }
 .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .bar-row:last-child { margin-bottom: 0; }
-.bar-label { font-size:13px; color: var(--text2); width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+.bar-label { font-size:13px; color: var(--text2); width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.9; }
 .bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width .6s ease; }
 .bar-count { font-family: var(--mono); font-size:13px; color: var(--text2); width: 36px; text-align: right; }
@@ -111,12 +111,12 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
 .search-section { padding: 14px 16px 0; }
 .search-input {
   width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  font-family: var(--sans); font-size:14px; line-height:1.5; padding: 12px 16px; border-radius: 10px; outline: none;
+  font-family: var(--sans); font-size:16px; line-height:2; min-height:52px; padding: 12px 16px; border-radius: 10px; outline: none;
   margin-bottom: 12px;
 }
 .search-input:focus { border-color: var(--accent); }
-.search-input::placeholder { color: var(--text2); }
-.filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -ms-overflow-style: none; }
+.search-input::placeholder { color: var(--text2); line-height:2; overflow: visible !important; text-overflow: clip; }
+.filter-row { display: flex; gap: 8px; overflow-x: auto; padding-top: 6px; padding-bottom: 6px; line-height: 1.9; scrollbar-width: none; -ms-overflow-style: none; }
 .filter-row::-webkit-scrollbar { display: none; }
 .filter-btn {
   flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text2);
@@ -138,7 +138,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
 .avatar-kamnan { background: rgba(245,166,35,0.2); color: var(--accent); }
 .avatar-puyai { background: rgba(59,158,222,0.15); color: var(--blue); }
 .card-info { flex: 1; min-width: 0; }
-.card-name { font-size:14.5px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; padding: 2px 0; }
+.card-name { font-size:14.5px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.9; padding: 3px 0; }
 .card-role-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; flex-wrap: wrap; }
 .role-badge {
   font-size:13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; flex-shrink: 0;
@@ -233,6 +233,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
   pointer-events: none;
 }
 .toast.show { opacity: 1; }
+/* Thai marks: input ทั่วไป */
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height: 2; }
+input::placeholder, textarea::placeholder { line-height: 2; overflow: visible !important; text-overflow: clip; }
 </style>
 </head>
 <body>
