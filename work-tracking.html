@@ -44,14 +44,16 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 /* ── TOPBAR ── */
 :root { --topbar:52px; --botnav:56px; }
 .topbar { position:fixed; top:0; left:0; right:0; z-index:600; background:var(--surface); border-bottom:1px solid var(--border); padding:0 16px; height:var(--topbar); display:flex; align-items:center; }
-.topbar-row { display:flex; align-items:center; gap:10px; width:100%; }
+.topbar-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; width:100%; }
+.topbar-row .back-btn { justify-self:start; }
+.topbar-row .topbar-count { justify-self:end; }
 .back-btn {
   color:var(--text2); text-decoration:none; font-size:13px;
   display:flex; align-items:center; gap:4px; flex-shrink:0;
   padding:6px 10px; border:1px solid var(--border); border-radius:6px; transition:color .15s;
 }
 .back-btn:hover { color:var(--accent); border-color:var(--accent); }
-.topbar-title { font-size:14.5px; font-weight:700; flex:1; }
+.topbar-title { font-size:14.5px; font-weight:700; text-align:center; line-height:1.9; display:flex; align-items:center; justify-content:center; gap:4px; }
 .topbar-count {
   font-family:var(--mono); font-size:13px; color:var(--text2);
   background:var(--surface2); padding:3px 9px; border-radius:10px; flex-shrink:0; white-space:nowrap;
@@ -83,7 +85,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .nav-btn.active .nav-icon {
   transform:translateY(-3px) scale(1.06);
 }
-.nav-label { font-size:11px; font-weight:600; text-align:center; line-height:1.25; }
+.nav-label { font-size:11px; font-weight:600; text-align:center; line-height:1.5; }
 .nav-btn.active .nav-label { font-weight:700; }
 
 /* ── DASHBOARD ── */
@@ -152,10 +154,10 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .search-input {
   width:100%; background:var(--surface2); border:1px solid var(--border);
   border-radius:10px; padding:10px 12px 10px 32px; color:var(--text);
-  font-family:var(--sans); font-size:13.5px; line-height:1.5; outline:none; transition:border-color .15s;
+  font-family:var(--sans); font-size:16px; line-height:2; min-height:50px; outline:none; transition:border-color .15s;
 }
 .search-input:focus { border-color:var(--accent); }
-.search-input::placeholder { color:var(--text2); }
+.search-input::placeholder { color:var(--text2); line-height:2; overflow:visible !important; text-overflow:clip; }
 .status-select-wrap { flex-shrink:0; width:44%; position:relative; }
 
 /* ── CUSTOM DROPDOWN (shared component) ── */
@@ -169,7 +171,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .filter-dropdown-btn.open { border-color:var(--accent); }
 .filter-dropdown-btn .filter-caret { font-size:11px; color:var(--text2); transition:transform .15s; flex-shrink:0; }
 .filter-dropdown-btn.open .filter-caret { color:var(--accent); transform:rotate(180deg); }
-.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.9; padding:3px 0; }
 .filter-dropdown-btn .status-dot {
   position:absolute; left:12px; top:50%; transform:translateY(-50%);
   width:9px; height:9px; border-radius:50%; background:var(--text2); pointer-events:none;
@@ -182,7 +184,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .filter-menu.open { display:block; }
 .filter-menu-item {
   display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:7px;
-  cursor:pointer; font-size:13.5px; color:var(--text); user-select:none;
+  cursor:pointer; font-size:13.5px; color:var(--text); user-select:none; line-height:1.8;
 }
 .filter-menu-item:active { background:var(--surface2); }
 .filter-radio {
@@ -207,7 +209,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 }
 .wc-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
 .wc-drawing { font-family:var(--mono); font-weight:600; font-size:13.5px; color:var(--accent); }
-.wc-job { font-size:14.5px; font-weight:600; margin:4px 0 6px; line-height:1.4; }
+.wc-job { font-size:14.5px; font-weight:600; margin:4px 0 6px; line-height:1.7; }
 .wc-wbs { font-family:var(--mono); font-size:13px; color:var(--text2); margin-bottom:8px; word-break:break-all; }
 
 .status-pill {
@@ -329,7 +331,11 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
   line-height: 1.55;
   font-family: var(--sans);
   display: block;
-}\n</style>
+}\n/* Thai marks: ช่องกรอกทั่วไป + แท็บ + ป้ายสถานะ */
+input[type="text"], input[type="search"], input[type="tel"], input[type="url"], input:not([type]), textarea { line-height:2; }
+input::placeholder, textarea::placeholder { line-height:2; overflow:visible !important; text-overflow:clip; }
+.tab-btn, .status-pill, .field-select { line-height:1.9; }
+</style>
 </head>
 <body>
 
