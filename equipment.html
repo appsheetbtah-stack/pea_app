@@ -152,7 +152,7 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
 
 .bd-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 .bd-row:last-child { margin-bottom:0; }
-.bd-label { font-size:13px; color:var(--text2); width:90px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bd-label { line-height:1.9; font-size:13px; color:var(--text2); width:90px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .bd-bar-wrap { flex:1; background:var(--surface2); border-radius:4px; height:7px; overflow:hidden; }
 .bd-bar { height:100%; border-radius:4px; transition:width .4s ease; }
 .bd-count { font-family:var(--mono); font-size:13px; color:var(--text); min-width:28px; text-align:right; }
@@ -172,12 +172,12 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
   width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:9px 14px; border-radius:8px; border:1px solid var(--border);
   background:var(--surface2); color:var(--text); font-family:var(--sans);
-  font-size:13.5px; font-weight:600; cursor:pointer;
+  font-size:13.5px; font-weight:600; cursor:pointer; line-height:1.9;
 }
 .filter-dropdown-btn.open { border-color:var(--accent); color:var(--accent); }
 .filter-dropdown-btn .filter-caret { font-size:11px; color:var(--text2); transition:transform .15s; flex-shrink:0; }
 .filter-dropdown-btn.open .filter-caret { color:var(--accent); transform:rotate(180deg); }
-.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.9; padding:3px 0; }
 .filter-count-badge {
   font-family:var(--mono); font-size:12px; background:var(--accent); color:#0f1923;
   border-radius:10px; padding:1px 7px; margin-left:6px; font-weight:700;
@@ -190,7 +190,7 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
 .filter-menu.open { display:block; }
 .filter-menu-item {
   display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:7px;
-  cursor:pointer; font-size:13.5px; color:var(--text); user-select:none;
+  cursor:pointer; font-size:13.5px; color:var(--text); user-select:none; line-height:1.8;
 }
 .filter-menu-item:active { background:var(--surface2); }
 .filter-menu-item.all-item { font-weight:700; }
@@ -249,7 +249,8 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
   outline:none; width:100%;
 }
 .search-input:focus { border-color:var(--accent); }
-.search-input { padding:10px 12px; font-size:14px; }
+.search-input { padding:12px 14px; font-size:16px; line-height:2; min-height:52px; }
+.search-input::placeholder { line-height:2; overflow:visible !important; text-overflow:clip; }
 
 .result-bar {
   display:flex; align-items:center; justify-content:space-between;
@@ -267,17 +268,17 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
 table { width:100%; border-collapse:collapse; font-size:13px; }
 th {
   background:var(--surface2); padding:10px 12px; text-align:left;
-  font-size:13px; font-weight:600; color:var(--text2); white-space:nowrap;
+  font-size:13px; font-weight:600; color:var(--text2); white-space:nowrap; line-height:1.9;
   border-bottom:1px solid var(--border);
 }
-td { padding:9px 12px; border-bottom:1px solid var(--border); vertical-align:top; word-break:break-word; }
+td { line-height:1.8; padding:9px 12px; border-bottom:1px solid var(--border); vertical-align:top; word-break:break-word; }
 tr:last-child td { border-bottom:none; }
 tr:hover td { background:var(--surface2); cursor:pointer; }
 tr.active-row td { background:rgba(245,166,35,.1); }
 
 .type-pill {
   display:inline-block; font-size:13px; font-weight:600;
-  padding:2px 8px; border-radius:10px; white-space:nowrap;
+  padding:2px 8px; line-height:1.8; border-radius:10px; white-space:nowrap;
 }
 .t-id { font-family:var(--mono); font-size:13px; color:var(--accent); }
 .t-sub { font-size:13px; color:var(--text2); margin-top:2px; }
@@ -361,6 +362,9 @@ tr.active-row td { background:rgba(245,166,35,.1); }
 .pick-confirm-btn:disabled { opacity:.4; cursor:not-allowed; }
 body.pick-mode .tab-pane, body.pick-mode .map-pane { bottom:calc(var(--botnav) + 54px); }
 body.pick-mode #btn-tab-dashboard { display:none; }
+/* Thai marks: input ทั่วไป */
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height:2; }
+input::placeholder, textarea::placeholder { line-height:2; overflow:visible !important; text-overflow:clip; }
 </style>
 </head>
 <body>
