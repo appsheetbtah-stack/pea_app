@@ -1971,6 +1971,7 @@ function openDetail(reqNo) {
     <div class="info-row"><span class="info-label">MRU</span><input class="info-edit-input" id="d-info-mru" placeholder="ไม่บังคับ" value="${escAttr(t.mru)}"></div>
     <div class="info-row"><span class="info-label">Userno</span><input class="info-edit-input" id="d-info-userno" placeholder="ไม่บังคับ" value="${escAttr(t.userno)}"></div>
     <div class="info-row"><span class="info-label">PEANO</span><input class="info-edit-input" id="d-info-peano" placeholder="ไม่บังคับ" value="${escAttr(t.peanoMeter)}"></div>
+    <div class="info-row"><span class="info-label">ดูในคลัง</span><button class="btn btn-blue" type="button" style="flex:1;padding:6px 12px;font-size:12.5px;" onclick="openStockFor('d-info-peano')">🔎 ตัวเก่า</button><button class="btn btn-blue" type="button" style="flex:1;padding:6px 12px;font-size:12.5px;" onclick="openStockFor('d-newmeter')">🔎 ตัวใหม่</button></div>
     <div class="info-row"><span class="info-label">ขนาดมิเตอร์</span><input class="info-edit-input" id="d-info-metersize" placeholder="ไม่บังคับ" value="${escAttr(t.meterSizeCode)}" oninput="document.getElementById('d-metersize-hint').textContent = (window.currentOldMeterSizeRef && this.value !== window.currentOldMeterSizeRef) ? '🔺 ต่างจากขนาดเดิม (' + window.currentOldMeterSizeRef + ') — เพิ่มขนาดมิเตอร์' : '';"></div>
     <div class="info-row"><span class="info-label"></span><span class="field-hint" id="d-metersize-hint" style="color:var(--yellow);">${t.oldMeterSizeRef && t.meterSizeCode && t.oldMeterSizeRef !== t.meterSizeCode ? '🔺 ต่างจากขนาดเดิม (' + esc(t.oldMeterSizeRef) + ') — เพิ่มขนาดมิเตอร์' : ''}</span></div>
     <div class="info-row"><span class="info-label">หน่วยอ้างอิง</span><input class="info-edit-input" id="d-info-refunit" type="number" inputmode="decimal" placeholder="ไม่บังคับ" value="${escAttr(t.referenceUnit)}" oninput="document.getElementById('d-unit-refhint').textContent = this.value ? 'หน่วยอ้างอิงในระบบ: ' + this.value : '';"></div>
@@ -2171,7 +2172,8 @@ const stkWhere = (loc, who) => { const l = STK_LOC[loc] || loc; return who && !l
 const STK_HOLD = ['stock', 'truck', 'pickup', 'person'];
 const STK_TH = { 'ๅ':1, '/':2, '-':3, 'ภ':4, 'ถ':5, 'ุ':6, 'ึ':7, 'ค':8, 'ต':9, 'จ':0 };
 const stkIsUrl = s => /^[a-z]+:\/\//i.test(String(s || '').trim());
-const stkIsPea = s => /^(?:\d{8,11}|[A-Z]{1,3}\d{4,})$/i;
+const stkIsPea = s => /^(?:\d{8,11}|[A-Z]{1,3}\d{4,})$/i.test(s);
+function openStockFor(id) { const el = document.getElementById(id); const s = normMeter(el ? el.value : ''); if (!s) { showToast('ยังไม่มีเลขมิเตอร์ในช่องนี้'); return; } window.open('meter-stock.html?find=' + encodeURIComponent(s), '_blank', 'noopener'); }
 const stkClosed = s => s === 'field' || s === 'sap';
 
 // รูปแบบเลขเครื่องเดียวกับแอปคลังมิเตอร์ (nz) + ตัดช่องว่าง
