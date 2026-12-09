@@ -46,6 +46,7 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .dot{width:9px;height:9px;border-radius:50%;background:var(--t2);display:inline-block}.dot.on{background:var(--gr)}.dot.wait{background:var(--ac)}.dot.off,.dot.err{background:var(--rd)}
 .stat.s-ok .r2{color:var(--gr)}.stat.s-wait .r2{color:var(--ac)}.stat.s-err .r2{color:var(--rd)}
 .top a.hq{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:var(--s2);color:var(--ac);font:700 17px Sarabun}
+.seg{display:flex;gap:4px}.seg .btn{flex:1;padding:8px 4px;font-size:13px}
 #slip{display:none}
 @media print{@page{margin:15mm}html,body{background:#fff!important}body>*:not(#slip){display:none!important}
 #slip{display:block;color:#000;background:#fff;font:14px/1.6 Sarabun,'Noto Sans Thai',sans-serif}
@@ -57,9 +58,12 @@ input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-r
 .tag{border-right:1px solid #000;border-bottom:1px solid #000;padding:9mm 6mm;font-size:16px;line-height:2.3}
 .tag div{display:flex;gap:6px}.tag u{flex:1;text-decoration:none;border-bottom:1px dotted #000;padding-left:6px;min-height:1.2em}
 .tag .no{font-size:20px;font-weight:700}
+}
 .tp{color:#000;background:#fff;font:13px/1.8 Sarabun,'Noto Sans Thai',sans-serif;break-after:page;padding:1mm 0 3mm}.tp:last-child{break-after:auto}
 .tp div{display:flex;gap:4px;align-items:flex-end}.tp u{flex:1;text-decoration:none;border-bottom:1px dotted #000;padding-left:4px;min-height:1.2em;word-break:break-word}
-.tp .no{font-size:18px;font-weight:700}}
+.tp .no{font-size:18px;font-weight:700}
+.bc{justify-content:center;padding:1mm 0 .5mm}.tp .bc{margin-top:1mm}
+#slip.m{display:block;visibility:hidden;position:absolute;left:-9999px;top:0}
 @page land{size:A4 landscape;margin:10mm}@page port{size:A4 portrait;margin:10mm}
 .tile{position:relative;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease,border-color .18s ease,background .18s ease}
 .tiles.has-open .tile:not(.on){opacity:.45;filter:saturate(.55)}
@@ -152,7 +156,10 @@ input,textarea{line-height:1.9;padding-top:7px;padding-bottom:7px}input::placeho
 <section class="pane" id="p5">
 <div class="hint"><b>ซาก</b> — สแกนซากที่ค้นเจอ จากนั้นพิมพ์ใบติดมิเตอร์ หรือส่งคืน บรก. ข้อมูลซากมาจากไฟล์มิเตอร์คงคลัง SAP ที่อัปโหลดไว้ที่หน้า ภาพรวม (ไม่ต้องอัปโหลดซ้ำที่นี่)</div>
 <div class="mu" id="fvm" style="margin:0 0 8px">ยังไม่มีข้อมูล SAP อัปโหลดไฟล์ที่หน้า ภาพรวม</div>
+<div class="row"><select id="by2" title="ผู้บันทึก"></select></div>
 <div class="row"><input id="fn" placeholder="เลขซาก พิมพ์หรือสแกน"><button class="btn g" id="fadd">พบ</button><button class="btn" id="fsc">สแกน</button></div>
+<div class="mu" style="margin:6px 0 0">เมื่อพบซาก ให้</div>
+<div class="seg" id="fmode"><button class="btn g" data-m="list">เก็บเข้ารายการ</button><button class="btn g" data-m="auto">พิมพ์ทันที</button></div>
 <div class="row"><button class="btn g" id="ftag" style="flex:1">พิมพ์ใบติดมิเตอร์</button><select id="tgsz" title="ขนาดกระดาษ" style="width:auto"><option value="a4">A4 (6 ใบ/แผ่น)</option><option value="80">POS 80 มม.</option></select><button class="btn" id="fret" style="flex:1">ไปส่งคืน บรก.</button></div>
 <div id="fl"></div></section>
 
@@ -316,7 +323,7 @@ $('#detail').onclick=e=>{
 const p=e.target.closest('[data-pm]'),h=e.target.closest('[data-sh]');if(!p&&!h)return;
 const s=(p||h).dataset.pm||(p||h).dataset.sh,it=items[s],b=$('#by').value;
 if(!it||it.loc!=='retired')return toast('เครื่องนี้ไม่ได้อยู่ในช่องถอดกลับแล้ว');
-if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+if(!b)return toast('เลือกผู้บันทึกก่อน');
 if(p){const on=!it.pm;track(setDoc(doc(db,'meterItems',s),on?{pm:true,pmAt:Date.now(),pmBy:b}:{pm:false,pmAt:0,pmBy:''},{merge:true})).catch(x=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+x.message));toast(on?'บันทึกว่าตัด PM แล้ว '+s:'ยกเลิกตัด PM '+s);return}
 if(!it.pm)return toast('ต้องกด ตัด PM แล้ว ก่อน');
 if(!confirm('ย้าย '+s+' ไปที่ คลัง ทอห. ?'))return;
@@ -461,7 +468,7 @@ $('#fl').oninput=e=>{if(e.target.id==='fqi'){fq=e.target.value.trim().toLowerCas
 $('#fl').onchange=e=>{const c=e.target.closest('[data-f]');if(c)c.checked?sel.add(c.dataset.f):sel.delete(c.dataset.f)};
 $('#fl').onclick=async e=>{if(e.target.id==='frs'){
 // รีเซ็ต: ย้อนซากที่ "พบแล้ว" (สแกนจากแท็บนี้) กลับเป็น "ยังไม่พบ" ย้อนทะเบียน + เขียนรายการ undo ลงประวัติ (ไม่ลบประวัติเดิม)
-const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกก่อน');
 const bt=e.target,cand=Object.keys(info).filter(s=>{const i=items[s];return i&&i.loc==='removed'&&i.ref==='SAP'});
 if(!cand.length){sel.clear();rf();return toast('ไม่มีซากที่พบจากแท็บนี้ให้รีเซ็ต')}
 const nRet=Object.keys(info).filter(s=>st(s)==='d').length,nOth=Object.keys(info).filter(s=>st(s)==='f').length-cand.length;
@@ -487,25 +494,43 @@ if(!info[s])return toast(s+' ไม่อยู่ในรายการ SAP')
 if(isN(s))return toast(s+' เป็นมิเตอร์ใหม่ (N) ไม่ใช่ซาก');
 const k=st(s);if(k==='d')return toast(s+' ส่งคืนไปแล้ว');
 if(k==='m'){const it=items[s];if(it&&it.loc!=='installed')return toast(`${s} อยู่ที่ ${LOC[it.loc]} ไม่ใช่ซาก`);
-const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกที่แท็บ บันทึก ก่อน');
+const b=$('#by').value;if(!b)return toast('เลือกผู้บันทึกก่อน');
 const w=writeBatch(db),t=Date.now();
 w.set(doc(db,'meterItems',s),{loc:'removed',who:'',ref:'SAP',t,...sm(s)});
 w.set(doc(db,'meterMoves',t+'_'+s+'_pull'),{s,act:'pull',from:it?it.loc:null,to:'removed',who:'',ref:'SAP',by:b,t,via:'sap'});
 track(w.commit()).catch(e=>toast('ส่งขึ้นระบบไม่สำเร็จ: '+e.message))}
-sel.add(s);toast('พบซาก '+s);rf()}
+sel.add(s);toast('พบซาก '+s);rf();fAfter(s)}
 $('#fadd').onclick=()=>{found($('#fn').value);$('#fn').value=''};
 $('#fn').onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&e.target.value.length>=4)){e.preventDefault();$('#fadd').click()}};
 $('#fsc').onclick=()=>scan(found);
+let fmode=localStorage.getItem('ms-fmode');if(!['list','auto'].includes(fmode))fmode='auto';
+function fModeUi(){document.querySelectorAll('#fmode .btn').forEach(b=>b.classList.toggle('g',b.dataset.m!==fmode))}
+document.querySelectorAll('#fmode .btn').forEach(b=>b.onclick=()=>{fmode=b.dataset.m;localStorage.setItem('ms-fmode',fmode);fModeUi()});fModeUi();
+function fAfter(s){if(fmode==='auto')tags([s])}
+
 const pick=()=>[...sel].filter(s=>st(s)==='f');
+// บาร์โค้ด Code 128 (เลข PEA) สำหรับใบติดมิเตอร์
+const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function bc(v,mod,h){v=String(v==null?'':v);if(!v||/[^\x20-\x7e]/.test(v))return'';
+const dg=/^\d+$/.test(v),c=[];
+if(dg&&v.length>=4){const e=v.length%2;if(!e)c.push(105);else{c.push(104,v.charCodeAt(0)-32,99)}
+for(let i=e;i<v.length;i+=2)c.push(+v.slice(i,i+2));}
+else{c.push(104);for(const ch of v)c.push(ch.charCodeAt(0)-32)}
+let k=c[0];for(let i=1;i<c.length;i++)k+=c[i]*i;c.push(k%103,106);
+let x=6,r='';
+c.forEach(n=>{[...C128[n]].forEach((w,i)=>{w=+w;if(i%2===0)r+=`<rect x="${x}" width="${w}" height="1"/>`;x+=w})});
+const W=x+6,mm=Math.min(W*mod,70);
+return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 1" preserveAspectRatio="none" width="${mm.toFixed(1)}mm" height="${h}mm" shape-rendering="crispEdges" fill="#000" style="display:block">${r}</svg>`}
+
 function tags(l){
 const sz=$('#tgsz').value;localStorage.setItem('ms-tgsz',sz);let st=document.getElementById('pgsz');if(!st){st=document.createElement('style');st.id='pgsz';document.head.appendChild(st)}
 if(sz!=='a4'){st.textContent=`@page{size:${sz}mm auto;margin:2mm}`;
-$('#slip').innerHTML=l.map(s=>{const x=info[s]||{};return`<div class="tp w${sz}"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('');setTimeout(()=>print(),200);return}
+$('#slip').innerHTML=l.map(s=>{const x=info[s]||{};return`<div class="tp w${sz}"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div class="bc">${bc(s,0.75,14)}</div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('');st.textContent=`@page{margin:2mm 2mm 0}`;setTimeout(()=>print(),200);return}
 st.textContent='';
 const pg=[];for(let i=0;i<l.length;i+=6)pg.push(l.slice(i,i+6));
-$('#slip').innerHTML=pg.map(p=>`<div class="tg">${p.map(s=>{const x=info[s]||{};return`<div class="tag"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('')}</div>`).join('');
+$('#slip').innerHTML=pg.map(p=>`<div class="tg">${p.map(s=>{const x=info[s]||{};return`<div class="tag"><div>ยี่ห้อ<u>${esc(x.brand)}</u></div><div class="no">PEA No<u>${esc(s)}</u></div><div class="bc">${bc(s,0.6,12)}</div><div>ขนาดมิเตอร์<u>${esc(x.amp)}</u></div><div>หน่วยถอนคืน<u>${esc(x.units)}</u></div><div>สาเหตุ<u>${esc(x.cause)}</u></div></div>`}).join('')}</div>`).join('');
 setTimeout(()=>print(),200)}
-$('#tgsz').value=(['a4','80'].includes(localStorage.getItem('ms-tgsz'))?localStorage.getItem('ms-tgsz'):'a4');
+$('#tgsz').value=(['a4','80'].includes(localStorage.getItem('ms-tgsz'))?localStorage.getItem('ms-tgsz'):'80');
 $('#ftag').onclick=()=>{const l=pick();l.length?tags(l):toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน')};
 $('#fret').onclick=()=>{const l=pick();if(!l.length)return toast('ยังไม่มีซากที่เลือก สแกนพบซากก่อน');act='ret';batch=l;ra();document.querySelector('nav button[data-p="1"]').click()};
 
@@ -533,8 +558,9 @@ let tor=false;$('#tor').onclick=async()=>{try{tor=!tor;await qr.applyVideoConstr
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{stop();document.querySelectorAll('nav button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#p'+b.dataset.p).classList.add('on')});
 
-$('#by').innerHTML='<option value="">เลือกชื่อ</option>'+TECH.map(n=>`<option>${n}</option>`).join('');
-$('#by').value=by;$('#by').onchange=e=>localStorage.setItem('ms-by',e.target.value);
+const byOpts='<option value="">เลือกผู้บันทึก</option>'+TECH.map(n=>`<option>${n}</option>`).join('');
+['#by','#by2'].forEach(id=>{const el=$(id);el.innerHTML=byOpts;el.value=by;el.onchange=e=>{$('#by').value=$('#by2').value=e.target.value;localStorage.setItem('ms-by',e.target.value);e.target.blur()}});
+
 
 
 ra();rc();
