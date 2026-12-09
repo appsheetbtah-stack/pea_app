@@ -43,7 +43,7 @@ html[data-theme="light"] {
 }
 
 * { box-sizing:border-box; margin:0; padding:0; }
-body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.5; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.7; }
 
 /* ── TOPBAR ── */
 .topbar {
@@ -158,11 +158,19 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .search-bar-wrap { display:flex; gap:8px; }
 .search-input {
   flex:1; background:var(--surface); border:1px solid var(--border);
-  border-radius:8px; padding:11px 14px; color:var(--text);
-  font-family:var(--sans); font-size:14px; line-height:1.5; outline:none; transition:border-color .15s;
+  border-radius:8px; padding:12px 14px; color:var(--text);
+  font-family:var(--sans); font-size:16px; line-height:2; min-height:52px; outline:none; transition:border-color .15s;
 }
 .search-input:focus { border-color:var(--accent); }
-.search-input::placeholder { color:var(--text2); }
+.search-input-box { position:relative; flex:1; display:flex; min-width:0; }
+.search-input-box .search-input { width:100%; }
+/* placeholder จริงของ input ถูกตัดวรรณยุกต์ (overflow:hidden) จึงใช้ข้อความซ้อนทับแทน */
+.search-ph {
+  position:absolute; left:15px; right:14px; top:50%; transform:translateY(-50%);
+  color:var(--text2); font-family:var(--sans); font-size:16px; line-height:2.2;
+  pointer-events:none; white-space:nowrap; overflow:visible; display:none;
+}
+.search-input:placeholder-shown + .search-ph { display:block; }
 .btn {
   padding:10px 18px; border-radius:8px; border:none; cursor:pointer;
   font-family:var(--sans); font-size:14px; font-weight:600; transition:all .15s;
@@ -183,11 +191,11 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 table { width:100%; border-collapse:collapse; font-size:13px; min-width:560px; }
 th {
   background:var(--surface2); color:var(--text2); text-align:left;
-  padding:9px 12px; font-weight:600; font-size:13px;
+  padding:10px 12px; font-weight:600; font-size:13px; line-height:1.9;
   text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid var(--border);
   white-space:nowrap;
 }
-td { padding:9px 12px; border-bottom:1px solid rgba(42,63,85,0.5); color:var(--text); }
+td { padding:10px 12px; line-height:1.9; border-bottom:1px solid rgba(42,63,85,0.5); color:var(--text); }
 tr:last-child td { border-bottom:none; }
 tr:hover td { background:var(--surface2); }
 .badge { display:inline-block; padding:2px 8px; border-radius:3px; font-size:13px; font-family:var(--mono); font-weight:500; }
@@ -324,7 +332,12 @@ textarea.form-control { resize:vertical; min-height:70px; }
 .toast.success { border-color:var(--green); background:rgba(46,204,113,0.15); }
 .toast.error { border-color:var(--red); background:rgba(231,76,60,0.15); }
 
-.highlight { background:rgba(245,166,35,0.3); color:var(--accent); border-radius:2px; padding:0 1px; }
+.highlight {
+  background:rgba(245,166,35,0.3); color:var(--accent); border-radius:3px;
+  /* ขยายพื้นหลังขึ้น-ลง ให้ครอบวรรณยุกต์ (บน) และสระล่าง (ุ ู) */
+  padding:.28em 1px .32em;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+}
 </style>
 </head>
 <body>
@@ -362,7 +375,10 @@ textarea.form-control { resize:vertical; min-height:70px; }
 <div class="tab-pane" id="pane-search">
   <div class="search-wrap">
     <div class="search-bar-wrap">
-      <input class="search-input" id="search-input" placeholder="🔍 CA, PEANO, ชื่อ, ตำบล, เบอร์โทร..." oninput="doSearch()" />
+      <div class="search-input-box">
+        <input class="search-input" id="search-input" placeholder=" " autocomplete="off" oninput="doSearch()" />
+        <span class="search-ph">🔍 CA, PEANO, ชื่อ, ตำบล, เบอร์โทร...</span>
+      </div>
       <button class="btn btn-ghost" onclick="clearSearch()">ล้าง</button>
     </div>
     <div class="meter-filter-chip" id="meter-filter-chip" style="display:none;"></div>
@@ -647,7 +663,7 @@ function renderFilterChip() {
 }
 
 function doSearch() {
-  const raw = document.getElementById('search-input').value.trim().toLowerCase();
+  const raw = normTh(document.getElementById('search-input').value).trim().toLowerCase();
   const terms = raw.split(/\s+/).filter(Boolean);
   let base = ALL_RECORDS;
   if(activeMeterFilter && activeMeterFilter !== 'ALL') {
@@ -660,7 +676,7 @@ function doSearch() {
       const haystack = [
         r.CA, r.PEANO, r.CUSTOMERNAME, r.CUSTOMERSIRNAME,
         r.TUMBOL, r.AMPHOE, r.MOBILE_NO, r.ADDRESSNO, r.ROUTEHEAD
-      ].map(v => (v+'').toLowerCase());
+      ].map(v => normTh(v).toLowerCase());
       return terms.every(term => haystack.some(field => field.includes(term)));
     });
   }
@@ -677,10 +693,66 @@ function clearSearch() {
   renderTable();
 }
 
+// ---- Thai combining marks: จัดลำดับให้เหมือนกันทั้งข้อมูลและคำค้น ----
+// rank: 1=สระบน/ไม้ไต่คู้, 2=สระล่าง (ุ ู ฺ), 3=วรรณยุกต์, 4=การันต์
+function thRank(ch) {
+  const c = ch.charCodeAt(0);
+  if(c===0x0E31 || (c>=0x0E34 && c<=0x0E37) || c===0x0E47 || c===0x0E4D) return 1;
+  if(c>=0x0E38 && c<=0x0E3A) return 2;
+  if(c>=0x0E48 && c<=0x0E4B) return 3;
+  if(c===0x0E4C || c===0x0E4E) return 4;
+  return 0;
+}
+function normTh(str) {
+  const s = (str==null ? '' : str+'');
+  let out = '', run = [];
+  const flush = () => {
+    if(run.length > 1) run = run.map((ch,i)=>({ch,i})).sort((a,b)=>thRank(a.ch)-thRank(b.ch)||a.i-b.i).map(o=>o.ch);
+    out += run.join(''); run = [];
+  };
+  for(const ch of s) {
+    if(thRank(ch) > 0) run.push(ch);
+    else { flush(); out += ch; }
+  }
+  flush();
+  return out;
+}
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ไฮไลต์ทีละคำ (แยกด้วยช่องว่าง) และขยายขอบให้ครอบทั้งพยางค์
+// เพื่อไม่ให้ <span> ตัดสระล่าง/วรรณยุกต์ออกจากพยัญชนะ
 function hl(text, q) {
-  if(!q || !text) return text||'';
-  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
-  return (text+'').replace(re, '<span class="highlight">$1</span>');
+  if(!text) return '';
+  const src = normTh(text);
+  if(!q) return escHtml(src);
+  const low = src.toLowerCase();
+  const terms = normTh(q).toLowerCase().split(/\s+/).filter(Boolean);
+  const ranges = [];
+  terms.forEach(t => {
+    let pos = 0, k;
+    while((k = low.indexOf(t, pos)) !== -1) {
+      let a = k, b = k + t.length;
+      while(a > 0 && thRank(src[a]) > 0) a--;                 // เริ่มกลางพยางค์ → ถอยไปที่พยัญชนะ
+      while(b < src.length && thRank(src[b]) > 0) b++;        // จบก่อนมาร์ก → ดึงมาร์กที่ตามหลังเข้ามาด้วย
+      ranges.push([a,b]);
+      pos = k + Math.max(t.length,1);
+    }
+  });
+  if(!ranges.length) return escHtml(src);
+  ranges.sort((x,y)=>x[0]-y[0]);
+  const merged = [ranges[0].slice()];
+  for(const r of ranges.slice(1)) {
+    const last = merged[merged.length-1];
+    if(r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push(r.slice());
+  }
+  let html = '', cur = 0;
+  merged.forEach(([a,b]) => {
+    html += escHtml(src.slice(cur,a)) + '<span class="highlight">' + escHtml(src.slice(a,b)) + '</span>';
+    cur = b;
+  });
+  return html + escHtml(src.slice(cur));
 }
 
 function meterBadge(t) {
