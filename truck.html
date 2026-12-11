@@ -1934,6 +1934,26 @@ function printWithTitle(){
   #view-report .rp-tbl td.num{color:#94a3b8;width:34px;text-align:center}
   #view-report .rp-tbl td.we{color:#dc2626;font-weight:700}
   /* ตารางรายวันแบบเดียวกับ PDF เดิม: ยานพาหนะ / เครื่องมือ / วัสดุ */
+  /* ตัวอย่างหน้าตาไฟล์ Excel */
+  #view-report .rp-xl{display:flex;flex-direction:column;gap:18px}
+  #view-report .xl-sheet{overflow-x:auto;border:1px solid #bfc7d1;border-radius:6px;background:#fff}
+  #view-report .xl-t{border-collapse:collapse;font-size:11px;width:max-content;min-width:100%;color:#111}
+  #view-report .xl-t td,#view-report .xl-t th{border:1px solid #bfc7d1;padding:3px 4px;text-align:center;line-height:1.25;background:#fff;color:#111}
+  #view-report .xl-t th{background:#e9edf2!important;font-weight:700;font-size:11px}
+  #view-report .xl-t .xl-title{border:0;font-size:16px;font-weight:700;height:44px;position:sticky;left:0;text-align:left;padding-left:96px;position:relative}
+  #view-report .xl-t .xl-title .xl-logo{position:absolute;left:14px;top:2px;height:40px;width:auto}
+  #view-report .xl-t .xl-sub{border:0;font-size:12px;height:28px;text-align:left;padding-left:96px}
+  #view-report .xl-t .xl-sec{border:0;color:#fff!important;font-weight:700;font-size:13px;text-align:left;padding:5px 12px}
+  #view-report .xl-t .xl-s{width:22px;min-width:22px;font-size:10px}
+  #view-report .xl-t .xl-c1{width:250px;min-width:250px;text-align:left;position:sticky;left:0;z-index:1}
+  #view-report .xl-t .xl-c2{width:56px;min-width:56px;position:sticky;left:250px;z-index:1}
+  #view-report .xl-t th.xl-c1,#view-report .xl-t th.xl-c2{z-index:2}
+  #view-report .xl-t td.xl-n,#view-report .xl-t td.xl-q{background:#f7f8fa!important}
+  #view-report .xl-t td.xl-q{font-weight:700}
+  #view-report .xl-t td.xl-v{color:#fff!important;font-weight:700}
+  #view-report .xl-d td{text-align:left}
+  #view-report .xl-d td.xl-dc{text-align:center}
+  #view-report .xl-d .xl-empty{text-align:center;color:#888;font-style:italic;padding:12px}
   #view-report .rp-mx .monthly-section{background:#fff;border:1px solid #e2e8f0;box-shadow:none;margin-bottom:14px}
   #view-report .rp-mx .summary-stats{margin-bottom:12px}
   #view-report .rp-secT{text-align:left;font-size:16px;font-weight:700;color:#1a237e;border-left:5px solid #1a237e;padding:4px 0 4px 10px;margin:16px 0 10px}
@@ -2095,7 +2115,7 @@ function printWithTitle(){
   var TS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   var DW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
   var TITLES={daily:'รายงานการตรวจสอบรถ รายวัน',monthly:'รายงานการตรวจสอบรถ ทั้งเดือน',excel:'ส่งออก Excel รายงานการตรวจสอบรถ ทั้งเดือน',usage:'รายงานการใช้รถแก้ไฟฯ'};
-  var BANDS={daily:'ตรวจสอบรถประจำวัน',monthly:'ตรวจสอบรถประจำเดือน',excel:'ไฟล์ Excel ประจำเดือน',usage:'รายงานสำหรับผู้บริหาร'};
+  var BANDS={daily:'ตรวจสอบรถประจำวัน',monthly:'ตรวจสอบรถประจำเดือน',excel:'ไฟล์ Excel ประจำเดือน',usage:'สรุปการใช้รถตามช่วงเวลาที่กำหนด'};
   var HINTS={
     daily:'เลือกวันที่และเวร แล้วกดปุ่มพิมพ์หรือ PDF ได้เลย · ตอนแชร์ให้เลือก LINE และเลือกกลุ่มปลายทาง',
     monthly:'พิมพ์หรือบันทึกเป็น PDF ได้ตามหน้าตัวอย่างรายงานด้านขวา',
@@ -2211,6 +2231,58 @@ function printWithTitle(){
     try{ await renderMonthly(); }catch(e){ console.error(e); }
     if(tok!==token) return;
 
+    // ส่งออก Excel: ตัวอย่างหน้าตาเหมือนในไฟล์ Excel (เมทริกซ์ 3 ตาราง + รายละเอียดข้อบกพร่อง)
+    if(type==='excel'){
+      var xc=function(k){ return '#'+EX_COLORS[k].slice(2); };
+      var ya2=y-543, mm=m, pre=ya2+'-'+String(mm).padStart(2,'0'), nd=new Date(ya2,mm,0).getDate();
+      var dk2=function(d){ return pre+'-'+String(d).padStart(2,'0'); };
+      var hdr=function(){
+        return '<tr><td class="xl-title" colspan="'+(2+nd*2)+'"><img class="xl-logo" src="data:image/png;base64,'+EX_LOGO_BASE64+'" alt="">แบบฟอร์มการตรวจรถแก้กระแสไฟฟ้าขัดข้อง ก่อนปฏิบัติงานประจำวัน</td></tr>'
+          +'<tr><td class="xl-sub" colspan="'+(2+nd*2)+'">หน่วยงาน: กฟส.ทอห.   เลขทะเบียน: 82-3116 พล.   ยี่ห้อรถ/รุ่น: HINO   เดือน: '+THAI_MONTHS_FULL[mm-1]+' พ.ศ. '+y+'</td></tr>';
+      };
+      var matrix=function(title,color,labels,qty,get){
+        var h='<div class="xl-sheet"><table class="xl-t">'+hdr();
+        h+='<tr><td class="xl-sec" colspan="'+(2+nd*2)+'" style="background:'+color+'!important">'+title+'</td></tr>';
+        h+='<tr><th rowspan="2" class="xl-c1">รายการ</th><th rowspan="2" class="xl-c2">จำนวน</th>';
+        for(var d=1;d<=nd;d++) h+='<th colspan="2">'+d+'</th>';
+        h+='</tr><tr>';
+        for(var d2=1;d2<=nd;d2++) h+='<th class="xl-s">ช.</th><th class="xl-s">ย.</th>';
+        h+='</tr>';
+        labels.forEach(function(lb,i){
+          h+='<tr><td class="xl-n xl-c1">'+esc(lb)+'</td><td class="xl-q xl-c2">'+(qty?qty[i]:'')+'</td>';
+          for(var d3=1;d3<=nd;d3++){ ['am','pm'].forEach(function(sh){
+            var r=get(i,dk2(d3),sh);
+            if(!r||r.value===''||r.value==null) h+='<td></td>';
+            else h+='<td class="xl-v" style="background:'+xc(r.status)+'!important">'+esc(String(r.value))+'</td>';
+          }); }
+          h+='</tr>';
+        });
+        return h+'</table></div>';
+      };
+      var out='<div class="rp-note">กดปุ่ม “ส่งออกไฟล์ Excel” เพื่อดาวน์โหลดไฟล์ของเดือนนี้ ตัวอย่างด้านล่างคือหน้าตาข้อมูลที่จะอยู่ในไฟล์ (เลื่อนซ้าย-ขวาเพื่อดูครบทุกวัน)</div><div class="rp-xl">';
+      out+=matrix('🚗 ตารางตรวจสอบยานพาหนะ',xc('sectionVehicle'),ITEMS.vehicle,null,function(i,k,sh){
+        var v=states.vehicle[i+'_'+k+'_'+sh];
+        return v==='p'?{value:'✓',status:'ok'}:v==='o'?{value:'✗',status:'bad'}:v==='na'?{value:'−',status:'na'}:null; });
+      out+=matrix('🔧 ตารางตรวจสอบเครื่องมือ/อุปกรณ์',xc('sectionTools'),ITEMS.tools.map(function(t){return t.name;}),ITEMS.tools.map(function(t){return t.qty;}),function(i,k,sh){
+        var v=toolCounts[i+'_tools_'+k+'_'+sh]; if(v===undefined||v==='') return null;
+        return {value:v,status:getToolStatus(v,ITEMS.tools[i].qty)==='ok'?'ok':'bad'}; });
+      out+=matrix('📦 ตารางตรวจสอบวัสดุบนรถ',xc('sectionMaterials'),ITEMS.materials.map(function(t){return t.name;}),ITEMS.materials.map(function(t){return t.qty;}),function(i,k,sh){
+        var rm=calcRemain(matData[i+'_mat_recv_'+k+'_'+sh]||'',matData[i+'_mat_add_'+k+'_'+sh]||''); if(rm===null) return null;
+        return {value:rm,status:rm>=ITEMS.materials[i].qty?'ok':'bad'}; });
+      // รายละเอียดข้อบกพร่อง
+      var secN={vehicle:'ยานพาหนะ',tools:'เครื่องมือ/อุปกรณ์',materials:'วัสดุบนรถ'}, shN={am:'เช้า',pm:'เย็น'}, drows='', dc=0;
+      for(var dd=1;dd<=nd;dd++){ ['am','pm'].forEach(function(sh){
+        var defs=(typeof getShiftDefects==='function')?getShiftDefects(dk2(dd),sh):[];
+        defs.forEach(function(df){ dc++;
+          drows+='<tr><td class="xl-dc">'+esc(formatThaiDate(dk2(dd)))+'</td><td class="xl-dc">'+shN[sh]+'</td><td class="xl-dc">'+esc(secN[df.section]||df.section)+'</td><td>'+esc(df.name)+'</td><td>'+esc(df.detail)+'</td></tr>'; });
+      }); }
+      out+='<div class="xl-sheet"><table class="xl-t xl-d"><tr><td class="xl-sec" colspan="5" style="background:'+xc('bad')+'!important">⚠️ รายละเอียดข้อบกพร่องประจำเดือน</td></tr>'
+        +'<tr><th style="width:90px">วันที่</th><th style="width:50px">เวร</th><th style="width:120px">หมวด</th><th>รายการ</th><th>รายละเอียด</th></tr>'
+        +(drows||'<tr><td colspan="5" class="xl-empty">ไม่พบข้อบกพร่องในเดือนนี้</td></tr>')+'</table></div></div>';
+      dyn.innerHTML=out;
+      return;
+    }
+
     // รายงานทั้งเดือน: ใช้ตารางแบบเดียวกับ PDF เดิม (สรุป + ตารางยานพาหนะ/เครื่องมือ/วัสดุ รายวัน ช./ย. + สรุปข้อบกพร่อง)
     if(type==='monthly'){
       var mp=$('monthly-page'), box=document.createElement('div'), st0=$('m-stats');
@@ -2285,7 +2357,12 @@ function printWithTitle(){
     var tok=++token;
     $('rp-p-title').textContent=TITLES[type];
     $('rp-p-time').textContent=stamp();
-    $('rp-band-name').textContent=BANDS[type];
+    var bandTxt=BANDS[type];
+    if(type==='usage'){
+      var ab=document.querySelector('.range-preset-btn.active'), rg=ab?ab.getAttribute('data-range'):'';
+      bandTxt={today:'สรุปการใช้รถประจำวัน',week:'สรุปการใช้รถประจำสัปดาห์',month:'สรุปการใช้รถประจำเดือน',custom:'สรุปการใช้รถตามช่วงเวลาที่กำหนด'}[rg]||'สรุปการใช้รถตามช่วงเวลาที่กำหนด';
+    }
+    $('rp-band-name').textContent=bandTxt;
     $('rp-hint').textContent=HINTS[type];
     var dyn=$('rp-dyn'), box=$('usage-report-result');
     if(type!=='usage'){ box.style.display='none'; dyn.style.display='block'; }
@@ -4556,11 +4633,22 @@ function positionDropdown(menu, btn) {
   menu.style.top = (rect.bottom + 6) + 'px';
   menu.classList.add('open');
   if (menu.parentNode !== document.body) document.body.appendChild(menu);
-  const menuH = menu.offsetHeight;
-  // flip above the button if there isn't enough room below
-  if (rect.bottom + 6 + menuH > vh && rect.top - 6 - menuH > 0) {
-    menu.style.top = (rect.top - 6 - menuH) + 'px';
-  }
+  // จำกัดความสูงให้พอดีกับพื้นที่ที่เหลือ (เว้นแถบเมนูล่างประมาณ 76px) แล้วให้เลื่อน (scroll) ภายในเมนูได้
+  menu.style.maxHeight = 'none';
+  const naturalH = menu.scrollHeight + 2;
+  const bottomGap = 76, topGap = 8;
+  const spaceBelow = vh - rect.bottom - 6 - bottomGap;
+  const spaceAbove = rect.top - 6 - topGap;
+  const openUp = naturalH > spaceBelow && spaceAbove > spaceBelow;
+  const avail = Math.max(120, openUp ? spaceAbove : spaceBelow);
+  const menuH = Math.min(naturalH, avail);
+  menu.style.maxHeight = menuH + 'px';
+  menu.style.overflowY = 'auto';
+  menu.style.overscrollBehavior = 'contain';
+  menu.style.webkitOverflowScrolling = 'touch';
+  menu.style.top = (openUp ? (rect.top - 6 - menuH) : (rect.bottom + 6)) + 'px';
+  const sel = menu.querySelector('.filter-radio.checked');
+  if (sel) { const it = sel.closest('.filter-menu-item'); if (it) menu.scrollTop = Math.max(0, it.offsetTop - menuH/2 + it.offsetHeight/2); }
   // clamp horizontally within viewport
   let left = rect.left;
   if (left + rect.width > vw - 8) left = Math.max(8, vw - 8 - rect.width);
@@ -4589,7 +4677,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.filter-menu')) return;
   closeAllDropdowns();
 });
-document.addEventListener('scroll', closeAllDropdowns, true);
+document.addEventListener('scroll', (e) => { if (e.target && e.target.closest && e.target.closest('.filter-menu')) return; closeAllDropdowns(); }, true);
 window.addEventListener('resize', closeAllDropdowns);
 
 function bindCustomSelect(id) {
