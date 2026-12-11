@@ -866,6 +866,18 @@ html[data-theme="light"] {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Thai marks: ไม้เอก/ไม้โท/สระล่าง ไม่ถูกตัดในช่องกรอก ป้ายชื่อ และดรอปดาวน์ */
+.field input,.field select,.field textarea{line-height:2;padding-top:10px;padding-bottom:10px;min-height:48px}
+.field label{line-height:1.9}
+.field input::placeholder,.field textarea::placeholder,input::placeholder,textarea::placeholder{line-height:2;overflow:visible!important;text-overflow:clip}
+.filter-dropdown-btn span:first-child{line-height:1.9;padding:3px 0}
+.filter-dropdown-btn,.date-picker-btn{line-height:1.9}
+.date-picker-text{line-height:1.9}
+.legend,.legend-hint{line-height:1.9}
+.form-card-header h2{line-height:1.8!important}
+.count-input,.recv-input,.add-input{line-height:1.4}
+</style>
 </head>
 <body>
 
