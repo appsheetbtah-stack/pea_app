@@ -596,7 +596,46 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .td-name,.ny-name,.detail-name{line-height:1.8}
 .filter-dropdown-btn .fdd-label{line-height:1.9;padding:3px 0}
 .dash-legend-label,.monthly-label,.section-title{line-height:1.8}
-input::placeholder,textarea::placeholder{line-height:2.1;overflow:visible!important;text-overflow:clip}
+input::placeholder,textarea::placeholder{line-height:1.6;overflow:visible!important;text-overflow:clip}
+/* ── ปรับความสูงช่องให้พอดีเนื้อหา ── */
+/* ช่องข้อความ / ดรอปดาวน์ (ไทย): เผื่อพื้นที่วรรณยุกต์ */
+.search-box{line-height:2;min-height:46px;padding:4px 16px}
+.field input[type="text"],.field textarea{line-height:2;min-height:46px;padding:4px 14px}
+.field input::placeholder{line-height:2}
+.field input,.login-field input{line-height:1.6;min-height:44px;padding:8px 14px}
+.fuel-select{line-height:1.6;min-height:44px;padding-top:8px;padding-bottom:8px}
+.filter-dropdown-btn{padding:8px 12px}
+.filter-dropdown-btn .fdd-label{line-height:1.6;padding:1px 0}
+/* ช่องตัวเลข (จำนวนเงิน, ราคา, ลิตร, งบ, ปี): กระชับพอดีตัวเลข */
+.field input[type="number"],.ny-year-input{line-height:1.4;min-height:40px;padding:6px 14px}
+.ny-input{line-height:1.4;min-height:36px}
+/* ป้ายชื่อช่อง */
+.field{gap:4px}
+.field label,.login-field label,.imp-label,.card-label,.stat-label,.th,.r-sum-label{line-height:1.6}
+
+/* ── Bottom-sheet picker ── */
+.bs-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}
+.bs-sh{background:var(--surface);color:var(--text);width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.4);overflow:hidden}
+@media(min-width:700px){.bs-ov{align-items:center}.bs-sh{border-radius:18px;max-height:78vh}}
+.bs-hd{padding:18px 18px 12px;border-bottom:1px solid var(--border)}
+.bs-title{font-size:17px;font-weight:700;color:var(--text-bright);line-height:1.8;margin-bottom:6px}
+.bs-sr{display:flex;gap:10px;align-items:center}
+.bs-q{flex:1;min-width:0;background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;color:var(--text-bright);font:inherit;font-size:15px;line-height:2.1;min-height:46px;padding:4px 14px;outline:none}
+.bs-q:focus{border-color:var(--blue)}
+.bs-q::placeholder{color:var(--text3);line-height:2}
+.bs-add{flex:none;background:var(--blue);color:#fff;border:none;border-radius:12px;min-height:46px;padding:0 18px;font:inherit;font-weight:700;cursor:pointer}
+.bs-list{flex:1;overflow-y:auto;min-height:120px}
+.bs-item{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bs-item.on{background:var(--surface2)}
+.bs-item:active{background:var(--surface2)}
+.bs-lb{flex:1;min-width:0;font-size:15px;line-height:1.7;color:var(--text)}
+.bs-del{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-size:15px}
+.bs-empty{padding:28px 18px;text-align:center;color:var(--text2)}
+.bs-ft{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-top:1px solid var(--border)}
+.bs-ft button{background:none;border:none;font:inherit;font-size:15px;font-weight:700;padding:14px 12px;cursor:pointer}
+.bs-clear{color:var(--text2)}
+.bs-done{color:var(--blue)}
+body.bs-open{overflow:hidden}
 </style>
 </head>
 <body>
@@ -925,7 +964,7 @@ input::placeholder,textarea::placeholder{line-height:2.1;overflow:visible!import
         <div class="field">
           <label>สถานีบริการน้ำมัน</label>
           <select class="fuel-select" id="fuel-station" onchange="onFuelStationChange()"></select>
-          <div style="text-align:right;margin-top:4px"><button type="button" onclick="deleteFuelStation()" style="background:none;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer;padding:2px 0;font-family:inherit">🗑 ลบสถานีที่เลือกออกจากรายการ</button></div>
+          <div style="display:none;text-align:right;margin-top:4px"><button type="button" onclick="deleteFuelStation()" style="background:none;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer;padding:2px 0;font-family:inherit">🗑 ลบสถานีที่เลือกออกจากรายการ</button></div>
         </div>
         <div class="field"><label>หมายเหตุเพิ่มเติม (ถ้ามี)</label><input type="text" id="fuel-note" placeholder="ระบุรายละเอียด..."></div>
         <div class="field"><label>ผู้ขอใช้งบ</label><select class="fuel-select" id="fuel-requester"></select></div>
@@ -2538,7 +2577,8 @@ function updateReportPreview(){
   frame.onload = fitReportPreview;
   frame.srcdoc = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
   <style>${REPORT_PRINT_CSS}</style>
-  <style>@media screen{body{background:#f1f5f9}.r-page{margin:12px auto!important;box-shadow:none!important}}</style></head><body>
+  <style>@media screen{body{background:#f1f5f9}.r-page{margin:12px auto!important;box-shadow:none!important}}
+</style></head><body>
   ${r ? r.body : '<div style="text-align:center;padding:60px 20px;color:#94a3b8;font-family:Sarabun,Tahoma,sans-serif">ยังไม่มีข้อมูลบัญชี</div>'}
   </body></html>`;
 }
@@ -3356,8 +3396,7 @@ function buildCustomSelect(selectId, opts) {
 
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
-    renderMenu();
-    fddToggle(btn, menu);
+    openSelectSheet(selectId, opts.title);
   });
 
   wrap.appendChild(btn);
@@ -3376,6 +3415,87 @@ function syncCustomSelect(selectId) {
   if (label) label.textContent = opt ? opt.textContent : '';
 }
 window.syncCustomSelect = syncCustomSelect;
+
+
+// ══════════════════════════ Bottom-sheet picker (หน้าตาแบบ ค้นหา + รายการ + Clear/Done) ══════════════════════════
+(function(){
+  let ov=null, curId=null, q='';
+  function ensure(){
+    if(ov) return;
+    ov=document.createElement('div'); ov.className='bs-ov'; ov.style.display='none';
+    ov.innerHTML='<div class="bs-sh" role="dialog">'
+      +'<div class="bs-hd"><div class="bs-title"></div>'
+      +'<div class="bs-sr"><input class="bs-q" type="text" autocomplete="off"><button type="button" class="bs-add">เพิ่ม</button></div></div>'
+      +'<div class="bs-list"></div>'
+      +'<div class="bs-ft"><button type="button" class="bs-clear">Clear</button><button type="button" class="bs-done">Done</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    ov.querySelector('.bs-done').onclick=close;
+    ov.querySelector('.bs-clear').onclick=function(){
+      const sel=document.getElementById(curId); if(!sel) return;
+      if(sel.options.length && sel.options[0].value===''){ pick(0); }
+    };
+    ov.querySelector('.bs-q').addEventListener('input',function(){ q=this.value; render(); });
+    ov.querySelector('.bs-add').onclick=addStation;
+    ov.querySelector('.bs-list').addEventListener('click',function(e){
+      const del=e.target.closest('.bs-del');
+      if(del){ e.stopPropagation(); delStation(del.dataset.v); return; }
+      const it=e.target.closest('.bs-item'); if(it) pick(parseInt(it.dataset.i,10));
+    });
+  }
+  function close(){ if(ov) ov.style.display='none'; document.body.classList.remove('bs-open'); curId=null; }
+  function pick(idx){
+    const sel=document.getElementById(curId); if(!sel) return;
+    if(sel.selectedIndex!==idx){ sel.selectedIndex=idx; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+    syncCustomSelect(sel.id); close();
+  }
+  function isStation(){ return curId==='fuel-station'; }
+  function addStation(){
+    if(!isStation()) return;
+    const name=ov.querySelector('.bs-q').value.trim(); if(!name) return;
+    const list=loadFuelStations(); if(!list.includes(name)){ list.push(name); saveFuelStations(list); }
+    renderFuelStationOptions(name); close();
+  }
+  function delStation(v){
+    if(!confirm('ลบ "'+v+'" ออกจากรายการสถานี?\n(ใบตัดงบที่บันทึกไปแล้วไม่ได้รับผลกระทบ)')) return;
+    const sel=document.getElementById(curId); const cur=sel?sel.value:'';
+    saveFuelStations(loadFuelStations().filter(n=>n!==v));
+    renderFuelStationOptions(cur===v?'':cur); render();
+  }
+  function render(){
+    const sel=document.getElementById(curId); if(!sel) return;
+    const list=ov.querySelector('.bs-list'); list.innerHTML='';
+    const kw=q.trim().toLowerCase(); let n=0;
+    Array.from(sel.options).forEach(function(o,i){
+      if(o.value==='__add__') return;
+      if(kw && o.textContent.toLowerCase().indexOf(kw)<0) return;
+      n++;
+      const it=document.createElement('div'); it.className='bs-item'+(i===sel.selectedIndex?' on':''); it.dataset.i=i;
+      const r=document.createElement('span'); r.className='filter-radio'+(i===sel.selectedIndex?' checked':'');
+      const t=document.createElement('span'); t.className='bs-lb'; t.textContent=o.textContent;
+      it.appendChild(r); it.appendChild(t);
+      if(isStation() && o.value){ const d=document.createElement('button'); d.type='button'; d.className='bs-del'; d.dataset.v=o.value; d.textContent='🗑'; it.appendChild(d); }
+      list.appendChild(it);
+    });
+    if(!n){ const e=document.createElement('div'); e.className='bs-empty'; e.textContent=isStation()?'ไม่พบรายการ — พิมพ์ชื่อแล้วกด "เพิ่ม"':'ไม่พบรายการ'; list.appendChild(e); }
+  }
+  window.openSelectSheet=function(id,title){
+    ensure(); curId=id; q='';
+    const sel=document.getElementById(id); if(!sel) return;
+    const fld=sel.closest('.field')||sel.parentElement;
+    const lab=fld&&fld.querySelector('label');
+    let t=title||(lab?lab.textContent:'')||'เลือกรายการ';
+    t=t.replace(/\(.*?\)/g,'').trim()||'เลือกรายการ';
+    ov.querySelector('.bs-title').textContent=t;
+    const inp=ov.querySelector('.bs-q'); inp.value='';
+    const st=isStation(); const many=sel.options.length>7;
+    ov.querySelector('.bs-sr').style.display=(st||many)?'flex':'none';
+    ov.querySelector('.bs-add').style.display=st?'':'none';
+    inp.placeholder=st?'ค้นหา หรือพิมพ์ชื่อสถานีใหม่...':'ค้นหา...';
+    ov.querySelector('.bs-clear').style.visibility=(sel.options.length&&sel.options[0].value==='')?'visible':'hidden';
+    render(); ov.style.display='flex'; document.body.classList.add('bs-open');
+  };
+})();
 
 buildCustomSelect('year-badge', { wrapClass: 'year-badge-wrap', btnClass: 'year-badge-btn' });
 buildCustomSelect('ym-select');
