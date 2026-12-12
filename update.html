@@ -133,11 +133,11 @@ body {
 
 .repair-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 .field-group { margin-bottom: 20px; }
-.field-label { font-size:13px; font-weight: 600; color: var(--text2); margin-bottom: 9px; line-height:1.9; }
+.field-label { font-size:13px; font-weight: 600; color: var(--text2); margin-bottom: 9px; line-height:1.5; }
 
 .custom-input {
   width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
-  font-family: var(--sans); font-size:14px; padding: 11px 13px; border-radius: 9px;
+  font-family: var(--sans); font-size:14px; padding: 8px 13px; border-radius: 9px;
   margin-top: 8px; outline: none;
 }
 .custom-input:focus { border-color: var(--accent); }
@@ -145,7 +145,7 @@ body {
 
 .select-input {
   width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
-  font-family: var(--sans); font-size:14px; padding: 11px 13px; border-radius: 9px;
+  font-family: var(--sans); font-size:14px; padding: 8px 13px; border-radius: 9px;
   outline: none; appearance: none;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9bdd1' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
   background-repeat: no-repeat; background-position: right 13px center;
@@ -157,7 +157,7 @@ body {
 /* ===== Picker box (สรุปรายการที่เลือก, แตะเพื่อเปิด popup) ===== */
 .picker-box {
   border: 1px solid var(--border); background: var(--surface2); border-radius: 10px;
-  padding: 13px 15px; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 15px; display: flex; align-items: center; justify-content: space-between;
   cursor: pointer; gap: 10px; transition: border-color 0.15s ease;
 }
 .picker-box:active { border-color: var(--accent); }
@@ -194,7 +194,7 @@ body {
 }
 .popup-sheet.show { display: flex; }
 .popup-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.popup-title { font-size:16px; font-weight: 700; margin-bottom: 12px; line-height:1.8; }
+.popup-title { font-size:16px; font-weight: 700; margin-bottom: 12px; line-height:1.5; }
 .popup-search-row { display: flex; gap: 8px; }
 .popup-search {
   flex: 1; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
@@ -325,11 +325,11 @@ body {
 
 /* ── Thai marks fix: ไม้เอก/ไม้โท/สระล่าง ไม่ถูกตัดใน input และ placeholder ── */
 input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea {
-  line-height: 2;
+  line-height: 1.6;
 }
-input[type="text"], input[type="search"], input[type="tel"], input:not([type]) { min-height: 48px; }
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]) { min-height: 44px; }
 input::placeholder, textarea::placeholder {
-  line-height: 2; overflow: visible !important; text-overflow: clip;
+  line-height: 1.6; overflow: visible !important; text-overflow: clip;
 }
 </style>
 </head>
