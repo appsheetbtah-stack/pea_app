@@ -170,14 +170,14 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
 .filter-dropdown-wrap { position:relative; }
 .filter-dropdown-btn {
   width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
-  padding:9px 14px; border-radius:8px; border:1px solid var(--border);
+  padding:7px 14px; border-radius:8px; border:1px solid var(--border);
   background:var(--surface2); color:var(--text); font-family:var(--sans);
-  font-size:13.5px; font-weight:600; cursor:pointer; line-height:1.9;
+  font-size:13.5px; font-weight:600; cursor:pointer; line-height:1.6;
 }
 .filter-dropdown-btn.open { border-color:var(--accent); color:var(--accent); }
 .filter-dropdown-btn .filter-caret { font-size:11px; color:var(--text2); transition:transform .15s; flex-shrink:0; }
 .filter-dropdown-btn.open .filter-caret { color:var(--accent); transform:rotate(180deg); }
-.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.9; padding:3px 0; }
+.filter-dropdown-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.6; padding:1px 0; }
 .filter-count-badge {
   font-family:var(--mono); font-size:12px; background:var(--accent); color:#0f1923;
   border-radius:10px; padding:1px 7px; margin-left:6px; font-weight:700;
@@ -249,8 +249,8 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
   outline:none; width:100%;
 }
 .search-input:focus { border-color:var(--accent); }
-.search-input { padding:12px 14px; font-size:16px; line-height:2; min-height:52px; }
-.search-input::placeholder { line-height:2; overflow:visible !important; text-overflow:clip; }
+.search-input { padding:8px 14px; font-size:16px; line-height:1.6; min-height:44px; }
+.search-input::placeholder { line-height:1.6; overflow:visible !important; text-overflow:clip; }
 
 .result-bar {
   display:flex; align-items:center; justify-content:space-between;
@@ -363,8 +363,8 @@ tr.active-row td { background:rgba(245,166,35,.1); }
 body.pick-mode .tab-pane, body.pick-mode .map-pane { bottom:calc(var(--botnav) + 54px); }
 body.pick-mode #btn-tab-dashboard { display:none; }
 /* Thai marks: input ทั่วไป */
-input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height:2; }
-input::placeholder, textarea::placeholder { line-height:2; overflow:visible !important; text-overflow:clip; }
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height:1.6; }
+input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !important; text-overflow:clip; }
 </style>
 </head>
 <body>
