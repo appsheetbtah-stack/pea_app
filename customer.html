@@ -158,8 +158,8 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .search-bar-wrap { display:flex; gap:8px; }
 .search-input {
   flex:1; background:var(--surface); border:1px solid var(--border);
-  border-radius:8px; padding:12px 14px; color:var(--text);
-  font-family:var(--sans); font-size:16px; line-height:2; min-height:52px; outline:none; transition:border-color .15s;
+  border-radius:8px; padding:8px 14px; color:var(--text);
+  font-family:var(--sans); font-size:16px; line-height:1.6; min-height:44px; outline:none; transition:border-color .15s;
 }
 .search-input:focus { border-color:var(--accent); }
 .search-input-box { position:relative; flex:1; display:flex; min-width:0; }
@@ -167,7 +167,7 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 /* placeholder จริงของ input ถูกตัดวรรณยุกต์ (overflow:hidden) จึงใช้ข้อความซ้อนทับแทน */
 .search-ph {
   position:absolute; left:15px; right:14px; top:50%; transform:translateY(-50%);
-  color:var(--text2); font-family:var(--sans); font-size:16px; line-height:2.2;
+  color:var(--text2); font-family:var(--sans); font-size:16px; line-height:1.6;
   pointer-events:none; white-space:nowrap; overflow:visible; display:none;
 }
 .search-input:placeholder-shown + .search-ph { display:block; }
