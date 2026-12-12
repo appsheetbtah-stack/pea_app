@@ -33,8 +33,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15
 .modal{background:var(--bg);width:100%;max-width:560px;max-height:94vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
 .mh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;line-height:1.9}
 .mb{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}.mf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border)}
-.lab{display:block;font-size:13px;color:var(--text2);margin-bottom:3px;line-height:1.9}
-.f{width:100%;padding:10px 10px;line-height:2.1;min-height:52px;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
+.lab{display:block;font-size:13px;color:var(--text2);margin-bottom:3px;line-height:1.6}
+.f{width:100%;padding:8px 10px;line-height:1.6;min-height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
 .row{display:flex;gap:6px;align-items:center}.blk{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .eq{background:var(--surface2);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .q{width:70px;flex:none;text-align:center}
@@ -50,9 +50,43 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15
 .toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:200;display:none;font-size:14px}
 @media print{.top,.bnav,.fab,.seg,.nonprint{display:none!important}#app{position:static}}
 /* Thai marks: กฎ input/textarea/select ทั่วไป + placeholder */
-input.f,textarea.f{line-height:2.1}
-select.f{line-height:1.9}
-input::placeholder,textarea::placeholder{line-height:2.1;overflow:visible!important;text-overflow:clip}
+input.f,textarea.f{line-height:1.6}
+select.f{line-height:1.6}
+input::placeholder,textarea::placeholder{line-height:1.6;overflow:visible!important;text-overflow:clip}
+/* ช่องตัวเลข (พิกัด, จำนวน): กระชับพอดีตัวเลข */
+#pl-ll,input.f.q{min-height:38px;padding:6px 10px;line-height:1.4}
+/* ระยะห่างระหว่างอุปกรณ์แต่ละชิ้น + ปุ่ม − / + ข้างช่องจำนวน */
+#eq{display:flex;flex-direction:column;gap:14px}
+#eq .eq{padding:10px;gap:10px}
+.qb{width:38px;height:38px;padding:0;font-size:20px;line-height:1;text-align:center}
+/* ปุ่มเลือกรายการ (แทน select) */
+.pkbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer;color:var(--text)}
+.pkbtn::after{content:'▾';font-size:12px;color:var(--text2);flex:none}
+.pkbtn.empty{color:var(--text2)}.pkbtn .pkt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.row>.pkbtn{flex:1;min-width:0}
+.pk-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:600}.pk-ov.on{display:block}
+.pk-sh{display:none;position:fixed;left:0;right:0;bottom:0;top:8%;background:var(--surface);border-radius:18px 18px 0 0;z-index:601;flex-direction:column;max-width:460px;margin:0 auto}.pk-sh.on{display:flex}
+.pk-hd{padding:18px 18px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.pk-title{font-size:16px;font-weight:700;margin-bottom:12px;line-height:1.6}
+.pk-sr{display:flex;gap:8px}
+.pk-q{flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:14px;line-height:1.6;padding:9px 14px;border-radius:10px;outline:none}
+.pk-q:focus{border-color:var(--accent)}
+.pk-add{flex:none;background:var(--accent);color:#000;border:none;font-size:13.5px;font-weight:700;padding:0 16px;border-radius:10px;cursor:pointer}
+.pk-list{flex:1;overflow-y:auto;padding:6px 0;-webkit-overflow-scrolling:touch}
+.pk-item{display:flex;align-items:center;gap:14px;padding:14px 18px;cursor:pointer;border-bottom:1px solid var(--border)}
+.pk-item:active{background:var(--surface2)}.pk-item.on{background:rgba(245,166,35,.08)}
+.pk-cb{width:22px;height:22px;border:2px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px;color:#000}
+.pk-item.on .pk-cb{background:var(--accent);border-color:var(--accent)}
+.pk-lb{font-size:14.5px;flex:1;line-height:1.6}
+.pk-mv{flex:none;width:38px;height:38px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pk-mv:disabled{opacity:.3;cursor:default}
+.pk-item .pk-mv+.pk-mv{margin-left:-6px}
+.pk-del{flex:none;width:38px;height:38px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--red);font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pk-del:active{border-color:var(--red)}
+.pk-empty{padding:24px 18px;color:var(--text2);font-size:13.5px;text-align:center}
+.pk-ft{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-top:1px solid var(--border);flex-shrink:0}
+.pk-clear{color:var(--text2);font-size:14px;background:none;border:none;cursor:pointer;padding:8px}
+.pk-done{color:var(--accent);font-size:15px;font-weight:700;background:none;border:none;cursor:pointer;padding:8px}
 </style></head>
 <body>
 <div class="top"><button class="btn" onclick="location.href='survey-hub.html'">← กลับ</button><b>🛠️ ซ่อมบำรุงระบบจำหน่าย</b><span id="sync">เชื่อมต่อ…</span></div>
@@ -64,9 +98,9 @@ input::placeholder,textarea::placeholder{line-height:2.1;overflow:visible!import
  <div class="mh"><span id="pl-h">เพิ่มแผนงาน</span><button class="btn" onclick="closeM('m-plan')">✕</button></div>
  <div class="mb">
   <div class="blk"><b>🔌 อุปกรณ์ในระบบจำหน่าย</b><div id="eqp"></div><button class="btn blue" onclick="pickEquip()">🔎 เลือกจากแอป "อุปกรณ์ในระบบจำหน่าย"</button></div>
-  <div><label class="lab">ประเภทงาน *</label><div class="row"><select class="f" id="pl-type"></select><button class="btn blue" onclick="addType()">＋ เพิ่ม</button></div></div>
-  <div><label class="lab">ชื่องาน / ตำแหน่งที่พบ * <span class="sub">(เว้นว่างได้ถ้าเลือกอุปกรณ์แล้ว)</span></label><input class="f" id="pl-title" placeholder="เช่น หม้อแปลงหน้าวัด บ.หนองไผ่ ฟิวส์ขาด"></div>
-  <div><label class="lab">ฟีดเดอร์ / รหัสอุปกรณ์</label><input class="f" id="pl-area" placeholder="เช่น LKA02VF-04"></div>
+  <div><label class="lab">ประเภทงาน *</label><select class="f" id="pl-type" hidden></select><button type="button" class="f pkbtn" id="pl-type-b" onclick="openPk('pl-type','ประเภทงาน')"></button></div>
+  <div><label class="lab">PEA No. / ขนาด kVA * <span class="sub">(ดึงจากอุปกรณ์ที่เลือก แก้ไขเองได้)</span></label><input class="f" id="pl-title" placeholder="เช่น 40-018967 / 30 kVA"></div>
+  <div><label class="lab">สถานที่ติดตั้ง <span class="sub">(ดึงจากอุปกรณ์ที่เลือก แก้ไขเองได้)</span></label><input class="f" id="pl-area" placeholder="เช่น DCCบ้านประดา ม.8 ต.บึงกอก"></div>
   <div><label class="lab">พิกัด (Lat, Long) <span class="sub">(ดึงจากอุปกรณ์ที่เลือก แก้ไขเองได้)</span></label><input class="f" id="pl-ll" placeholder="16.8211, 100.2659" inputmode="decimal"></div>
   <div class="blk"><b>🧰 อุปกรณ์ที่จะซ่อม / เปลี่ยน</b><div id="eq"></div><button class="btn" onclick="addEq()">＋ เพิ่มแถวอุปกรณ์</button></div>
   <div class="blk"><b>📷 รูปถ่าย</b><img id="prev" style="max-width:100%;border-radius:8px;display:none"><div class="row"><button class="btn blue" onclick="$('in-cam').click()">ถ่ายรูป</button><button class="btn" onclick="$('in-gal').click()">เลือกรูป</button><button class="btn dang" id="ph-del" style="display:none" onclick="setPhoto('')">ลบรูป</button></div>
@@ -82,12 +116,19 @@ input::placeholder,textarea::placeholder{line-height:2.1;overflow:visible!import
  <div class="mb">
   <div><label class="lab">วันที่</label><input class="f" type="date" id="bk-date" onchange="friChk()"></div>
   <button class="btn blue" id="bk-anchor" style="display:none" onclick="setAnchor()">🚚 ตั้งเป็นศุกร์ที่ได้รถ (สลับสัปดาห์)</button>
-  <div><label class="lab">ใช้รถทำอะไร</label><div class="row"><select class="f" id="bk-use" onchange="useChg()"></select><button class="btn blue" onclick="addUse()">＋ เพิ่ม</button></div></div>
+  <div><label class="lab">ใช้รถทำอะไร</label><select class="f" id="bk-use" hidden onchange="useChg()"></select><button type="button" class="f pkbtn" id="bk-use-b" onclick="openPk('bk-use','ใช้รถทำอะไร')"></button></div>
   <div class="blk" id="bk-plans-b"><b>เลือกแผนงานที่จะทำในวันนั้น</b><div id="bk-plans"></div></div>
   <div><label class="lab">หมายเหตุ</label><textarea class="f" id="bk-note" rows="2" placeholder="เช่น ตัดต้นไม้ ถ.หลัก บ.ทุ่งแม่ลับ"></textarea></div>
  </div>
  <div class="mf"><button class="btn dang" id="bk-del" style="display:none" onclick="delBk()">ลบ</button><button class="btn pri" onclick="saveBk()">บันทึก</button></div>
 </div></div>
+<div class="pk-ov" id="pk-ov" onclick="closePk()"></div>
+<div class="pk-sh" id="pk-sh">
+ <div class="pk-hd"><div class="pk-title" id="pk-title">เลือกรายการ</div>
+  <div class="pk-sr"><input type="text" class="pk-q" id="pk-q" placeholder="ค้นหา หรือพิมพ์รายการใหม่..." oninput="renderPk()" autocomplete="off"><button type="button" class="pk-add" onclick="pkAdd()">เพิ่ม</button></div></div>
+ <div class="pk-list" id="pk-list"></div>
+ <div class="pk-ft"><button type="button" class="pk-clear" onclick="pkClear()">Clear</button><button type="button" class="pk-done" onclick="closePk()">Done</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -161,27 +202,52 @@ function renderPlans(){
   return '<div class="card'+(p.done?' done':'')+'" onclick="openPlan(\''+p.id+'\')">'+(p.photo?'<img class="thumb" src="'+p.photo+'">':'<div class="thumb no">🛠️</div>')+
   '<div class="grow"><b>'+(p.done?'✅ ':'')+esc(p.title)+'</b><div class="sub">'+esc(p.type)+(p.area?' · '+esc(p.area):'')+'</div>'+eqs+eq+'</div></div>'}).join('')+'</div>';
 }
-function fillSel(id,arr,val,ph){$(id).innerHTML=(ph?'<option value="">'+ph+'</option>':'')+arr.map(x=>'<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>').join('')}
-window.addType=()=>{const n=(prompt('ชื่อประเภทงานใหม่')||'').trim();if(!n)return;if(!CFG.types.includes(n))CFG.types=[...CFG.types,n];saveCfg();fillSel('pl-type',CFG.types,n)};
+function fillSel(id,arr,val,ph){$(id).innerHTML=(ph?'<option value="">'+ph+'</option>':'')+arr.map(x=>'<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>').join('');pkLabel(id)}
+function pkLabel(id){const s=$(id),b=$(id+'-b');if(!s||!b)return;const o=s.selectedIndex>=0?s.options[s.selectedIndex]:null,has=!!(o&&o.value!=='');
+ b.classList.toggle('empty',!has);b.innerHTML='<span class="pkt">'+esc(has?o.text:(id.indexOf('eqs')===0?'— เลือกอุปกรณ์ —':'— เลือก —'))+'</span>'}
+/* ── ตัวเลือกแบบหน้าต่าง (แทนดรอปดาวน์ของระบบ) ── */
+let pk=null;
+const pkOpts=()=>[...pk.sel.options].filter(o=>o.value!=='').map(o=>o.value);
+window.openPk=(id,title)=>{pk={id,sel:$(id)};$('pk-title').textContent=title;$('pk-q').value='';renderPk();$('pk-ov').classList.add('on');$('pk-sh').classList.add('on')};
+window.closePk=()=>{$('pk-ov').classList.remove('on');$('pk-sh').classList.remove('on');pk=null};
+function pkTools(x){if(pk.id.indexOf('eqs')!==0)return '';const oc=orderedCats(),i=oc.indexOf(x);let h='';
+ if(i>=0)h+='<button type="button" class="pk-mv" data-n="'+esc(x)+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="เลื่อนขึ้น">▲</button><button type="button" class="pk-mv" data-n="'+esc(x)+'" data-d="1"'+(i===oc.length-1?' disabled':'')+' aria-label="เลื่อนลง">▼</button>';
+ return h+'<button type="button" class="pk-del" data-d="'+esc(x)+'" aria-label="ลบตัวเลือก">🗑</button>'}
+window.renderPk=()=>{if(!pk)return;const raw=$('pk-q').value.trim(),q=raw.toLowerCase(),cur=pk.sel.value,list=pkOpts().filter(x=>!q||x.toLowerCase().includes(q));
+ $('pk-list').innerHTML=list.length?list.map(x=>'<div class="pk-item'+(x===cur?' on':'')+'" data-v="'+esc(x)+'"><div class="pk-cb">'+(x===cur?'✓':'')+'</div><div class="pk-lb">'+esc(x)+'</div>'+pkTools(x)+'</div>').join(''):'<div class="pk-empty">ไม่พบรายการ'+(raw?' — กดปุ่ม "เพิ่ม" ด้านบนเพื่อเพิ่ม "'+esc(raw)+'"':'')+'</div>'};
+function pkSet(v){const s=pk.sel,id=pk.id;s.value=v;s.dispatchEvent(new Event('change'));pkLabel(id);closePk()}
+window.pkClear=()=>{if(pk)pkSet('')};
+window.pkAdd=()=>{const n=$('pk-q').value.trim();if(!n)return toast('พิมพ์ชื่อรายการที่จะเพิ่ม');const id=pk.id;closePk();
+ if(id==='pl-type')addType(n);else if(id==='bk-use')addUse(n);else if(id.indexOf('eqs')===0)addPart(+id.slice(3),n)};
+document.addEventListener('click',e=>{if(!pk||!e.target.closest)return;
+ const m=e.target.closest('#pk-list .pk-mv');if(m){e.stopPropagation();if(moveOpt(m.dataset.n,+m.dataset.d)){pk.sel=$(pk.id);renderPk()}return}
+ const d=e.target.closest('#pk-list .pk-del');if(d){e.stopPropagation();if(delOpt(d.dataset.d)){pk.sel=$(pk.id);pkLabel(pk.id);renderPk()}return}
+ const it=e.target.closest('#pk-list .pk-item');if(it)pkSet(it.dataset.v)});
+window.addType=nm=>{const n=(nm||prompt('ชื่อประเภทงานใหม่')||'').trim();if(!n)return;if(!CFG.types.includes(n))CFG.types=[...CFG.types,n];saveCfg();fillSel('pl-type',CFG.types,n)};
 window.openPlan=id=>{
  cur=id?PLANS.find(p=>p.id===id):null;const p=cur||{};
  $('pl-h').textContent=cur?'แก้ไขแผนงาน':'เพิ่มแผนงาน';fillSel('pl-type',CFG.types,p.type);
- $('pl-title').value=p.title||'';$('pl-area').value=p.area||'';equips=JSON.parse(JSON.stringify(p.equips||[]));$('pl-ll').value=p.lat!=null?p.lat+', '+p.lng:eqLL();drawEqp();$('pl-note').value=p.note||'';$('pl-done').checked=!!p.done;
+ equips=JSON.parse(JSON.stringify(p.equips||[]));$('pl-title').value=autoTitle(p.title||'',equips[0]);$('pl-area').value=autoPlace(p.area||'',equips[0]);$('pl-ll').value=p.lat!=null?p.lat+', '+p.lng:eqLL();drawEqp();$('pl-note').value=p.note||'';$('pl-done').checked=!!p.done;
  eqRows=JSON.parse(JSON.stringify(p.items||[]));if(!eqRows.length)eqRows=[{cat:'',item:'',qty:1}];drawEq();setPhoto(p.photo||'');
  $('pl-del').style.display=cur?'':'none';openM('m-plan')};
-function allCats(){return Object.keys(CFG.cats||{})}
+/* ลำดับอุปกรณ์: เก็บใน CFG.catOrder (Firestore ไม่รักษาลำดับ key ของ map) */
+function orderedCats(){const k=Object.keys(CFG.cats||{}),o=(CFG.catOrder||[]).filter(x=>k.includes(x));return [...o,...k.filter(x=>!o.includes(x))]}
+function allCats(){return orderedCats()}
 function drawEq(){$('eq').innerHTML=eqRows.map((r,i)=>{
  const opts=allCats();if(r.item&&!opts.includes(r.item))opts.push(r.item);
- return '<div class="eq"><div class="row"><select class="f" onchange="eqRows['+i+'].item=this.value"><option value="">— เลือกอุปกรณ์ —</option>'+opts.map(c=>'<option'+(c===r.item?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button class="btn blue" onclick="addPart('+i+')">＋ เพิ่ม</button><button class="btn dang" onclick="delPart('+i+')">🗑</button></div>'+
- '<div class="row"><span class="sub">จำนวน</span><input class="f q" type="number" min="1" inputmode="numeric" value="'+esc(r.qty)+'" oninput="eqRows['+i+'].qty=this.value"><span class="grow"></span><button class="btn dang" onclick="delEq('+i+')">ลบแถว</button></div></div>'}).join('')}
+ return '<div class="eq"><div class="row"><select class="f" id="eqs'+i+'" hidden onchange="eqRows['+i+'].item=this.value"><option value="">— เลือกอุปกรณ์ —</option>'+opts.map(c=>'<option'+(c===r.item?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button type="button" class="f pkbtn'+(r.item?'':' empty')+'" id="eqs'+i+'-b" onclick="openPk(\'eqs'+i+'\',\'อุปกรณ์ที่จะซ่อม / เปลี่ยน\')"><span class="pkt">'+esc(r.item||'— เลือกอุปกรณ์ —')+'</span></button></div>'+
+ '<div class="row"><span class="sub">จำนวน</span><button type="button" class="btn qb" onclick="eqStep('+i+',-1,this)">−</button><input class="f q" type="number" min="1" inputmode="numeric" value="'+esc(r.qty)+'" oninput="eqRows['+i+'].qty=this.value"><button type="button" class="btn qb" onclick="eqStep('+i+',1,this)">+</button><span class="grow"></span><button class="btn dang" onclick="delEq('+i+')">ลบแถว</button></div></div>'}).join('')}
 window.eqRows=null;Object.defineProperty(window,'eqRows',{get:()=>eqRows,set:v=>{eqRows=v}});
+window.eqStep=(i,d,b)=>{const inp=b.parentNode.querySelector('input'),v=Math.max(1,(parseInt(inp.value,10)||1)+d);inp.value=v;eqRows[i].qty=v};
 window.addEq=()=>{eqRows.push({cat:'',item:'',qty:1});drawEq()};window.delEq=i=>{eqRows.splice(i,1);if(!eqRows.length)eqRows.push({cat:'',item:'',qty:1});drawEq()};
-window.addPart=i=>{const n=(prompt('ชื่ออุปกรณ์ใหม่')||'').trim();if(!n)return;CFG.cats={...CFG.cats};if(!CFG.cats[n])CFG.cats[n]=[];saveCfg();eqRows[i].item=n;drawEq()};
+window.addPart=(i,nm)=>{const n=(nm||prompt('ชื่ออุปกรณ์ใหม่')||'').trim();if(!n)return;CFG.cats={...CFG.cats};if(!CFG.cats[n])CFG.cats[n]=[];saveCfg();eqRows[i].item=n;drawEq()};
+window.moveOpt=(n,d)=>{const a=orderedCats(),i=a.indexOf(n),j=i+d;if(i<0||j<0||j>=a.length)return false;[a[i],a[j]]=[a[j],a[i]];CFG.catOrder=a;saveCfg();drawEq();return true};
+window.delOpt=n=>{if(!confirm('ลบ "'+n+'" ออกจากตัวเลือก?\n(แผนงานที่บันทึกไว้แล้วไม่ถูกลบ)'))return false;CFG.cats={...CFG.cats};delete CFG.cats[n];saveCfg();eqRows.forEach(r=>{if(r.item===n)r.item=''});drawEq();return true};
 window.delPart=i=>{const n=eqRows[i].item;if(!n)return toast('เลือกอุปกรณ์ที่จะลบก่อน');if(!confirm('ลบ "'+n+'" ออกจากตัวเลือก?\n(แผนงานที่บันทึกไว้แล้วไม่ถูกลบ)'))return;CFG.cats={...CFG.cats};delete CFG.cats[n];saveCfg();eqRows.forEach(r=>{if(r.item===n)r.item=''});drawEq()};
 function setPhoto(d){photo=d;$('prev').style.display=d?'block':'none';if(d)$('prev').src=d;$('ph-del').style.display=d?'':'none'}window.setPhoto=setPhoto;
 window.upload=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setPhoto(c.toDataURL('image/jpeg',.6))};im.src=URL.createObjectURL(f)};
 window.savePlan=async()=>{
- const e0=equips[0],title=$('pl-title').value.trim()||(e0?e0.label+' '+e0.id:''),type=$('pl-type').value;if(!title||!type)return toast('กรอกประเภทงานและชื่องาน หรือเลือกอุปกรณ์');
+ const e0=equips[0],title=$('pl-title').value.trim()||eqTitle(e0),type=$('pl-type').value;if(!title||!type)return toast('กรอกประเภทงานและชื่องาน หรือเลือกอุปกรณ์');
  const m=$('pl-ll').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/),ll=equips.find(e=>e.la!=null&&e.ln!=null),id=cur?cur.id:uid();
  const items=eqRows.filter(r=>r.item).map(r=>({cat:r.cat,item:r.item,qty:Number(r.qty)||1}));
  const o={id,type,title,area:$('pl-area').value.trim(),equips,lat:m?+m[1]:ll?ll.la:null,lng:m?+m[2]:ll?ll.ln:null,items,photo,note:$('pl-note').value.trim(),done:$('pl-done').checked,createdAt:cur?cur.createdAt:Date.now(),updatedAt:Date.now()};
@@ -207,7 +273,7 @@ function renderCal(){
  (Object.keys(tot).length?'<div><b>อุปกรณ์รวมตามแผนที่ผูกไว้</b><br>'+Object.entries(tot).map(([k,v])=>'<span class="chip">'+esc(k)+' × '+v+'</span>').join('')+'</div>':'')+'</div></div>'}
 window.setMode=m=>{mode=m;render()};window.navM=d=>{vm=new Date(vm.getFullYear(),vm.getMonth()+d*(mode==='month'?1:3),1);render()};
 function fillUse(v){fillSel('bk-use',CFG.uses,v)}
-window.addUse=()=>{const n=(prompt('ชื่องานใหม่ที่ใช้รถกระเช้า')||'').trim();if(!n)return;if(!CFG.uses.includes(n))CFG.uses=[...CFG.uses,n];saveCfg();fillUse(n);useChg()};
+window.addUse=nm=>{const n=(nm||prompt('ชื่องานใหม่ที่ใช้รถกระเช้า')||'').trim();if(!n)return;if(!CFG.uses.includes(n))CFG.uses=[...CFG.uses,n];saveCfg();fillUse(n);useChg()};
 window.useChg=()=>{$('bk-plans-b').style.display=$('bk-use').value==='ซ่อมบำรุง'?'':'none'};
 window.friChk=()=>{const v=$('bk-date').value;$('bk-anchor').style.display=v&&new Date(v+'T00:00:00').getDay()===5?'':'none'};
 window.setAnchor=()=>{CFG.anchor=$('bk-date').value;saveCfg();toast('ตั้งศุกร์ที่ได้รถแล้ว');render()};
@@ -220,6 +286,11 @@ window.saveBk=()=>{const date=$('bk-date').value;if(!date)return toast('เล�
  const use=$('bk-use').value,id=curBk?curBk.id:uid(),planIds=use==='ซ่อมบำรุง'?[...$('bk-plans').querySelectorAll('input:checked')].map(x=>x.value):[];
  closeM('m-bk');setDoc(doc(db,'dm_cal',id),{id,date,use,planIds,note:$('bk-note').value.trim(),updatedAt:Date.now()}).catch(()=>toast('บันทึกไม่สำเร็จ'))};
 window.delBk=()=>{if(!curBk||!confirm('ลบแผนนี้?'))return;closeM('m-bk');deleteDoc(doc(db,'dm_cal',curBk.id))};
+const eqTitle=e=>e?(String(e.id||'')+(e.kva?' / '+e.kva+' kVA':'')):'';
+const eqPlace=e=>e&&e.loc?String(e.loc):'';
+/* ถ้าช่องว่าง หรือยังเป็นค่าเดิมที่ระบบเคยเติมให้ → ใช้ค่าใหม่จากอุปกรณ์ ไม่ทับข้อความที่ผู้ใช้พิมพ์เอง */
+const autoTitle=(v,e)=>e&&(!v||v===e.label+' '+e.id)?eqTitle(e):(v||'');
+const autoPlace=(v,e)=>e&&(!v||v===e.fd)?(eqPlace(e)||v||''):(v||'');
 const eqLL=()=>{const e=equips.find(e=>e.la!=null&&e.ln!=null);return e?e.la+', '+e.ln:''};
 function eqpTxt(e){return esc(e.label)+' '+esc(e.id)+(e.fd?' · '+esc(e.fd):'')+(e.kva?' · '+esc(e.kva)+' kVA':'')}
 function drawEqp(){$('eqp').innerHTML=equips.length?equips.map((e,i)=>'<div class="eq" style="flex-direction:row;align-items:center"><span class="grow">'+eqpTxt(e)+(e.loc?'<div class="sub">'+esc(e.loc)+'</div>':'')+'</div><button class="btn dang" onclick="rmEqp('+i+')">✕</button></div>').join(''):'<div class="sub">ยังไม่ได้เลือกอุปกรณ์</div>'}
@@ -235,7 +306,7 @@ window.pickEquip=()=>{
  cur=d.id?{id:d.id,createdAt:d.createdAt}:null;equips=d.equips||[];
  $('pl-h').textContent=cur?'แก้ไขแผนงาน':'เพิ่มแผนงาน';
  fillSel('pl-type',d.type&&!CFG.types.includes(d.type)?[...CFG.types,d.type]:CFG.types,d.type);
- $('pl-ll').value=picked&&eqLL()?eqLL():(d.ll||eqLL());$('pl-title').value=d.title||'';$('pl-area').value=d.area||(equips[0]&&equips[0].fd)||'';$('pl-note').value=d.note||'';$('pl-done').checked=!!d.done;
+ $('pl-ll').value=picked&&eqLL()?eqLL():(d.ll||eqLL());$('pl-title').value=picked&&equips[0]?eqTitle(equips[0]):autoTitle(d.title||'',equips[0]);$('pl-area').value=picked&&equips[0]?(eqPlace(equips[0])||d.area||''):autoPlace(d.area||'',equips[0]);$('pl-note').value=d.note||'';$('pl-done').checked=!!d.done;
  eqRows=d.eqRows&&d.eqRows.length?d.eqRows:[{cat:'',item:'',qty:1}];drawEq();drawEqp();setPhoto(d.photo||'');
  $('pl-del').style.display=cur?'':'none';openM('m-plan')})();
 render();
