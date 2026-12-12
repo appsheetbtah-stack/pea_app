@@ -111,11 +111,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
 .search-section { padding: 14px 16px 0; }
 .search-input {
   width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  font-family: var(--sans); font-size:16px; line-height:2; min-height:52px; padding: 12px 16px; border-radius: 10px; outline: none;
+  font-family: var(--sans); font-size:16px; line-height:1.6; min-height:44px; padding: 8px 16px; border-radius: 10px; outline: none;
   margin-bottom: 12px;
 }
 .search-input:focus { border-color: var(--accent); }
-.search-input::placeholder { color: var(--text2); line-height:2; overflow: visible !important; text-overflow: clip; }
+.search-input::placeholder { color: var(--text2); line-height:1.6; overflow: visible !important; text-overflow: clip; }
 .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-top: 6px; padding-bottom: 6px; line-height: 1.9; scrollbar-width: none; -ms-overflow-style: none; }
 .filter-row::-webkit-scrollbar { display: none; }
 .filter-btn {
@@ -234,8 +234,8 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); line
 }
 .toast.show { opacity: 1; }
 /* Thai marks: input ทั่วไป */
-input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height: 2; }
-input::placeholder, textarea::placeholder { line-height: 2; overflow: visible !important; text-overflow: clip; }
+input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea { line-height: 1.6; }
+input::placeholder, textarea::placeholder { line-height: 1.6; overflow: visible !important; text-overflow: clip; }
 </style>
 </head>
 <body>
