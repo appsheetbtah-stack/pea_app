@@ -663,10 +663,10 @@ const col=collection(db,'contractJobs'),J=id=>doc(db,'contractJobs',id),ov=$('#o
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const fail=e=>toast('บันทึกไม่สำเร็จ: '+e.message);
 const bd=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return`${+d}/${+m}/${+y+543}`};
-const mine=j=>role==='officer'||j.contractor===me,ym=j=>(j.payDate||'').slice(0,7),ml=k=>k?MN[+k.slice(5)-1]+' '+(+k.slice(0,4)+543):'ใบงานทุกรอบ';
+const mine=j=>role==='officer'||j.contractor===me,gen=j=>mine(j)&&!j.plan,ym=j=>(j.payDate||'').slice(0,7),ml=k=>k?MN[+k.slice(5)-1]+' '+(+k.slice(0,4)+543):'ใบงานทุกรอบ';
 const nav=(j,o)=>{let a=o?[j.oldLat,j.oldLng]:[j.lat,j.lng];if(!a[0]||!a[1])a=o?[j.lat,j.lng]:[j.oldLat,j.oldLng];if(!a[0]||!a[1])return;gnav(a[0],a[1])};
 const srch=j=>!q||[j.name,j.id,j.newNo,j.oldNo,j.phone].some(s=>String(s||'').toLowerCase().includes(q));
-const base=()=>jobs.filter(j=>mine(j)&&(!mo||ym(j)===mo)&&srch(j));
+const base=()=>jobs.filter(j=>gen(j)&&(!mo||ym(j)===mo)&&srch(j));
 const CTL=`<div class="search-box">🔍 <input data-q placeholder="ค้นหาชื่อ เลขมิเตอร์ เลขใบงาน"></div><select class="field-select" data-mo></select><div class="outstanding-banner" data-bn style="background:#e74c3c;color:#fff"></div>`;
 $$('.ctl').forEach(e=>e.innerHTML=CTL);
 const chip=(k,t)=>`<button class="filter-chip${k===flt?' active':''}" data-f="${k}">${t}</button>`;
@@ -676,7 +676,7 @@ $('#lg').innerHTML=Object.keys(ST).map(k=>`<span>${pin(k)}${ST[k].l.split(' ')[0
 function rall(){
  try{rqr()}catch(_){}
  $('#who').textContent=(role==='officer'?'เจ้าหน้าที่':me)+(pend.size?` · ⏳${pend.size}`:'');
- const ms=[...new Set([...jobs.filter(mine).map(ym).filter(Boolean),today().slice(0,7)])].sort().reverse(),o='<option value="">ใบงานทุกรอบ</option>'+ms.map(k=>`<option value="${k}">${ml(k)}</option>`).join('');
+ const ms=[...new Set([...jobs.filter(gen).map(ym).filter(Boolean),today().slice(0,7)])].sort().reverse(),o='<option value="">ใบงานทุกรอบ</option>'+ms.map(k=>`<option value="${k}">${ml(k)}</option>`).join('');
  $$('[data-mo]').forEach(s=>{if(s.dataset.o!==o){s.innerHTML=o;s.dataset.o=o}s.value=mo});
  {const ys=[...new Set([...ms.map(k=>k.slice(0,4)),yr])].sort().reverse(),yo=ys.map(k=>`<option value="${k}">ปี พ.ศ. ${+k+543}</option>`).join('');$$('[data-yr]').forEach(s=>{if(s.dataset.o!==yo){s.innerHTML=yo;s.dataset.o=yo}s.value=yr})}
  $$('[data-q]').forEach(i=>{if(i!==document.activeElement)i.value=q});
@@ -712,7 +712,7 @@ function yearLine(v,y,w){
 }
 let _rz;window.addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>{if(per==='year'&&$('#bty')&&$('#bty').offsetParent)dash()},150)});
 function dash(){
- const y=per==='year'?yr:(mo||today()).slice(0,4),v=jobs.filter(j=>mine(j)&&(per==='month'?(!mo||ym(j)===mo):ym(j).startsWith(y))),n=k=>v.filter(j=>j.status===k).length,t=v.length;
+ const y=per==='year'?yr:(mo||today()).slice(0,4),v=jobs.filter(j=>gen(j)&&(per==='month'?(!mo||ym(j)===mo):ym(j).startsWith(y))),n=k=>v.filter(j=>j.status===k).length,t=v.length;
  $('#dlab').textContent=per==='month'?'เลือกเดือน:':'เลือกปี:';
  $('#pane-dashboard [data-mo]').classList.toggle('select-hidden',per==='year');$('#pane-dashboard [data-yr]').classList.toggle('select-hidden',per!=='year');
  $$('.dash-period-btn').forEach(b=>b.classList.toggle('active',b.dataset.p===per));
@@ -913,7 +913,7 @@ function rateForm(){modal('อัตราค่าจ้างต่อใบ�
 function saveRates(){const v={};Object.keys(TYPES).forEach(k=>v[k]=+$('#r-'+k).value||0);setDoc(doc(db,'contractCfg','rates'),v).catch(fail);toast('บันทึกอัตราแล้ว');close()}
 function repForm(){const t=today();modal('ออกรายงานส่งมอบงานจ้างเหมา',`<div><label class="field-label">งานที่ปฏิบัติตั้งแต่วันที่</label><input class="field-input" id="rf" type="date" value="${t.slice(0,8)}01"></div><div><label class="field-label">ถึงวันที่</label><input class="field-input" id="re" type="date" value="${t}"></div><div class="warn" style="font-weight:400">รวมเฉพาะใบงานที่ปิดงานแล้ว</div>`,'<button class="btn bs" data-a="x">ปิด</button><button class="btn btn-primary" id="rgt">พิมพ์ตาราง</button><button class="btn btn-primary" id="rgp">พิมพ์รูปภาพ</button>')}
 function genReport(mode){const f=$('#rf').value,e=$('#re').value,c=CONTRACTORS[0],ph=mode==='photo';
- const L=jobs.filter(j=>j.status==='closed'&&(!c||j.contractor===c)&&j.workDate>=f&&j.workDate<=e).sort((a,b)=>(a.workDate+a.id).localeCompare(b.workDate+b.id));
+ const L=jobs.filter(j=>!j.plan&&j.status==='closed'&&(!c||j.contractor===c)&&j.workDate>=f&&j.workDate<=e).sort((a,b)=>(a.workDate+a.id).localeCompare(b.workDate+b.id));
  if(!L.length)return toast('ไม่พบใบงานที่ปิดแล้วในช่วงวันที่นี้');
  const tot=L.reduce((a,j)=>a+(+rates[j.type]||0),0);if(!tot&&!ph)toast('ยังไม่ได้ตั้งอัตราค่าจ้าง ยอดรวมจึงเป็น 0 (ตั้งได้ที่ ⚙️)');
  $('#slip').innerHTML=`<div class="rp"><div class="main"><h2>รายงานส่งมอบงานจ้างเหมา ติดตั้ง/สับเปลี่ยน/ถอดกลับมิเตอร์</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้</div>
