@@ -152,7 +152,24 @@ body.in-plan .bottom-nav.pn { transform:translateY(0); transition:transform .9s 
 .pn-btn.active .nav-icon { transform:translateY(-3px) scale(1.06); }
 .pn-btn.active .nav-label { font-weight:700; }
 #pmap { flex:1; min-height:0; width:100%; height:100%; }
-.lcard { background:var(--surface2); border:2px solid #ff6fae; border-radius:14px; padding:14px; margin-bottom:12px; cursor:pointer; overflow:hidden; }
+.lcard { background:var(--surface); box-shadow:var(--card-shadow); border:2px solid #ff6fae; border-radius:14px; padding:14px; margin-bottom:12px; cursor:pointer; overflow:hidden; }
+.lc-btn { flex:1; min-height:46px; border:none; border-radius:10px; font:inherit; font-size:15px; font-weight:700; cursor:pointer; padding:10px 14px; box-shadow:0 2px 6px rgba(0,0,0,.25); transition:transform .12s ease, filter .12s ease; }
+.lc-btn:active { transform:scale(.97); filter:brightness(.92); }
+.lc-btn.p { background:var(--accent); color:#1a1200; }
+.lc-btn.b { background:var(--blue); color:#fff; }
+.lc-btn.d { background:rgba(231,76,60,.14); color:var(--red); border:1.5px solid var(--red); box-shadow:none; }
+.dash-stat-card.purple { border-top-color:#9b59b6; }
+.lc-hd { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.lc-no { font-size:12px; font-weight:700; color:var(--accent); background:rgba(245,166,35,.15); border-radius:999px; padding:3px 10px; white-space:nowrap; }
+.lc-body { display:flex; gap:14px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+.lc-donut { width:108px; height:108px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }
+.lc-donut > div { width:72px; height:72px; border-radius:50%; background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.lc-stats { flex:1; min-width:230px; display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; }
+.lc-stats .dash-stat-card { padding:8px 10px; background:var(--surface2); }
+.lc-stats .dash-stat-label { font-size:12px; margin-bottom:2px; }
+.lc-stats .dash-stat-num { font-size:22px; }
+.lc-stats .dash-stat-unit { margin-top:0; font-size:11.5px; }
+.lc-meta { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:12px; font-size:12.5px; color:var(--text2); }
 .lcard.lpt { border:1px solid var(--border); }
 .lsub { font-size:12.5px; color:var(--text2); margin-top:2px; }
 .pk-eq { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; }
@@ -658,7 +675,7 @@ const ST={pending:{l:'รอรับงาน',s:ico('pending')+' รอรั�
 const MN=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 $('#sz').innerHTML=SIZES.map(s=>`<option value="${s}">`).join('');$('#ph').innerHTML=PH.map(s=>`<option value="${s}">`).join('');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let jobs=[],sel=null,flt='all',q='',mo=today().slice(0,7),yr=today().slice(0,4),per='month',lp=null,SPL=[],SPT=[],mode='',ver=0,map=null,mkL=null,mk={},role=localStorage.getItem('mc-role')||'',me=localStorage.getItem('mc-me')||'';
+let jobs=[],sel=null,flt='all',q='',mo=today().slice(0,7),yr=today().slice(0,4),per='month',lp=null,SPL=[],SPT=[],jobsReady=false,plReady=false,ptReady=false,lsyncing=new Set(),mode='',ver=0,map=null,mkL=null,mk={},role=localStorage.getItem('mc-role')||'',me=localStorage.getItem('mc-me')||'';
 const col=collection(db,'contractJobs'),J=id=>doc(db,'contractJobs',id),ov=$('#ov'),find=id=>jobs.find(x=>x.id===id&&mine(x));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const fail=e=>toast('บันทึกไม่สำเร็จ: '+e.message);
@@ -739,9 +756,9 @@ function rm(fit){if(!map)return;mkL.clearLayers();mk={};const pts=[];
    if(j.lat&&j.lng){mk[j.id]=L.marker([j.lat,j.lng],{icon:pin(s.c,`<span>${s.i}</span>`)}).bindPopup(`<b>${esc(j.name)}</b><br>${esc(TYPES[j.type].t)}<br>${s.l}${mvj?'<br>จุดติดตั้ง (ที่อยู่ใหม่)':''}<div class="popup-actions"><button class="popup-btn detail" data-a="open" data-id="${j.id}">รายละเอียด</button><button class="popup-btn nav" data-a="nav" data-id="${j.id}">นำทาง</button></div>`,{maxWidth:220}).addTo(mkL);pts.push([+j.lat,+j.lng])}
    if(mvj&&j.oldLat&&j.oldLng){mk[j.id+'_0']=L.marker([j.oldLat,j.oldLng],{icon:pin('#7f8c8d','<span style="font-size:10px;font-weight:800;color:#fff">รื้อ</span>')}).bindPopup(`<b>${esc(j.name)}</b><br>${esc(TYPES[j.type].t)}<br>จุดรื้อถอน (ที่อยู่เดิม)<div class="popup-actions"><button class="popup-btn detail" data-a="open" data-id="${j.id}">รายละเอียด</button><button class="popup-btn nav" data-a="nav0" data-id="${j.id}">นำทาง</button></div>`,{maxWidth:220}).addTo(mkL);pts.push([+j.oldLat,+j.oldLng])}});
  if(fit&&pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:15})}
-onSnapshot(collection(db,'survey_plans'),s=>{SPL=s.docs.map(d=>d.data());rlift()},()=>{});
-onSnapshot(collection(db,'survey_points'),s=>{SPT=s.docs.map(d=>d.data());rlift()},()=>{});
-onSnapshot(col,s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));rall()},e=>toast('เชื่อมฐานข้อมูลไม่ได้: '+e.message));
+onSnapshot(collection(db,'survey_plans'),s=>{SPL=s.docs.map(d=>d.data());if(!s.metadata.fromCache)plReady=true;rlift()},()=>{});
+onSnapshot(collection(db,'survey_points'),s=>{SPT=s.docs.map(d=>d.data());if(!s.metadata.fromCache)ptReady=true;rlift()},()=>{});
+onSnapshot(col,s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)jobsReady=true;rall()},e=>toast('เชื่อมฐานข้อมูลไม่ได้: '+e.message));
 
 // ===== สแกนบาร์โค้ดเลข PEA มิเตอร์ =====
 const TH={'ๅ':1,'/':2,'-':3,'ภ':4,'ถ':5,'ุ':6,'ึ':7,'ค':8,'ต':9,'จ':0},th=s=>/^[ๅ\/\-ภถุึคตจ]+$/.test(s)?[...s].map(c=>TH[c]).join(''):s;
@@ -1048,26 +1065,41 @@ function pnav(){$$('.pn-btn').forEach(b=>b.classList.toggle('active',b.dataset.p
 function pmapInit(){if(pmap)return;pmap=L.map('pmap',{zoomControl:false}).setView([16.80,99.98],11);L.control.zoom({position:'bottomright'}).addTo(pmap);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(pmap);pmk=L.layerGroup().addTo(pmap)}
 function pmapDraw(){if(!pmap||!pP)return;pmk.clearLayers();ppts=[];
  pR.forEach(({q,j})=>{if(q.lat==null||q.lng==null||q.lat===''||q.lng==='')return;const s=j?ST[j.status]:null,c=s?s.c:'#7f8c8d',n3=String(q.pointNo).padStart(3,'0'),h=s?`<span>${s.i}</span>`:`<span style="font-size:11px;font-weight:800;color:#fff">${n3}</span>`;
-  L.marker([+q.lat,+q.lng],{icon:L.divIcon({className:'ticket-pin',html:`<div class="pin-body pk" style="--pc:${c}">${h}</div>`,iconSize:[30,38],iconAnchor:[15,38],popupAnchor:[0,-36]})}).bindPopup(`<b>จุดที่ ${n3}</b><br>เสา ${esc(q.poleSize)} ม. · มิเตอร์ ${(+q.sideA||0)+(+q.sideB||0)} เครื่อง<br>${s?s.l:'ยังไม่เปิดใบงาน'}<div class="popup-actions"><button class="popup-btn detail" data-lpt="${esc(pP.planId)}|${q.pointNo}">เปิดใบงาน</button><button class="popup-btn nav" data-lnav="${q.lat},${q.lng}">นำทาง</button></div>`,{maxWidth:220}).addTo(pmk);ppts.push([+q.lat,+q.lng])})}
+  L.marker([+q.lat,+q.lng],{icon:L.divIcon({className:'ticket-pin',html:`<div class="pin-body pk" style="--pc:${c}">${h}</div>`,iconSize:[30,38],iconAnchor:[15,38],popupAnchor:[0,-36]})}).bindPopup(`<b>จุดที่ ${n3}</b><br>เสา ${esc(q.poleSize)} ม. · มิเตอร์ ${(+q.sideA||0)+(+q.sideB||0)} เครื่อง<br>${s?s.l:ST.pending.l}<div class="popup-actions"><button class="popup-btn detail" data-lpt="${esc(pP.planId)}|${q.pointNo}">เปิดใบงาน</button><button class="popup-btn nav" data-lnav="${q.lat},${q.lng}">นำทาง</button></div>`,{maxWidth:220}).addTo(pmk);ppts.push([+q.lat,+q.lng])})}
 const liftId=(p,q)=>`PYS-${String(p.planId).replace(/[^\w-]/g,'')}-${String(q.pointNo).padStart(3,'0')}`;
 const estOf=q=>{const e=q.equipment||{};return{p20:+e.plank20?.qty||0,p60:+e.plank60?.qty||0,p120:+e.plank120?.qty||0,bs:+e.boltSmall?.qty||0,bl:+e.boltLarge?.qty||0,wa:+e.washer?.qty||0,wn:+e.copperWire?.qty||0,wl:+e.copperWire?.lengthM||7,bsz:+e.boltSmall?.size||8,blz:+e.boltLarge?.size||10}};
 const liftPlans=()=>SPL.filter(p=>p.handoff&&p.handoff.status==='sent'&&(role==='officer'||p.handoff.contractor===me)).sort((a,b)=>(b.handoff.sentAt||0)-(a.handoff.sentAt||0));
 const liftPts=p=>SPT.filter(x=>x.planId===p.planId).sort((a,b)=>a.pointNo-b.pointNo);
-function rlift(){const h=$('#lt');if(!h||!role)return;const L=liftPlans();
+function liftCardHtml(p,detail){const H=p.handoff||{},Q=liftPts(p),R=Q.map(q=>jobs.find(x=>x.id===liftId(p,q))),n=Q.length,
+ c={pending:R.filter(j=>!j||j.status==='pending').length,submitted:R.filter(j=>j?.status==='submitted').length,closed:R.filter(j=>j?.status==='closed').length},
+ pct=n?Math.round(c.closed*100/n):0,meters=Q.reduce((a,q)=>a+(+q.sideA||0)+(+q.sideB||0),0);
+ let acc=0;const seg=n?[['closed',ST.closed.c],['submitted',ST.submitted.c],['pending',ST.pending.c]].map(([k,col])=>{const s0=acc;acc+=c[k]/n*100;return`${col} ${s0}% ${acc}%`}).join(','):'var(--border) 0 100%';
+ const tile=(cl,l,v)=>`<div class="dash-stat-card ${cl}"><div class="dash-stat-label">${l}</div><div class="dash-stat-num">${v}</div><div class="dash-stat-unit">จุด</div></div>`,
+ sent=H.sentAt?new Date(H.sentAt).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'';
+ return`<div class="lcard"${detail?' style="cursor:default"':` data-lp="${esc(p.planId)}"`}><div class="lc-hd"><div style="min-width:0"><div style="font-weight:800;font-size:16px">${esc(p.planName)}</div><div class="lsub">หัวสาย ${esc(p.area||'-')}${p.surveyor?' · ผู้สำรวจ '+esc(p.surveyor):''}${role==='officer'?' · '+esc(H.contractor):''}</div></div><span class="lc-no">อนุมัติเลขที่ ${esc(H.approveNo)}</span></div>
+<div class="lc-body"><div class="lc-donut" style="background:conic-gradient(${seg})"><div><b style="font-size:22px">${pct}%</b><span class="lsub" style="margin:0">ปิดงานแล้ว</span></div></div>
+<div class="lc-stats">${tile('orange','ทั้งหมด',n)}${tile('blue','รอรับงาน',c.pending)}${tile('red','ส่งงานรอตรวจ',c.submitted)}${tile('green','ปิดงานแล้ว',c.closed)}</div></div>
+<div class="lc-meta"><span>มิเตอร์รวม ${meters} เครื่อง</span>${sent?`<span>มอบหมายให้ผู้รับเหมาเมื่อ ${sent}</span>`:''}${H.note?`<span>📝 ${esc(H.note)}</span>`:''}</div>
+${detail?`<div style="display:flex;gap:10px;margin-top:14px"><button class="lc-btn p" data-lrep="t">🖨️ รายงานส่งมอบ</button><button class="lc-btn b" data-lrep="p">🖨️ รายงานรูปถ่าย</button></div>${role==='officer'?'<button class="lc-btn d" data-ldelp="1" style="width:100%;margin-top:10px">🗑️ ลบแผนงานนี้ออกจากแอป</button>':''}`:''}</div>`}
+function rlift(){const h=$('#lt');if(!h||!role)return;const L=liftPlans();liftSync();
  if(lp){const p=L.find(x=>x.planId===lp);if(!p)return planOut();
   const H=p.handoff,R=liftPts(p).map(q=>({q,j:jobs.find(x=>x.id===liftId(p,q))})),done=R.filter(r=>r.j?.status==='closed').length;
   pP=p;pR=R;if(pmap&&lsub==='map')pmapDraw();
-  return $('#pl').innerHTML=`<div class="lcard" style="cursor:default"><div style="font-weight:800;font-size:16px">${esc(p.planName)}</div><div class="lsub">อนุมัติเลขที่ ${esc(H.approveNo)} · หัวสาย ${esc(p.area||'-')}${p.surveyor?' · ผู้สำรวจ '+esc(p.surveyor):''}${role==='officer'?' · '+esc(H.contractor):''}</div>${H.note?`<div class="warn" style="margin-top:8px">${esc(H.note)}</div>`:''}<div class="lsub" style="margin-top:6px">ปิดงานแล้ว ${done}/${R.length} จุด</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn bs" data-lrep="t" style="flex:1">🖨️ รายงานส่งมอบ</button><button class="btn bs" data-lrep="p" style="flex:1">🖨️ รายงานรูปถ่าย</button></div>${role==='officer'?'<button class="btn bs" data-ldelp="1" style="width:100%;margin-top:8px;color:#e74c3c">🗑️ ลบแผนงานนี้ออกจากแอป</button>':''}</div>`+(R.map(({q,j})=>`<div class="lcard lpt" data-lpt="${esc(p.planId)}|${q.pointNo}">${q.photoThumb?`<img src="${esc(q.photoThumb)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;float:right;margin-left:10px">`:''}<div style="font-weight:700">จุดที่ ${String(q.pointNo).padStart(3,'0')} <span class="lsub">· ${j?ST[j.status].l:'ยังไม่เปิดใบงาน'}</span></div><div class="lsub">เสา ${esc(q.poleSize)} ม. · มิเตอร์ A ${+q.sideA||0} / B ${+q.sideB||0}${j?.workDate?' · ปฏิบัติงาน '+bd(j.workDate):''}</div></div>`).join('')||'<div class="empty-state">แผนนี้ยังไม่มีจุดสำรวจ</div>')}
- h.innerHTML=L.map(p=>{const H=p.handoff,R=liftPts(p).map(q=>jobs.find(x=>x.id===liftId(p,q))),n=R.length,d=R.filter(j=>j?.status==='closed').length,s=R.filter(j=>j?.status==='submitted').length;
-  return`<div class="lcard" data-lp="${esc(p.planId)}"><div style="font-weight:800;font-size:16px">${esc(p.planName)}</div><div class="lsub">อนุมัติเลขที่ ${esc(H.approveNo)} · หัวสาย ${esc(p.area||'-')}${p.surveyor?' · ผู้สำรวจ '+esc(p.surveyor):''}${role==='officer'?' · '+esc(H.contractor):''}</div><div style="height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin:10px 0 6px"><div style="width:${n?Math.round(d*100/n):0}%;height:100%;background:var(--green)"></div></div><div class="lsub">ปิดงาน ${d} · ส่งงานรอตรวจ ${s} · ทั้งหมด ${n} จุด</div></div>`}).join('')||'<div class="empty-state"><div class="empty-icon">🔧</div>ยังไม่มีแผนที่ส่งมอบ</div>'}
+  return $('#pl').innerHTML=liftCardHtml(p,1)+(R.map(({q,j})=>`<div class="lcard lpt" data-lpt="${esc(p.planId)}|${q.pointNo}">${q.photoThumb?`<img src="${esc(q.photoThumb)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;float:right;margin-left:10px">`:''}<div style="font-weight:700">จุดที่ ${String(q.pointNo).padStart(3,'0')} <span class="lsub">· ${j?ST[j.status].l:ST.pending.l}</span></div><div class="lsub">เสา ${esc(q.poleSize)} ม. · มิเตอร์ A ${+q.sideA||0} / B ${+q.sideB||0}${j?.workDate?' · ปฏิบัติงาน '+bd(j.workDate):''}</div></div>`).join('')||'<div class="empty-state">แผนนี้ยังไม่มีจุดสำรวจ</div>')}
+ h.innerHTML=L.map(p=>liftCardHtml(p)).join('')||'<div class="empty-state"><div class="empty-icon">🔧</div>ยังไม่มีแผนที่ส่งมอบ</div>'}
+function liftJobData(p,q){const e=estOf(q),m={};['p20','p60','p120','bs','bl','wa','wn','wl'].forEach(x=>m[x]=true);const has=q.lat!=null&&q.lng!=null&&q.lat!==''&&q.lng!=='',no3=String(q.pointNo).padStart(3,'0'),d=new Date(p.handoff.sentAt||Date.now()),pd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ return{type:'plank',name:`${p.planName} จุดที่ ${no3}`,no:`BTAH-ป.ย.ส.-${p.planName}/${no3}`,route:'',phone:'',note:p.handoff.note||'',payDate:pd,contractor:p.handoff.contractor,status:'pending',lat:has?String(q.lat):'',lng:has?String(q.lng):'',createdAt:Date.now(),createdBy:'ระบบ (มอบหมายแผน)',updatedAt:Date.now(),
+  pk:{pole:String(q.poleSize),a:+q.sideA||0,b:+q.sideB||0,pm:[],e,m,ll:has?`${q.lat}, ${q.lng}`:''},plan:{planId:p.planId,pointNo:q.pointNo,planName:p.planName,approveNo:p.handoff.approveNo,photoThumb:q.photoThumb||'',photoLink:q.photoLink||'',est:e}}}
+async function liftSync(){if(!role||!jobsReady||!plReady||!ptReady)return;const todo=[];
+ liftPlans().forEach(p=>liftPts(p).forEach(q=>{const id=liftId(p,q);if(!jobs.some(x=>x.id===id)&&!lsyncing.has(id)){lsyncing.add(id);todo.push([id,liftJobData(p,q)])}}));
+ for(let i=0;i<todo.length;i+=400){const w=writeBatch(db),ch=todo.slice(i,i+400);ch.forEach(([id,d])=>w.set(J(id),d,{merge:true}));try{await w.commit()}catch(e){ch.forEach(([id])=>lsyncing.delete(id));fail(e)}}}
 async function openLift(k){const[pid,no]=k.split('|'),p=SPL.find(x=>x.planId===pid),q=SPT.find(x=>x.planId===pid&&String(x.pointNo)===no);if(!p||!q)return;const id=liftId(p,q),ex=jobs.find(x=>x.id===id);
- if(!ex){const e=estOf(q),m={};['p20','p60','p120','bs','bl','wa','wn','wl'].forEach(x=>m[x]=true);const has=q.lat!=null&&q.lng!=null,no3=String(q.pointNo).padStart(3,'0');
-  await setDoc(J(id),{type:'plank',name:`${p.planName} จุดที่ ${no3}`,no:`BTAH-ป.ย.ส.-${p.planName}/${no3}`,route:'',phone:'',note:p.handoff.note||'',payDate:today(),contractor:p.handoff.contractor,status:'pending',lat:has?String(q.lat):'',lng:has?String(q.lng):'',createdAt:Date.now(),createdBy:role==='officer'?OFFICER:me,updatedAt:Date.now(),
-   pk:{pole:String(q.poleSize),a:+q.sideA||0,b:+q.sideB||0,pm:[],e,m,ll:has?`${q.lat}, ${q.lng}`:''},plan:{planId:pid,pointNo:q.pointNo,planName:p.planName,approveNo:p.handoff.approveNo,photoThumb:q.photoThumb||'',photoLink:q.photoLink||'',est:e}},{merge:true}).catch(fail)}
+ if(!ex&&jobsReady){lsyncing.add(id);await setDoc(J(id),liftJobData(p,q),{merge:true}).catch(e=>{lsyncing.delete(id);fail(e)})}
+ else if(!ex)return toast('กำลังโหลดข้อมูล ลองใหม่อีกครั้ง');
  sel=id;setTimeout(()=>{if(find(id))rd()},ex?0:600)}
 function liftReport(mode){const p=SPL.find(x=>x.planId===lp);if(!p)return;const H=p.handoff||{},ph=mode==='p',R=liftPts(p).map(q=>({q,j:jobs.find(x=>x.id===liftId(p,q))})),ks=['p20','p60','p120','bs','bl','wa','wn'],lb=['ไม้แป้น 20','ไม้แป้น 60','ไม้แป้น 120','น็อตเล็ก','น็อตใหญ่','แหวน','สายทองแดง (เส้น)'],T=ks.map(()=>[0,0]);
  const rows=R.map((r,i)=>{const E=r.j?.plan?.est||estOf(r.q),cl=r.j?.status==='closed',A=r.j?.pk?.e||{};ks.forEach((k,x)=>{T[x][0]+=+E[k]||0;if(cl)T[x][1]+=+A[k]||0});
-  return`<tr><td>${i+1}</td><td>${esc(r.j?dn(r.j):'-')}</td><td>${r.j?.workDate?bd(r.j.workDate):'-'}</td><td>เสา ${esc(r.q.poleSize)} ม. / ${(+r.q.sideA||0)+(+r.q.sideB||0)} เครื่อง</td><td>${r.j?ST[r.j.status].l:'ยังไม่เปิดใบงาน'}</td>${ks.map(k=>`<td class="n">${+E[k]||0} / ${cl?+A[k]||0:'-'}</td>`).join('')}</tr>`}).join('');
+  return`<tr><td>${i+1}</td><td>${esc(r.j?dn(r.j):'-')}</td><td>${r.j?.workDate?bd(r.j.workDate):'-'}</td><td>เสา ${esc(r.q.poleSize)} ม. / ${(+r.q.sideA||0)+(+r.q.sideB||0)} เครื่อง</td><td>${r.j?ST[r.j.status].l:ST.pending.l}</td>${ks.map(k=>`<td class="n">${+E[k]||0} / ${cl?+A[k]||0:'-'}</td>`).join('')}</tr>`}).join('');
  $('#slip').innerHTML=`<div class="rp"><div class="main"><h2>รายงานส่งมอบงานจ้างเหมา ปรับปรุงยกหัวสาย</h2><div class="c">กฟส.บ้านทุ่งอ้ายโห้</div>
 <p>แผนงาน: <b>${esc(p.planName)}</b> &nbsp; อนุมัติเลขที่ ${esc(H.approveNo)} &nbsp; หัวสาย ${esc(p.area||'-')}<br>ผู้รับจ้าง: ${esc(H.contractor)} &nbsp; พิมพ์เมื่อ ${bd(today())}</p>
 <table><tr><th>ลำดับ</th><th>เลขใบงาน</th><th>วันที่ปฏิบัติงาน</th><th>เสา / มิเตอร์</th><th>สถานะ</th>${lb.map(x=>`<th>${x}<br>ประเมิน / ใช้จริง</th>`).join('')}</tr>${rows}
@@ -1128,7 +1160,7 @@ ${i('note','หมายเหตุ (แสดงเป็นแถบเตื
   if((OUT(A)||OUT(B))&&!confirm('พิกัดอยู่นอกประเทศไทย (อาจสลับละติจูดกับลองจิจูด) บันทึกต่อหรือไม่'))return;
   const[lat,lng]=A;Object.assign(p,{lat,lng,oldLat:B[0],oldLng:B[1]});let id;if(j)id=j.id;else{id=$('#g-jobNo').value.replace(/\s+/g,'').toUpperCase();if(!id)return toast('กรอกเลขใบงาน (เลขคำร้องจาก SCS) ก่อน');if(/[\/\\.#$\[\]]/.test(id))return toast('เลขใบงานห้ามมีอักขระพิเศษ / \\ . # $ [ ]');if(jobs.some(x=>x.id===id))return toast('เลขใบงาน '+id+' มีอยู่ในระบบแล้ว');if(!/^BTAH\d{8}$/.test(id)&&!confirm('เลข '+id+' ไม่ตรงรูปแบบ SCS (BTAH + ตัวเลข 8 หลัก เช่น BTAH69000255) บันทึกต่อหรือไม่'))return}if(j&&j.stk&&j.stk.out&&p.oldNo&&nzs(p.oldNo)!==j.stk.out){const sk=await rebase(j,nzs(p.oldNo));if(!sk)return;p.stk=sk}p.updatedAt=Date.now();if(!j)Object.assign(p,{status:'pending',createdAt:Date.now(),createdBy:OFFICER});
   setDoc(J(id),p,{merge:true}).catch(fail);toast('บันทึกแล้ว '+id);if(j){sel=id;rd()}else close()}}
-function setRole(r,n){role=r;me=n;localStorage.setItem('mc-role',r);localStorage.setItem('mc-me',n);close();sel=null;$('#who').textContent=r==='officer'?'เจ้าหน้าที่':n;tab('list');rall()}
+function setRole(r,n){role=r;me=n;localStorage.setItem('mc-role',r);localStorage.setItem('mc-me',n);close();sel=null;lp=null;pP=null;lsub='list';document.body.classList.remove('in-plan');$('#who').textContent=r==='officer'?'เจ้าหน้าที่':n;tab('list');rall()}
 function gate(){modal('เข้าใช้งานในฐานะ',`<button class="btn btn-primary" id="g1">เจ้าหน้าที่ (${esc(OFFICER)})</button>${CONTRACTORS.map((n,i)=>`<button class="btn bs" data-c="${i}">ผู้รับเหมา: ${esc(n)}</button>`).join('')}`,'',1)}
 // ===== เหตุการณ์ =====
 function act(b){const i=b.id,j=find(sel);

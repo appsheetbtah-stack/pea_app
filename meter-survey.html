@@ -261,8 +261,8 @@ body.bs-open{overflow:hidden}
 .sd-t{font-size:15px;font-weight:600}
 .sd-s{font-size:13px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sd-bridge{position:relative;height:96px}
-.sd-bridge::before{content:"";position:absolute;left:39px;top:0;bottom:0;border-left:2px solid var(--accent)}
-.sd-pkt{position:absolute;left:35px;top:0;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px 2px var(--accent);opacity:0}
+.sd-bridge::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;border-left:2px solid var(--accent)}
+.sd-pkt{position:absolute;left:calc(50% - 5px);top:0;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px 2px var(--accent);opacity:0}
 .sd-ov.sending .sd-pkt{animation:sdDown 1.2s ease-in infinite}
 .sd-ov.sending .sd-pkt.b{animation-delay:.4s}
 .sd-ov.sending .sd-pkt.c{animation-delay:.8s}
@@ -729,7 +729,6 @@ function finishSendPopup(ok, msg) {
   res.innerHTML = '<div class="sd-ico">' + (ok ? '✓' : '✕') + '</div><div class="sd-msg">' + (ok ? 'ส่งมอบงานสำเร็จ' : 'ส่งมอบงานไม่สำเร็จ') + '</div>' + (msg ? '<div class="sd-note">' + esc(msg) + '</div>' : '');
   document.getElementById('sd-retry').style.display = ok ? 'none' : 'block';
   document.getElementById('sd-btns').style.display = 'flex';
-  if (ok) setTimeout(() => { if (ov.classList.contains('ok')) closeSendPopup(); }, 3000);
 }
 function closeSendPopup() { document.getElementById('send-ov').className = 'sd-ov'; }
 function retrySend() { closeSendPopup(); openModal('handoff-modal'); }
