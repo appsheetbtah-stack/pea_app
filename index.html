@@ -136,6 +136,32 @@ html[data-theme="light"] .theme-toggle .icon-sun { display:block; }
 .footer-note {
   text-align:center; padding:20px; font-size:13px; color:var(--text2); font-family:var(--mono);
 }
+
+/* ===== แถบข้อความวิ่งด้านล่าง (Safety Ticker) ===== */
+body { padding-bottom:52px; }
+.safety-ticker {
+  position:fixed; left:0; right:0; bottom:0; z-index:999;
+  display:flex; align-items:center; height:44px; overflow:hidden;
+  background:linear-gradient(90deg,#b71c1c,#e74c3c);
+  border-top:2px solid var(--accent);
+  box-shadow:0 -2px 10px rgba(0,0,0,.25);
+  padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:content-box;
+}
+.safety-ticker .ticker-label {
+  flex:0 0 auto; z-index:2; height:100%; display:flex; align-items:center;
+  padding:0 14px; font-weight:800; font-size:14px; color:#1a1a1a;
+  background:var(--accent); white-space:nowrap;
+}
+.safety-ticker .ticker-viewport { flex:1; overflow:hidden; height:100%; display:flex; align-items:center; }
+.safety-ticker .ticker-track {
+  display:inline-flex; white-space:nowrap; will-change:transform;
+  animation:ticker-scroll 38s linear infinite;
+}
+.safety-ticker:hover .ticker-track { animation-play-state:paused; }
+.safety-ticker .ticker-item { color:#fff; font-size:16px; font-weight:700; padding-right:80px; }
+.safety-ticker .ticker-item b { color:#ffd54f; }
+@keyframes ticker-scroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .safety-ticker .ticker-track { animation-duration:120s; } }
 </style>
 </head>
 <body>
@@ -302,6 +328,11 @@ html[data-theme="light"] .theme-toggle .icon-sun { display:block; }
 </div>
 
 <div class="footer-note">PEA System · pea_app</div>
+
+<div class="safety-ticker" role="marquee" aria-label="กฎความปลอดภัย">
+  <div class="ticker-label">🦺 Motto</div>
+  <div class="ticker-viewport"><div class="ticker-track"><span class="ticker-item">⚠️ กฎความปลอดภัยเข้มงวด &nbsp;•&nbsp; เพื่อเพื่อนและตนเอง &nbsp;•&nbsp; <b>มีสติ ใส่เข็มขัด สวมถุงมือ วัดไฟ ช๊อตกราวด์ OK</b> &nbsp;•&nbsp; <b>ซ้ำ รวม 3 ครั้ง</b> &nbsp;•&nbsp; อุบัติเหตุเป็นศูนย์ OK ✅</span><span class="ticker-item">⚠️ กฎความปลอดภัยเข้มงวด &nbsp;•&nbsp; เพื่อเพื่อนและตนเอง &nbsp;•&nbsp; <b>มีสติ ใส่เข็มขัด สวมถุงมือ วัดไฟ ช๊อตกราวด์ OK</b> &nbsp;•&nbsp; <b>ซ้ำ รวม 3 ครั้ง</b> &nbsp;•&nbsp; อุบัติเหตุเป็นศูนย์ OK ✅</span><span class="ticker-item">⚠️ กฎความปลอดภัยเข้มงวด &nbsp;•&nbsp; เพื่อเพื่อนและตนเอง &nbsp;•&nbsp; <b>มีสติ ใส่เข็มขัด สวมถุงมือ วัดไฟ ช๊อตกราวด์ OK</b> &nbsp;•&nbsp; <b>ซ้ำ รวม 3 ครั้ง</b> &nbsp;•&nbsp; อุบัติเหตุเป็นศูนย์ OK ✅</span><span class="ticker-item">⚠️ กฎความปลอดภัยเข้มงวด &nbsp;•&nbsp; เพื่อเพื่อนและตนเอง &nbsp;•&nbsp; <b>มีสติ ใส่เข็มขัด สวมถุงมือ วัดไฟ ช๊อตกราวด์ OK</b> &nbsp;•&nbsp; <b>ซ้ำ รวม 3 ครั้ง</b> &nbsp;•&nbsp; อุบัติเหตุเป็นศูนย์ OK ✅</span></div></div>
+</div>
 
 <script>
   var toggleBtn = document.getElementById('themeToggle');
