@@ -657,7 +657,7 @@ input:disabled{opacity:.75}
 <div class="modal-overlay" id="ov"></div><div class="toast" id="toast"></div><div id="slip"></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,onSnapshot,doc,setDoc,deleteDoc,getDoc,getDocs,query,where as fwhere,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,onSnapshot,doc,setDoc,deleteDoc,deleteField,getDoc,getDocs,query,where as fwhere,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyC7bzImCV7c89fLGhIq8OycWKQWRYdvZvE",authDomain:"pea-system.firebaseapp.com",projectId:"pea-system",storageBucket:"pea-system.firebasestorage.app",messagingSenderId:"1006235611544",appId:"1:1006235611544:web:a7453d71ff56748166fbed"});
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -675,7 +675,7 @@ const ST={pending:{l:'รอรับงาน',s:ico('pending')+' รอรั�
 const MN=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 $('#sz').innerHTML=SIZES.map(s=>`<option value="${s}">`).join('');$('#ph').innerHTML=PH.map(s=>`<option value="${s}">`).join('');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let jobs=[],sel=null,flt='all',q='',mo=today().slice(0,7),yr=today().slice(0,4),per='month',lp=null,SPL=[],SPT=[],jobsReady=false,plReady=false,ptReady=false,lsyncing=new Set(),mode='',ver=0,map=null,mkL=null,mk={},role=localStorage.getItem('mc-role')||'',me=localStorage.getItem('mc-me')||'';
+let jobs=[],sel=null,flt='all',q='',mo=today().slice(0,7),yr=today().slice(0,4),per='month',lp=null,SPL=[],SPT=[],jobsReady=false,plReady=false,ptReady=false,lsyncing=new Set(),keepSc=false,mode='',ver=0,map=null,mkL=null,mk={},role=localStorage.getItem('mc-role')||'',me=localStorage.getItem('mc-me')||'';
 const col=collection(db,'contractJobs'),J=id=>doc(db,'contractJobs',id),ov=$('#ov'),find=id=>jobs.find(x=>x.id===id&&mine(x));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const fail=e=>toast('บันทึกไม่สำเร็จ: '+e.message);
@@ -960,7 +960,7 @@ async function testRx(){try{const r=await fetch(PHOTO_URL).then(x=>x.json());ale
 const refreshPend=async()=>{try{pend=new Set((await qall()).map(x=>x.key))}catch(e){}rall()};
 const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(res,'image/jpeg',.85)};im.onerror=rej;im.src=URL.createObjectURL(f)});
 async function pick(inp){const f=inp.files[0],j=find(sel),s=SLOTS.find(x=>x.k===inp.dataset.slot);if(!f||!j)return;toast('กำลังเตรียมรูป…');const uk=j.id+'|'+s.k;up[uk]={st:'prep'};updUp(j.id,s.k);
- try{const b=s.full?f:await shrink(f);await qput({key:j.id+'|'+s.k,job:j.id,slot:s.k,month:ym(j)||today().slice(0,7),mime:b.type||'image/jpeg',blob:b});await refreshPend();rd();flush()}catch(e){up[uk]={st:'err',msg:'เตรียมรูปไม่สำเร็จ: '+e.message};updUp(j.id,s.k);toast('เตรียมรูปไม่สำเร็จ: '+e.message)}}
+ try{const b=s.full?f:await shrink(f);await qput({key:j.id+'|'+s.k,job:j.id,slot:s.k,month:ym(j)||today().slice(0,7),mime:b.type||'image/jpeg',blob:b});await refreshPend();rd();flush();setTimeout(()=>scrollNextSlot(j.id,s.k),200)}catch(e){up[uk]={st:'err',msg:'เตรียมรูปไม่สำเร็จ: '+e.message};updUp(j.id,s.k);toast('เตรียมรูปไม่สำเร็จ: '+e.message)}}
 async function flush(){if(busy||!PH_ON||!navigator.onLine)return;busy=1;
  const tick=setInterval(()=>Object.keys(up).forEach(k=>{if(up[k].st==='send'){const[a,b]=k.split('|');updUp(a,b)}}),500);
  try{for(const it of await qall()){const j=jobs.find(x=>x.id===it.job);let fail='';
@@ -977,13 +977,29 @@ async function flush(){if(busy||!PH_ON||!navigator.onLine)return;busy=1;
   if(fail){lastErr=fail;up[it.key]={st:'err',msg:fail};updUp(it.job,it.slot);if(navigator.onLine)toast('ส่งรูปไม่สำเร็จ: '+fail)}}}
  catch(e){lastErr=errTxt(e)}
  clearInterval(tick);busy=0}
+async function delPhoto(j,k){
+  if(!j)return;
+  const p=j.ph?.[k],key=j.id+'|'+k,w=pend.has(key);
+  if(!p&&!w)return;
+  if(!confirm('ลบรูปนี้? รูปใน Google Drive จะถูกย้ายไปถังขยะด้วย'))return;
+  try{
+    if(p&&!navigator.onLine)return toast('ต้องมีสัญญาณอินเทอร์เน็ตเพื่อลบรูป');
+    if(w){await qdel(key);delete up[key];await refreshPend()}
+    if(p){
+      const r=await fetch(PHOTO_URL,{method:'POST',body:JSON.stringify({secret:PHOTO_SECRET,action:'delete',id:p.id})}).then(x=>x.json());
+      if(!r.ok)throw new Error(r.error||'delete');
+      await setDoc(J(j.id),{ph:{[k]:deleteField()},updatedAt:Date.now(),updatedBy:role==='officer'?OFFICER:me},{merge:true});
+    }
+    toast('ลบรูปแล้ว');rd();
+  }catch(e){toast('ลบรูปไม่สำเร็จ: '+errTxt(e))}
+}
 const ps=(j,s,ed)=>{const p=j.ph?.[s.k],w=pend.has(j.id+'|'+s.k);if(!ed&&!p&&!w&&!up[j.id+'|'+s.k])return'';
- return`<div><label class="field-label">${s.l}</label>${p?`<a href="${esc(p.link)}" target="_blank"><img src="${pu(p.id,800)}" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"></a>`:''}<div id="upl-${s.k}">${upHTML(j.id,s.k)}</div>${ed?`<input type="file" accept="image/*" capture="environment" data-slot="${s.k}" id="u-${s.k}" style="display:none"><label class="btn bs" for="u-${s.k}" style="display:block;text-align:center;margin-top:6px"><span class="ic ic-cam"></span>${p||w?'ถ่ายใหม่ / แทนที่':'ถ่ายรูป'}</label>`:''}</div>`};
+ return`<div><label class="field-label">${s.l}</label>${p?`<a href="${esc(p.link)}" target="_blank"><img src="${pu(p.id,800)}" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"></a>`:''}<div id="upl-${s.k}">${upHTML(j.id,s.k)}</div>${ed?`<input type="file" accept="image/*" capture="environment" data-slot="${s.k}" id="u-${s.k}" style="display:none"><div style="display:flex;gap:6px;margin-top:6px"><label class="btn bs" for="u-${s.k}" style="flex:1;text-align:center"><span class="ic ic-cam"></span>${p||w?'ถ่ายใหม่ / แทนที่':'ถ่ายรูป'}</label>${p||w?`<button class="btn bs" type="button" data-del="${s.k}" style="color:#e74c3c">🗑️ ลบรูป</button>`:''}</div>`:''}</div>`};
 addEventListener('online',flush);setInterval(flush,60000);
 // ===== หน้าต่าง =====
-function modal(t,b,f,nox){ov.innerHTML=`<div class="modal"><div class="modal-header"><div class="modal-title">${t}</div>${nox?'':'<button class="modal-close" data-a="x">✕</button>'}</div><div class="modal-body">${b}</div>${f?`<div class="modal-footer">${f}</div>`:''}</div>`;ov.classList.add('active')}
+function modal(t,b,f,nox){const om=ov.querySelector('.modal'),st=keepSc&&om?om.scrollTop:0;keepSc=false;ov.innerHTML=`<div class="modal"><div class="modal-header"><div class="modal-title">${t}</div>${nox?'':'<button class="modal-close" data-a="x">✕</button>'}</div><div class="modal-body">${b}</div>${f?`<div class="modal-footer">${f}</div>`:''}</div>`;ov.classList.add('active');if(st){const nm=ov.querySelector('.modal');if(nm)nm.scrollTop=st}}
 function close(){ov.classList.remove('active');mode='';delete ov.dataset.j}
-function rd(){const j=find(sel);if(!j)return close();if(isPK(j.type))return rdPK(j);const dr=mode==='d'&&ov.dataset.j===j.id?collect():{};ov.dataset.j=j.id;mode='d';ver=j.updatedAt;
+function rd(){const j=find(sel);if(!j)return close();if(isPK(j.type))return rdPK(j);keepSc=mode==='d'&&ov.dataset.j===j.id;const dr=keepSc?collect():{};ov.dataset.j=j.id;mode='d';ver=j.updatedAt;
  const T=TYPES[j.type],off=role==='officer',ed=off?j.status!=='closed':j.status==='pending',a=ed?'':'disabled',LK=role==='contractor'&&isUD(j.type),lockF=id=>LK&&(id==='oldNo'||id==='oldType');
  const f=(id,l,dv='',ls='',t='text',sc=0)=>`<div><label class="field-label">${l}</label>${sc&&ed&&!lockF(id)?'<div style="display:flex;gap:8px">':''}<input class="field-input" id="f-${id}" type="${t}" value="${esc((dr[id]??j[id])||dv)}" ${lockF(id)?'disabled':a}${ls?` list="${ls}"`:''}${sc&&ed&&!lockF(id)?' style="flex:1;min-width:0"':''}>${sc&&ed&&!lockF(id)?`<button class="btn bs" type="button" data-scan="${id}"><span class="ic ic-scan"></span>สแกน</button></div>`:''}</div>`;
  const sl=(id,l,L=SIZES,ph='เลือกประเภท/ขนาด')=>{const v=(dr[id]??j[id])||'';return`<div><label class="field-label">${l}</label><select class="field-select" id="f-${id}" ${lockF(id)?'disabled':a}><option value="">${ph}</option>${[...new Set([...L,...(v?[v]:[])])].map(z=>`<option${z===v?' selected':''}>${esc(z)}</option>`).join('')}</select></div>`};
@@ -1030,7 +1046,7 @@ function formPK(j){const off=role==='officer',v=j||{payDate:today(),contractor:o
   const id=pkNext(1);if(jobs.some(x=>x.id===id))return toast('เลขใบงานซ้ำ ลองกดบันทึกอีกครั้ง');
   Object.assign(p,{type:'plank',name:'ปรับปรุงไม้แป้น',route:'',phone:'',lat:'',lng:'',status:'pending',createdAt:Date.now(),createdBy:off?OFFICER:me,updatedAt:Date.now(),pk:{pole:'9',a:0,b:0,pm:[],e:{},m:{},ll:''}});
   setDoc(J(id),p,{merge:true}).catch(fail);toast('สร้างใบงาน '+dn({type:'plank',id}));close();setTimeout(()=>{sel=id;if(find(id))rd()},400)}}
-function rdPK(j){const dr=mode==='d'&&ov.dataset.j===j.id?collectPK():{};ov.dataset.j=j.id;mode='d';ver=j.updatedAt;
+function rdPK(j){keepSc=mode==='d'&&ov.dataset.j===j.id;const dr=keepSc?collectPK():{};ov.dataset.j=j.id;mode='d';ver=j.updatedAt;
  const off=role==='officer',ED=off?j.status!=='closed':j.status==='pending',A=ED?'':'disabled',LK=ED&&!j.plan?'':'disabled',LL=ED&&!(j.plan&&j.lat)?'':'disabled',P=dr.pk||j.pk||{},E=P.e||{},M=P.m||{},pole=P.pole||'9',a=+P.a||0,b=+P.b||0,c=pkCalc(pole,a,b),PMV=P.pm||[],wd=dr.workDate??j.workDate??'',ll=dr.pk?P.ll:(j.lat?j.lat+', '+j.lng:''),
  r=(k,v)=>`<div class="info-row"><span class="info-label">${k}</span><span class="info-value">${v}</span></div>`,ev=k=>k==='wl'?(E.wl??7):(M[k]&&E[k]!==undefined?E[k]:c[k]),
  eq=(k,l,u,lid)=>`<div class="pk-eq"><div class="pk-el"><span${lid?` id="${lid}"`:''}>${l}</span> <small>(${u})</small></div><div class="pk-st"><button type="button" data-pks="-1" data-pk="${k}" ${A}>−</button><input id="f-e-${k}" type="number" min="0" step="${k==='wl'?'0.5':'1'}" inputmode="decimal" value="${ev(k)}" ${M[k]?'data-m="1" ':''}${A}><button type="button" data-pks="1" data-pk="${k}" ${A}>+</button></div></div>`,
@@ -1120,6 +1136,10 @@ async function liftDelPlan(){if(role!=='officer')return;const p=SPL.find(x=>x.pl
 function gnav(la,ln){const web=`https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`;
  if(/Android/i.test(navigator.userAgent))location.href=`intent://maps.google.com/maps?daddr=${la},${ln}&dirflg=d#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web)};end`;
  else window.open(web,'_blank')}
+function scrollNextSlot(jid,k){const j=jobs.find(x=>x.id===jid);if(!j||ov.dataset.j!==jid)return;
+ const ins=[...ov.querySelectorAll('input[type=file][data-slot]')],i=ins.findIndex(x=>x.dataset.slot===k);if(i<0)return;
+ const empty=x=>!j.ph?.[x.dataset.slot]&&!pend.has(jid+'|'+x.dataset.slot),nx=ins.slice(i+1).find(empty)||ins.slice(0,i).find(empty),m=ov.querySelector('.modal');
+ if(nx)nx.parentElement.scrollIntoView({behavior:'smooth',block:'center'});else if(m)m.scrollTo({top:m.scrollHeight,behavior:'smooth'})}
 const isUD=t=>t==='up'||t==='down';
 // ผู้รับเหมาต้องพิมพ์/สแกนเลข PEA มิเตอร์ที่ถอด ให้ตรงกับที่เจ้าหน้าที่กำหนด (oldNo = เลขของเจ้าหน้าที่, oldNoV = เลขที่ผู้รับเหมายืนยัน)
 const vT=j=>vMode(j)&&!isUD(j.type)&&!!j.oldType&&!j.oldTypeC;
@@ -1175,6 +1195,7 @@ function act(b){const i=b.id,j=find(sel);
  else if(i==='rte')rateForm();
  else if(i==='rs')saveRates();
  else if(b.dataset.scan){const k=b.dataset.scan;scan(t=>{const v=nz(t);$('#f-'+k).value=v;if(k==='newNo')chkNew();if(k==='oldNo'||k==='oldNoV')updOld();toast(pea(v)?'สแกนได้ '+v:'ได้ค่า '+v+' (ไม่ใช่เลข PEA — ตัวเลข 8-11 หลัก หรือรุ่นเก่ามีตัวอักษรนำ เช่น C292098 ตรวจสอบก่อน)')})}
+ else if(b.dataset.del)delPhoto(j,b.dataset.del);
  else if(!j)return;
  else if(i==='cp')navigator.clipboard.writeText(txt(j)).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้'));
  else if(i==='sv'){if(role==='contractor'){const e=valM({...j,...collect()});if(e)return toast(e)}save(j,{})}
