@@ -346,20 +346,20 @@ function setPhoto(slot,d,id){const A=slot==='a';
  else if(id!==undefined){if(A)photoAId=id;else photoId=id}
  if(A)photoA=d;else photo=d;
  $('prev-'+slot).style.display=d?'block':'none';if(d)$('prev-'+slot).src=gthumb(d,900);$('ph-del-'+slot).style.display=d?'':'none'}window.setPhoto=setPhoto;
-const drivePostX=(o,onP)=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PHOTO_API);x.setRequestHeader('Content-Type','text/plain;charset=utf-8');x.timeout=120000;
- x.upload.onprogress=e=>{if(e.lengthComputable&&onP)onP(Math.round(e.loaded/e.total*100))};
- x.onload=()=>{try{res(JSON.parse(x.responseText))}catch(e){console.error('photo api: not JSON',x.status,String(x.responseText).slice(0,200));rej(new Error('NOT_JSON'))}};x.onerror=()=>rej(new Error('NETWORK'));x.ontimeout=()=>rej(new Error('TIMEOUT'));
- x.send(JSON.stringify({token:PHOTO_TOKEN,...o}))});
+const drivePostX=async(o)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);let r;
+ try{r=await fetch(PHOTO_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:PHOTO_TOKEN,...o}),signal:ac.signal})}
+ catch(e){throw new Error(e&&e.name==='AbortError'?'TIMEOUT':'NETWORK')}finally{clearTimeout(tm)}
+ const tx=await r.text();try{return JSON.parse(tx)}catch(e){console.error('photo api: not JSON',r.status,tx.slice(0,200));throw new Error('NOT_JSON')}};
 function phStat(slot,k,pct){const el=$('ph-st-'+slot);if(!el)return;
- if(k==='busy')el.innerHTML=(pct>=100?'⏳ กำลังบันทึกลง Google Drive…':'⬆️ กำลังอัปโหลด '+(pct||0)+'%')+'<div class="phbar'+(pct>=100?' ind':'')+'"><i style="width:'+(pct||0)+'%"></i></div>';
+ if(k==='busy')el.innerHTML='⬆️ กำลังอัปโหลดขึ้น Google Drive… '+(pct||'')+'<div class="phbar ind"><i></i></div>';
  else if(k==='ok')el.innerHTML='<span style="color:var(--green)">✅ อัปโหลดขึ้น Google Drive แล้ว</span>';
  else if(k==='err')el.innerHTML='<span style="color:var(--red)">❌ อัปโหลดไม่สำเร็จ</span> '+(pct?'<div class="sub">'+esc(pct)+'</div>':'')+'<button class="btn" style="padding:2px 12px" onclick="retryPhoto(\''+slot+'\')">ลองใหม่</button>';
  else el.innerHTML=''}
 async function uploadSlot(slot){
  const A=slot==='a',v=A?photoA:photo;if(!PHOTO_API||!phNew[slot]||!v)return true;
  const t=++phTok[slot],old=A?photoAId:photoId;if(old){phDel.push(old);if(A)photoAId='';else photoId=''}
- phBusy[slot]=true;phStat(slot,'busy',0);
- try{const r=await drivePostX({action:'upload',planId:curId,label:$('pl-title').value.trim()||eqTitle(equips[0])||$('pl-type').value||'ใบงาน',slot,data:v.split(',')[1]},pc=>{if(t===phTok[slot])phStat(slot,'busy',pc)});
+ phBusy[slot]=true;phStat(slot,'busy','('+Math.round(v.length*0.75/1024)+' KB)');
+ try{const r=await drivePostX({action:'upload',planId:curId,label:$('pl-title').value.trim()||eqTitle(equips[0])||$('pl-type').value||'ใบงาน',slot,data:v.split(',')[1]});
   if(!r||!r.ok)throw new Error(r&&r.error||'upload');
   if(t!==phTok[slot]){drivePost({action:'delete',fileId:r.id}).catch(()=>{});return false}
   setPhoto(slot,r.url,r.id);phNew[slot]=false;phStat(slot,'ok');return true}
