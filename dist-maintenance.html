@@ -280,7 +280,7 @@ function renderPlans(){
  const fd=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'})}catch(e){return d}};
  return '<div class="wrap">'+cnt+PLANS.map(p=>{
   const items=p.items||[],eqs=p.equips||[];
-  const n=eqs.length+items.reduce((a,i)=>a+(parseInt(i.qty,10)||0),0);
+  const n=items.reduce((a,i)=>a+(parseInt(i.qty,10)||0),0);
   const tiles=items.map((i,k)=>'<div class="tile" style="--c:'+COL[k%COL.length]+'"><span>'+esc(i.item)+'</span><b>'+esc(i.qty)+'</b></div>').join('')||'<div class="sub" style="grid-column:1/-1">ยังไม่ระบุอุปกรณ์</div>';
   const pb=p.photoBefore||p.photo||'',pa=p.photoAfter||'',wide=!items.length&&!!(pb||pa);
   const slot=(src,lb,k)=>'<div class="pph'+(src?'':' no')+'"'+(src?' onclick="event.stopPropagation();viewPh(\''+p.id+'\',\''+k+'\')"':'')+'>'+(src?'<img src="'+gthumb(src,wide?800:400)+'">':'<small>ยังไม่มีรูป</small>')+'<em>'+lb+'</em></div>';
@@ -289,7 +289,7 @@ function renderPlans(){
   return '<div class="sumcard '+(p.done?'done':'')+'" onclick="openPlan(\''+p.id+'\')">'+
    '<div class="sumhead"><div class="t"><b>'+esc(pname(p))+'</b><div class="sub">'+esc(autoPlace(p.area||'',eqs[0]))+'</div>'+((p.type&&pname(p)!==p.type)?'<div class="sub ptype">ประเภทงาน: '+esc(p.type)+'</div>':'')+'</div><span class="sumpill">'+(p.done?'เสร็จแล้ว':'รอซ่อม')+'</span></div>'+
    (wide?th:'<div class="pbody">'+th+'<div class="tiles">'+tiles+'</div></div>')+
-   '<div class="suminfo">อุปกรณ์รวม '+n+' รายการ'+(bk?' · 🚛 จองรถแล้ว '+esc(bk):'')+'</div>'+
+   '<div class="suminfo">'+(n?'วัสดุอุปกรณ์ที่ใช้ '+n+' รายการ':'ยังไม่ระบุวัสดุอุปกรณ์ที่ใช้')+(bk?' · 🚛 จองรถแล้ว '+esc(bk):'')+'</div>'+
    '<div class="sumbtns"><button class="bigbtn o" onclick="event.stopPropagation();dmBook(\''+p.id+'\')"><span class="ic ic-cal"></span>จองรถกระเช้า</button><button class="bigbtn b" onclick="event.stopPropagation();dmMap(\''+p.id+'\')"><span class="ic ic-map"></span>ดูแผนที่</button></div></div>'}).join('')+'</div>';
 }
 window.dmBook=id=>openBk(null,ymd(new Date()),id);
