@@ -110,6 +110,15 @@ html[data-theme=light] .sumcard{box-shadow:0 1px 2px rgba(20,32,48,.06),0 6px 16
 .rpt-page .rp-pht{margin-top:8px;font-weight:700}.rpt-page .rp-pn{margin-top:6px;font-size:13px}
 .rpt-page .rp-ph{display:flex;gap:8px;margin:3px 0 10px;page-break-inside:avoid}.rpt-page .rp-ph figure{flex:1;margin:0;text-align:center;border:1px solid #444;padding:4px;min-width:0}
 .rpt-page .rp-ph img{max-width:100%;max-height:250px;object-fit:contain}.rpt-page .rp-ph figcaption{font-size:13px;font-weight:700}.rpt-page .rp-no{padding:50px 0;color:#777}
+.pin.num span{font-size:15px;font-weight:800;color:#1a1a1a;transform:rotate(45deg)}
+.mapbar{position:absolute;top:8px;left:8px;right:8px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.mchip{flex:none;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mchip.on{background:var(--accent);color:#1a1a1a;border-color:var(--accent);font-weight:700}
+.mapq{position:absolute;left:8px;right:64px;bottom:8px;z-index:500;background:var(--surface);border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:12px;max-height:44%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.mapq .qh{padding:8px 12px;font-weight:700;display:flex;gap:8px;align-items:center;cursor:pointer}.mapq .ql{overflow-y:auto}
+.qrow{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)}.qrow[onclick]{cursor:pointer}
+.qn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:flex;align-items:center;justify-content:center}
+.qrow .btn{flex:none;padding:4px 12px}
 /* Thai marks: กฎ input/textarea/select ทั่วไป + placeholder */
 input.f,textarea.f{line-height:1.6}
 select.f{line-height:1.6}
@@ -237,7 +246,7 @@ function render(){
  ['plan','map','cal'].forEach(t=>$('t-'+t).className=tab===t?'on':'');
  $('fab').style.display=(tab==='map'||tab==='cal')?'none':'';
  if(tab==='map'){
-  if(!map||!$('mapw')){$('app').style.overflow='hidden';$('app').innerHTML='<div id="mapw" style="position:absolute;inset:0"></div><div id="mapnote" class="sub" style="position:absolute;left:8px;bottom:8px;z-index:500;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:2px 8px"></div>';initMap()}
+  if(!map||!$('mapw')){$('app').style.overflow='hidden';$('app').innerHTML='<div id="mapw" style="position:absolute;inset:0"></div><div id="mapbar" class="mapbar"></div><div id="mapnote" class="sub" style="position:absolute;left:8px;bottom:8px;z-index:500;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:2px 8px"></div><div id="mapq" class="mapq" style="display:none"></div>';initMap()}
   drawMap();return}
  if(map){map.remove();map=null;mlg=null;meL=null}
  $('app').style.overflow=(tab==='cal'&&calSel)?'hidden':'';
@@ -259,17 +268,48 @@ function locateMe(b){
   if(meL)map.removeLayer(meL);
   meL=L.layerGroup([L.circle(ll,{radius:p.coords.accuracy,color:'#3b9ede',weight:1,fillOpacity:.12}),L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#3b9ede',fillOpacity:1})]).addTo(map);
   map.flyTo(ll,Math.max(map.getZoom(),16))},()=>{b.classList.remove('busy');toast('ขอตำแหน่งไม่ได้ ตรวจสอบสิทธิ์ตำแหน่ง')},{enableHighAccuracy:true,timeout:15000})}
+let mapDay=null,curQ=[],qMk={},mapQOpen=true;
+function mapDays(){const t=ymd(new Date());return [...new Set(BKS.map(b=>b.date))].filter(d=>d>=t).sort()}
+function curMapDay(){if(mapDay)return mapDay;return mapDays()[0]||'all'}
+function mapQueue(day){
+ const bs=BKS.filter(b=>b.date===day).sort((x,y)=>(x.t1||'99:99').localeCompare(y.t1||'99:99')),seen=new Set(),q=[];
+ bs.forEach(b=>{const ps=(b.planIds||[]).map(id=>PLANS.find(r=>r.id===id)).filter(Boolean);
+  if(!ps.length)q.push({b,p:null});else ps.forEach(p=>{if(seen.has(p.id))return;seen.add(p.id);q.push({b,p})})});
+ q.forEach((x,i)=>x.n=i+1);return q}
+const shortD=d=>{const[y,m,dd]=d.split('-');return (+dd)+' '+MS[m-1]};
+window.setMapDay=d=>{mapDay=d;if(map)map._fit=true;drawMap()};
+window.toggleQ=()=>{mapQOpen=!mapQOpen;drawMap()};
+window.focusQ=i=>{const x=curQ[i];if(!x||!x.p||x.p.lat==null||!map)return;map.flyTo([x.p.lat,x.p.lng],16);const m=qMk[x.p.id];if(m)setTimeout(()=>m.openPopup(),450)};
 function drawMap(){
- if(!map)return;mlg.clearLayers();const pts=[];let no=0;
+ if(!map)return;mlg.clearLayers();qMk={};const pts=[];let no=0;
+ const day=curMapDay(),q=day==='all'?[]:mapQueue(day);curQ=q;const qn={};q.forEach(x=>{if(x.p)qn[x.p.id]=x});
+ /* แถบเลือกวัน */
+ const ds=mapDays();
+ $('mapbar').innerHTML='<span class="mchip'+(day==='all'?' on':'')+'" onclick="setMapDay(\'all\')">ทั้งหมด</span>'+ds.map(d=>'<span class="mchip'+(d===day?' on':'')+'" onclick="setMapDay(\''+d+'\')">🚚 '+shortD(d)+' · '+BKS.filter(b=>b.date===d).length+' คิว</span>').join('');
  PLANS.forEach(p=>{
-  if(p.lat==null||p.lng==null){no++;return}
-  const c=p.done?'#2ecc71':'#f5a623',ll=[p.lat,p.lng];pts.push(ll);
+  if(p.lat==null||p.lng==null){if(!p.done&&day==='all')no++;return}
+  const x=qn[p.id],c=p.done?'#2ecc71':'#f5a623',ll=[p.lat,p.lng];
+  if(day==='all'||x)pts.push(ll);
   const eq=(p.items||[]).map(i=>esc(i.item)+' × '+esc(i.qty)).join('<br>');
-  const html='<div class="pop"><b>'+(p.done?'✅ ':'')+esc(pname(p))+'</b>'+esc(p.type)+(p.area?' · '+esc(p.area):'')+(eq?'<div style="margin-top:4px">'+eq+'</div>':'')+
+  const html='<div class="pop"><b>'+(x?'คิวที่ '+x.n+' · ':'')+(p.done?'✅ ':'')+esc(pname(p))+'</b>'+(x&&x.b.t1?'<div class="sub">'+esc(x.b.t1)+(x.b.t2?'–'+esc(x.b.t2):'')+' น.</div>':'')+esc(p.type)+(p.area?' · '+esc(p.area):'')+(eq?'<div style="margin-top:4px">'+eq+'</div>':'')+
    '<a class="btn pri" href="#" onclick="openPlan(\''+p.id+'\');return false">แก้ไข</a><a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'">นำทาง</a></div>';
-  L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pin" style="background:'+c+'"><span>'+(p.done?'✅':'🛠️')+'</span></div>',iconSize:[34,34],iconAnchor:[17,41],popupAnchor:[0,-38]})}).bindPopup(html).addTo(mlg)});
- $('mapnote').innerHTML='<span style="color:#f5a623">●</span> รอซ่อม <span style="color:#2ecc71">●</span> เสร็จแล้ว · '+pts.length+' จุด'+(no?' · ไม่มีพิกัด '+no+' แผน':'');
- if(pts.length&&map._fit){map.fitBounds(pts,{padding:[40,40],maxZoom:16});map._fit=false}}
+  const dim=day!=='all'&&!x;
+  const inner=x?'<div class="pin num" style="background:'+c+'"><span>'+x.n+'</span></div>':'<div class="pin" style="background:'+c+';'+(dim?'opacity:.4':'')+'"><span>'+(p.done?'✅':'🛠️')+'</span></div>';
+  const mk=L.marker(ll,{zIndexOffset:x?1000:0,icon:L.divIcon({className:'',html:inner,iconSize:[34,34],iconAnchor:[17,41],popupAnchor:[0,-38]})}).bindPopup(html).addTo(mlg);
+  if(x)qMk[p.id]=mk});
+ /* เส้นเชื่อมตามลำดับคิว */
+ const route=q.filter(x=>x.p&&x.p.lat!=null).map(x=>[x.p.lat,x.p.lng]);
+ if(route.length>1)L.polyline(route,{color:'#f5a623',weight:3,dashArray:'6 8',opacity:.9}).addTo(mlg);
+ /* แผงคิว */
+ const mq=$('mapq'),nt=$('mapnote');
+ if(day==='all'){mq.style.display='none';nt.style.display='';nt.innerHTML='<span style="color:#f5a623">●</span> รอซ่อม <span style="color:#2ecc71">●</span> เสร็จแล้ว · '+pts.length+' จุด'+(no?' · ไม่มีพิกัด '+no+' แผน':'')}
+ else{nt.style.display='none';mq.style.display='';
+  const d=new Date(day+'T00:00:00');
+  mq.innerHTML='<div class="qh" onclick="toggleQ()"><span class="grow">🚚 คิววันที่ '+thDate(day)+(isTruck(d)?' (ศุกร์ที่ได้รถ)':'')+' · '+q.length+' คิว</span><span>'+(mapQOpen?'▾':'▴')+'</span></div>'+
+   (mapQOpen?'<div class="ql">'+(q.length?q.map((x,i)=>{const b=x.b,p=x.p,ok=p&&p.lat!=null;
+     return '<div class="qrow" '+(ok?'onclick="focusQ('+i+')"':'')+'><span class="qn">'+x.n+'</span><div class="grow"><b>'+(b.t1?esc(b.t1)+(b.t2?'–'+esc(b.t2):'')+' น.':'ไม่ระบุเวลา')+' · '+esc(b.use)+'</b><div class="sub">'+(p?esc(pname(p))+(autoPlace(p.area||'',(p.equips||[])[0])?' · '+esc(autoPlace(p.area||'',(p.equips||[])[0])):''):'ไม่ได้ผูกใบงาน (ไม่มีพิกัดบนแผนที่)')+(b.note?' · 📝 '+esc(b.note):'')+'</div></div>'+
+      (ok?'<a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'" onclick="event.stopPropagation()">นำทาง</a>':'')+'</div>'}).join(''):'<div class="qrow sub">วันนี้ยังไม่มีคิว</div>')+'</div>':'')}
+ if(pts.length&&map._fit){map.fitBounds(pts,{padding:[60,60],maxZoom:16});map._fit=false}}
 /* ── แผนงาน ── */
 function renderPlans(){
  if(!PLANS.length)return '<div class="wrap"><div class="sub" style="text-align:center;padding:40px 0">ยังไม่มีแผนงาน กด + เพื่อบันทึกจุดที่พบอุปกรณ์ชำรุด</div></div>';
