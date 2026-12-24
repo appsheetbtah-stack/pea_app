@@ -297,6 +297,70 @@ const OUTAGE_PATTERN_HOLIDAYS_2026 = [
   "2026-08-12", "2026-10-13", "2026-10-23", "2026-12-07", "2026-12-31",
 ];
 
+// ===================== ข้อมูลพนักงานช่าง (แหล่งข้อมูลกลางของทุกเอกสาร) =====================
+const sameName = (a, b) => String(a || "").replace(/\s+/g, "") === String(b || "").replace(/\s+/g, "");
+const DEFAULT_LEAD = { outage: "508094", maintenance: "507096", meter: "512215", housekeeper: "512215" };
+const findLead = (tech, savedId, savedName, teamId) =>
+  tech.find((w) => w.id === savedId) || tech.find((w) => sameName(w.name, savedName)) || tech.find((w) => w.empId === DEFAULT_LEAD[teamId]) || null;
+const spacedName = (name) => String(name || "").trim().replace(/\s+/g, "\u00a0 "); // เว้นชื่อ-สกุล 2 ครั้งในช่องลงชื่อ (รวมหน้าพิมพ์)
+const signName = (name) => `(${spacedName(name)})`;
+// แทนข้อความในย่อหน้าของ Word แม้ข้อความถูกแบ่งเป็นหลายช่วง (run)
+function replaceDocText(xml, oldText, newText) {
+  return xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => {
+    const re = /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g;
+    const parts = [...p.matchAll(re)].map((m) => m[1]);
+    const start = parts.join("").indexOf(oldText);
+    if (start < 0) return p;
+    const end = start + oldText.length;
+    const safe = String(newText).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    let pos = 0, i = 0;
+    return p.replace(re, () => {
+      const t = parts[i++], a = pos, b = (pos += t.length);
+      let out = t;
+      if (b > start && a < end) out = t.slice(0, Math.max(0, start - a)) + (a <= start ? safe : "") + t.slice(Math.max(0, end - a));
+      return `<w:t xml:space="preserve">${out}</w:t>`;
+    });
+  });
+}
+
+// ===================== ผู้จัดการ (แก้ที่แท็บ ช่าง → พนักงานช่าง) =====================
+const DEFAULT_MANAGER = { name: "นายวรุฒ พ่วงท่าโก", position: "ผจก.กฟส.(8)กฟส.ทอห.", empId: "" };
+let MANAGER = DEFAULT_MANAGER; // App อัปเดตจากข้อมูลที่บันทึกไว้ทุกครั้งที่แสดงผล
+const managerSign = () => signName(MANAGER.name || "..............................");
+// แทนชื่อ/ตำแหน่งผู้จัดการในแม่แบบ Word (รองรับข้อความที่ถูกแบ่งเป็นหลาย run)
+function applyManager(xml) {
+  const [first, last] = splitThaiName(MANAGER.name || "");
+  return xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => {
+    const text = p.replace(/<[^>]+>/g, "");
+    let out = p;
+    if (text.includes("1. นายวรุฒ")) out = replaceDocText(replaceDocText(out, "นายวรุฒ", first), "พ่วงท่าโก", last);
+    const count = (t) => text.split(t).length - 1;
+    for (let i = count("(นายวรุฒ  พ่วงท่าโก)"); i > 0; i--) out = replaceDocText(out, "(นายวรุฒ  พ่วงท่าโก)", managerSign());
+    if (MANAGER.position !== DEFAULT_MANAGER.position)
+      for (let i = count(DEFAULT_MANAGER.position); i > 0; i--) out = replaceDocText(out, DEFAULT_MANAGER.position, MANAGER.position || "");
+    return out;
+  });
+}
+
+// ===================== สำเนาข้อมูลของเอกสาร (จำตอนส่งออก/พิมพ์ครั้งแรก) =====================
+let LIVE = { tech: [], manager: DEFAULT_MANAGER }; // ข้อมูลล่าสุดจากแท็บ พนักงานช่าง
+const snapOf = (team, k) => (team.snaps || {})[k];
+const remember = (updateTeam, k, leadId) => updateTeam((t) => snapOf(t, k) ? {} : {
+  snaps: { ...(t.snaps || {}), [k]: JSON.parse(JSON.stringify({ at: new Date().toISOString(), leadId: leadId || "", tech: LIVE.tech, manager: LIVE.manager })) },
+});
+const forget = (t, k) => { const snaps = { ...(t.snaps || {}) }; delete snaps[k]; return snaps; };
+const snapLead = (team, k, live) => { const s = snapOf(team, k); return (s && s.tech.find((w) => w.id === s.leadId)) || live; };
+function SnapNote({ team, k, updateTeam, label }) {
+  const s = snapOf(team, k);
+  if (!s) return null;
+  return (
+    <div className="section-sub" style={{ marginTop: 8 }}>
+      {label || "เอกสารนี้"}ใช้ชื่อและตำแหน่งที่บันทึกไว้เมื่อ {new Date(s.at).toLocaleDateString("th-TH")}{" "}
+      <button className="btn small" onClick={() => updateTeam((t) => ({ snaps: forget(t, k) }))}>ใช้ข้อมูลล่าสุด</button>
+    </div>
+  );
+}
+
 // ---------- default teams ----------
 function defaultTeams() {
   return [
@@ -484,7 +548,7 @@ async function buildOrderDocx(tpl, f, rows, monthName, byear) {
     .replace("@@NAMES@@", () => names)
     .replace("@@PERIOD@@", () => period)
     .replace("@@ORDERDATE@@", () => orderDate);
-  zip.file("word/document.xml", xml);
+  zip.file("word/document.xml", applyManager(xml));
   // ไฟล์ต้นฉบับอ้างถึง customXml ที่ไม่มีอยู่จริงในแพ็กเกจ — ตัดออกเพื่อไม่ให้ Word แจ้งว่าไฟล์เสีย
   if (!zip.file("customXml/item1.xml")) {
     const relPath = "word/_rels/document.xml.rels";
@@ -551,14 +615,50 @@ function OrderPreview({ tpl, f, rows, monthName, byear }) {
         <div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div>
         {tpl.sig === "center"
           ? <>
-              <div className="op-center" style={{ paddingLeft: pt(1418) }}>(นายวรุฒ  พ่วงท่าโก)</div>
-              <div className="op-center" style={{ paddingLeft: pt(1418) }}>ผจก.กฟส.(8)กฟส.ทอห.</div>
+              <div className="op-center" style={{ paddingLeft: pt(1418) }}>{managerSign()}</div>
+              <div className="op-center" style={{ paddingLeft: pt(1418) }}>{MANAGER.position}</div>
             </>
           : <>
-              <div className="op-ln"><Tab at={4536}>(นายวรุฒ  พ่วงท่าโก)</Tab></div>
-              <div className="op-ln"><Tab at={4536}>ผจก.กฟส.(8)กฟส.ทอห.</Tab></div>
+              <div className="op-ln"><Tab at={4536}>{managerSign()}</Tab></div>
+              <div className="op-ln"><Tab at={4536}>{MANAGER.position}</Tab></div>
             </>}
       </div>
+    </div>
+  );
+}
+
+// ปฏิทินเลือกวันที่ (ปี พ.ศ.) — กดวันเดียวได้ครบ วัน เดือน ปี
+function ThaiDatePicker({ day, month, year, onPick }) {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState({ y: 0, m: 1 });
+  const now = new Date();
+  const y = Number(year) ? Number(year) - 543 : now.getFullYear();
+  const m = Number(month) || now.getMonth() + 1;
+  const toggle = () => { setView({ y, m }); setOpen(!open); };
+  const shift = (n) => setView((v) => { const d = new Date(v.y, v.m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; });
+  const cells = open ? [...Array(weekdayOf(view.y, view.m, 1)).fill(null), ...Array.from({ length: daysInMonth(view.y, view.m) }, (_, i) => i + 1)] : [];
+  return (
+    <div>
+      <button type="button" className="btn thai-date" onClick={toggle} style={{ width: "100%", textAlign: "left" }}>
+        📅 {Number(day) ? `${day} ${THAI_MONTHS_FULL[m - 1]} ${y + 543}` : "เลือกวันที่"}
+      </button>
+      {open && (
+        <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 8, marginTop: 4 }}>
+          <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
+            <button type="button" className="btn small" onClick={() => shift(-1)}>‹</button>
+            <b>{THAI_MONTHS_FULL[view.m - 1]} {view.y + 543}</b>
+            <button type="button" className="btn small" onClick={() => shift(1)}>›</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, marginTop: 6, textAlign: "center" }}>
+            {["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"].map((n) => <span key={n} style={{ fontSize: 12, opacity: 0.6 }}>{n}</span>)}
+            {cells.map((d, i) => d === null ? <span key={"e" + i} /> : (
+              <button type="button" key={d} className={`btn small thai-day ${d === Number(day) && view.m === m && view.y === y ? "primary" : ""}`}
+                style={{ padding: "4px 0", justifyContent: "center" }}
+                onClick={() => { onPick(String(d), String(view.m), String(view.y + 543)); setOpen(false); }}>{d}</button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -566,6 +666,8 @@ function OrderPreview({ tpl, f, rows, monthName, byear }) {
 function OrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   const tpl = ORDER_TEMPLATES[team.id];
   const ym = `${year}-${pad2(month)}`;
+  const sk = `order-${ym}`;
+  MANAGER = (snapOf(team, sk) || LIVE).manager;
   const monthName = THAI_MONTHS_FULL[month - 1];
   const byear = year + 543;
   const [msg, setMsg] = useState("");
@@ -598,7 +700,7 @@ function OrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   const resetMonth = () => updateTeam((t) => {
     const od = { ...(t.orderDocs || {}) };
     delete od[ym];
-    return { orderDocs: od };
+    return { orderDocs: od, snaps: forget(t, `order-${ym}`) };
   });
 
   // รายชื่อ: ดึงจากแท็บ "คนงาน" เรียงตามประเภทมาก→น้อย (หรือตามลำดับที่เคยจัดไว้) แก้ชื่อ/ประเภท/ตัดชื่อออกได้เฉพาะเดือนนี้
@@ -628,6 +730,7 @@ function OrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   const missingNo = !String(f.docNo).trim();
   const exportWord = async () => {
     if (missingNo) { setMsg("กรอกเลขที่คำสั่งก่อนส่งออก"); return; }
+    remember(updateTeam, sk);
     setBusy(true); setMsg("");
     try {
       const blob = await buildOrderDocx(tpl, f, rows, monthName, byear);
@@ -677,13 +780,8 @@ function OrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
 
         <div className="op-field">
           <label>สั่ง ณ วันที่</label>
-          <div className="row" style={{ flexWrap: "nowrap" }}>
-            <input type="text" className="mono" style={{ maxWidth: 64 }} value={f.orderDay} onChange={(e) => setField("orderDay", e.target.value)} />
-            <select value={f.orderMonth} onChange={(e) => setField("orderMonth", e.target.value)}>
-              {THAI_MONTHS_FULL.map((n, i) => <option key={i} value={String(i + 1)}>{n}</option>)}
-            </select>
-            <input type="text" className="mono" style={{ maxWidth: 84 }} value={f.orderYear} onChange={(e) => setField("orderYear", e.target.value)} />
-          </div>
+          <ThaiDatePicker day={f.orderDay} month={f.orderMonth} year={f.orderYear}
+            onPick={(d, m, y) => { setField("orderDay", d); setField("orderMonth", m); setField("orderYear", y); }} />
         </div>
 
         <div className="op-field">
@@ -703,9 +801,10 @@ function OrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
 
         <div className="row" style={{ marginTop: 16 }}>
           <button className="btn primary" onClick={exportWord} disabled={busy}>{busy ? "กำลังสร้างไฟล์..." : "ส่งออกเป็น Word"}</button>
-          <button className="btn" onClick={() => { if (missingNo) { setMsg("กรอกเลขที่ก่อนพิมพ์"); return; } setMsg(""); printOrderPage(); }}>พิมพ์</button>
+          <button className="btn" onClick={() => { if (missingNo) { setMsg("กรอกเลขที่ก่อนพิมพ์"); return; } setMsg(""); remember(updateTeam, sk); printOrderPage(); }}>พิมพ์</button>
           {hasSaved && <button className="btn small" onClick={resetMonth}>ล้างค่าเดือนนี้</button>}
         </div>
+        <SnapNote team={team} k={sk} updateTeam={updateTeam} />
         {msg && <div className="section-sub" style={{ marginTop: 10, color: msg.startsWith("ส่งออกแล้ว") ? "var(--green)" : "var(--red)" }}>{msg}</div>}
       </div>
 
@@ -757,7 +856,7 @@ async function buildWageDocx(tpl, f, rows, from, to, monthName, byear, bahtText)
   xml = rep(xml, "@@REQNO@@", reqNo);
   xml = rep(xml, "@@PERIODTEXT@@", periodText);
   xml = rep(xml, "@@TOTALTEXT@@", totalText);
-  zip.file("word/document.xml", xml);
+  zip.file("word/document.xml", applyManager(xml));
   if (!zip.file("customXml/item1.xml")) {
     const relPath = "word/_rels/document.xml.rels";
     const rels = await zip.file(relPath).async("string");
@@ -836,21 +935,21 @@ function WagePreview({ tpl, reqNo, reqYear, dateText, rows, from, to, monthName,
         <div className="op-ln"><Tab at={6100}>เพื่อโปรดทราบ</Tab></div>
         <div className="op-ln">&nbsp;</div>
         <div className="op-ln">&nbsp;</div>
-        <div className="op-ln"><Tab at={2127} c>(นายวรุฒ  พ่วงท่าโก)</Tab><Tab at={7088} c>(นายวรุฒ  พ่วงท่าโก)</Tab></div>
-        <div className="op-ln"><Tab at={2127} c>ผจก.กฟส.(8)กฟส.ทอห.</Tab><Tab at={7088} c>ผจก.กฟส.(8)กฟส.ทอห.</Tab></div>
+        <div className="op-ln"><Tab at={2127} c>{managerSign()}</Tab><Tab at={7088} c>{managerSign()}</Tab></div>
+        <div className="op-ln"><Tab at={2127} c>{MANAGER.position}</Tab><Tab at={7088} c>{MANAGER.position}</Tab></div>
       </div>
     </div>
   );
 }
 
-function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, dim, unitsFor, bahtText }) {
-  const tpl = WAGE_TEMPLATES[team.id];
+function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, dim, unitsFor, bahtText, lead }) {
+  const baseTpl = WAGE_TEMPLATES[team.id];
   const [half, setHalf] = useState(1);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { setMsg(""); }, [team.id, year, month, half]);
 
-  if (!tpl) {
+  if (!baseTpl) {
     return (
       <div className="card">
         <div className="section-title">ขออนุมัติเบิกค่าแรง — {team.name}</div>
@@ -861,8 +960,23 @@ function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, di
 
   const monthName = THAI_MONTHS_FULL[month - 1];
   const byear = year + 543;
+  const sk = `wage-${year}-${pad2(month)}-h${half}`;
+  MANAGER = (snapOf(team, sk) || LIVE).manager;
+  const liveLead = lead;
+  const docLead = snapLead(team, sk, liveLead);
+  let tpl = baseTpl;
+  if (docLead) {
+    const title = `${(docLead.position || "")} กฟส.ทอห.`;
+    const pv = { ...baseTpl.pv, from_: title, signer: signName(docLead.name), signerTitle: title };
+    const skeleton = ["from_", "signer", "signerTitle"].reduce((x, k) => replaceDocText(x, baseTpl.pv[k], pv[k]), baseTpl.skeleton);
+    tpl = { ...baseTpl, pv, skeleton };
+  }
   const from = half === 1 ? 1 : 16;
   const to = half === 1 ? Math.min(15, dim) : dim;
+  // ต่อท้ายชื่อเรื่องด้วยงวด เช่น "ประจำงวด 1-15 ม.ค. 70"
+  const shortMonth = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."][month - 1];
+  const subject = `${tpl.pv.subject.trimEnd()} ประจำงวด ${from}-${to} ${shortMonth} ${String(byear).slice(-2)}`;
+  tpl = { ...tpl, pv: { ...tpl.pv, subject }, skeleton: replaceDocText(tpl.skeleton, tpl.pv.subject.trimEnd(), subject) };
   const key = `${year}-${pad2(month)}-h${half}`;
   const saved = (team.wageDocs && team.wageDocs[key]) || {};
   const f = { reqNo: "", reqYear: String(byear), dateText: "", ...saved.fields };
@@ -880,7 +994,7 @@ function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, di
   const resetPeriod = () => updateTeam((t) => {
     const wd = { ...(t.wageDocs || {}) };
     delete wd[key];
-    return { wageDocs: wd };
+    return { wageDocs: wd, snaps: forget(t, sk) };
   });
 
   // ลำดับรายชื่อใช้ชุดเดียวกับแท็บคำสั่งอยู่เวร (จัดลำดับที่นั่นได้)
@@ -905,6 +1019,7 @@ function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, di
   const exportWord = async () => {
     if (missingNo) { setMsg("กรอกเลขที่หนังสือก่อนส่งออก"); return; }
     if (!rows.length) { setMsg("ไม่มีรายชื่อในงวดนี้"); return; }
+    remember(updateTeam, sk, liveLead && liveLead.id);
     setBusy(true); setMsg("");
     try {
       const blob = await buildWageDocx(tpl, f, rows, from, to, monthName, byear, bahtText);
@@ -968,9 +1083,10 @@ function WageTab({ team, year, month, setMonth, setYear, updateTeam, workers, di
 
         <div className="row" style={{ marginTop: 16 }}>
           <button className="btn primary" onClick={exportWord} disabled={busy}>{busy ? "กำลังสร้างไฟล์..." : "ส่งออกเป็น Word"}</button>
-          <button className="btn" onClick={() => { if (missingNo) { setMsg("กรอกเลขที่ก่อนพิมพ์"); return; } setMsg(""); printOrderPage(); }}>พิมพ์</button>
+          <button className="btn" onClick={() => { if (missingNo) { setMsg("กรอกเลขที่ก่อนพิมพ์"); return; } setMsg(""); remember(updateTeam, sk, liveLead && liveLead.id); printOrderPage(); }}>พิมพ์</button>
           {(saved.fields || saved.ov) && <button className="btn small" onClick={resetPeriod}>ล้างค่างวดนี้</button>}
         </div>
+        <SnapNote team={team} k={sk} updateTeam={updateTeam} />
         {msg && <div className="section-sub" style={{ marginTop: 10, color: msg.startsWith("ส่งออกแล้ว") ? "var(--green)" : "var(--red)" }}>{msg}</div>}
       </div>
 
@@ -1008,10 +1124,22 @@ function TechStaffTab({ team, updateTeam }) {
     if (!window.confirm(`ลบ ${w.name || "พนักงานคนนี้"} ออกจากรายชื่อ?`)) return;
     updateTeam((t) => ({ workers: t.workers.filter((x) => x.id !== w.id) }));
   };
+  const manager = team.manager || DEFAULT_MANAGER;
+  const setManager = (k, v) => updateTeam((t) => ({ manager: { ...(t.manager || DEFAULT_MANAGER), [k]: v } }));
   return (
+    <>
     <div className="card">
       <div className="section-title">พนักงานช่าง — {team.name}</div>
       <div className="section-sub">ติ๊ก "อยู่เวรได้" เฉพาะคนที่ผ่านหลักสูตรช่างสายแล้ว คนที่ยังไม่ติ๊กจะไม่ปรากฏในตารางเวรและคำสั่งอยู่เวร (เตรียมรายชื่อไว้ล่วงหน้าได้)</div>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8, paddingTop: 10, paddingBottom: 6, borderBottom: "1px solid var(--border)", fontSize: 12.5, opacity: 0.7 }}>
+        <span style={{ width: 10 }} />
+        <div className="reorder-btns" style={{ visibility: "hidden", height: 0, overflow: "hidden" }}><button className="reorder-btn">▲</button></div>
+        <span style={{ flex: "2 1 220px", minWidth: 180 }}>ชื่อ-สกุล</span>
+        <span style={{ flex: "1 1 100px", maxWidth: 130 }}>ตำแหน่ง</span>
+        <span style={{ flex: "1 1 120px", maxWidth: 160 }}>รหัสพนักงาน</span>
+        <span style={{ display: "flex", gap: 6, fontSize: 13, whiteSpace: "nowrap", visibility: "hidden", height: 0, overflow: "hidden" }}><input type="checkbox" tabIndex={-1} /> อยู่เวรได้</span>
+        <button className="btn danger small" tabIndex={-1} style={{ visibility: "hidden", height: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0, borderBottomWidth: 0, overflow: "hidden" }}>ลบ</button>
+      </div>
       {team.workers.map((w, i) => (
         <div key={w.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)", opacity: w.canDuty === false ? 0.85 : 1 }}>
           <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
@@ -1037,6 +1165,21 @@ function TechStaffTab({ team, updateTeam }) {
       ))}
       <div style={{ marginTop: 14 }}><button className="btn primary" onClick={add}>+ เพิ่มพนักงาน</button></div>
     </div>
+    <div className="card">
+      <div className="section-title">ผู้จัดการ</div>
+      <div className="section-sub">ใช้เป็นชื่อและตำแหน่งผู้จัดการในเอกสาร เมื่อมีการโยกย้ายให้แก้ที่นี่</div>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 6, fontSize: 12.5, opacity: 0.7 }}>
+        <span style={{ flex: "2 1 220px" }}>ชื่อ-สกุล</span>
+        <span style={{ flex: "1 1 200px" }}>ตำแหน่ง</span>
+        <span style={{ flex: "1 1 120px" }}>รหัสพนักงาน</span>
+      </div>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+        {[["name", "ชื่อ-สกุล", "2 1 220px"], ["position", "ตำแหน่ง", "1 1 200px"], ["empId", "รหัสพนักงาน", "1 1 120px"]].map(([k, label, flex]) => (
+          <input key={k} type="text" aria-label={label} placeholder={label} value={manager[k] || ""} onChange={(e) => setManager(k, e.target.value)} style={{ flex }} />
+        ))}
+      </div>
+    </div>
+    </>
   );
 }
 
@@ -1045,6 +1188,8 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
   const [sel, setSel] = useState(null);
   useEffect(() => { setSel(null); }, [year, month]);
   const monthName = THAI_MONTHS_FULL[month - 1];
+  const sk = `techsched-${year}-${pad2(month)}`;
+  MANAGER = (snapOf(team, sk) || LIVE).manager;
   const dim = daysInMonth(year, month);
   const first = weekdayOf(year, month, 1);
   const eligible = team.workers.filter((w) => w.canDuty !== false);
@@ -1087,6 +1232,9 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
   });
   // พิมพ์ตารางเวรช่าง ในรูปแบบบันทึกข้อความ "ขออนุมัติจัดตารางการปฏิบัติงานของชุดพนักงานช่าง" (ตามไฟล์ Excel ต้นแบบ)
   const buildTechSheet = () => {
+    const docWorkers = snapOf(team, sk) ? snapOf(team, sk).tech : team.workers;
+    const eligible = docWorkers.filter((w) => w.canDuty !== false);
+    const byId = (id) => docWorkers.find((w) => w.id === id);
     const FONT = "TH SarabunPSK";
     const thin = { style: "thin", color: { rgb: "000000" } };
     const box = { top: thin, bottom: thin, left: thin, right: thin };
@@ -1210,10 +1358,10 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     put(r, rightStart, "อนุมัติ", { sz: 16, bold: true }); merge(r, rightStart, cNote); // กึ่งกลางเหนือชื่อผู้อนุมัติ (J-M)
     addRow(22); addRow(26);
     r = addRow(24);
-    put(r, 2, "(นายวรุฒ  พ่วงท่าโก)", { sz: 14 }); merge(r, 2, leftEnd);
+    put(r, 2, managerSign(), { sz: 14 }); merge(r, 2, leftEnd);
     put(r, rightStart, "(นายณัฐพงศ์  โพธิพรต)", { sz: 14 }); merge(r, rightStart, cNote);
     r = addRow(24);
-    put(r, 2, "ผจก.กฟส.(8)กฟส.ทอห.", { sz: 14 }); merge(r, 2, leftEnd);
+    put(r, 2, MANAGER.position, { sz: 14 }); merge(r, 2, leftEnd);
     put(r, rightStart, "ผจก.กฟส.(9)กฟส.บรก.", { sz: 14 }); merge(r, rightStart, cNote);
     r = addRow(46);
     put(r, 1, "หมายเหตุ ช่วง 1 เวลา (00:30-08:30 น.) , ช่วง 2 เวลา (08:30-16:30 น.) ,ช่วง 3 เวลา (16:30-00:30 น.วันรุ่งขึ้น)", { ...H14, bold: true, wrap: true }); merge(r, 1, last);
@@ -1230,6 +1378,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ พนักงานช่าง ก่อน"); return; }
     try {
       const ws = buildTechSheet();
+      remember(updateTeam, sk);
       const wb = ws._workbook;
       // ประมาณพื้นที่ว่างท้ายหน้า A4 (ขอบ 0.4") แล้วขยายแถวโลโก้ให้เต็ม โดยเผื่อไว้เล็กน้อยไม่ให้ล้นเป็นหน้าที่ 2
       let colsPt = 0, rowsPt = 0;
@@ -1263,6 +1412,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
   };
   const printTech = () => {
     if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ พนักงานช่าง ก่อน"); return; }
+    remember(updateTeam, sk);
     printWorksheet(buildTechSheet(), { portrait: true, fitHeight: true, growLogo: true, padMm: 8, fontFamily: '"TH SarabunPSK", "TH Sarabun PSK", "TH Sarabun New", "THSarabunNew", "Sarabun", serif' });
   };
   const counts = {};
@@ -1352,6 +1502,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
             <div className="month-label mono">{monthName} {year + 543}</div>
             <button className="btn small" onClick={() => setMonth((m) => (m === 12 ? (setYear((y) => y + 1), 1) : m + 1))}>›</button>
           </div>
+          <SnapNote team={team} k={sk} updateTeam={updateTeam} />
           <div className="row"><button className="btn primary small" onClick={printTech}>พิมพ์ตารางเวร</button><button className="btn small" onClick={exportTech}>ส่งออกเป็น Excel</button><button className="btn small" onClick={clearMonth}>ล้างเดือนนี้</button></div>
         </div>
         <div className="section-sub" style={{ marginTop: 8 }}>ช่างจัดเวรเอง: กดวันที่ แล้วเลือกคนอยู่เวรแต่ละช่วงเวลา ({TECH_SHIFTS.join(" , ")} น.) · ⚠ = คนเดียวอยู่เวรซ้ำกันในวันเดียว · ★ = วันหยุดพิเศษ</div>
@@ -1376,7 +1527,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
 }
 
 // ---------- คำสั่งอยู่เวร (ช่าง) ----------
-async function buildTechOrderDocx(tpl, f, rows, monthName, byear) {
+async function buildTechOrderDocx(tpl, f, rows, monthName, byear, coord) {
   if (!window.JSZip) throw new Error("โหลดไลบรารี JSZip ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก)");
   const zip = await JSZip.loadAsync(tpl.docx, { base64: true });
   const names = rows.map((r, i) => {
@@ -1385,14 +1536,16 @@ async function buildTechOrderDocx(tpl, f, rows, monthName, byear) {
     return `<w:p>${ppr}${orTab()}${orRun(OR_RPR.body, `    ${i + 1}. ${first}`)}${orTab()}${orRun(OR_RPR.body, last)}${orTab()}${orRun(OR_RPR.body, `${r.position}  หมายเลขประจำตัว  ${r.empId}`)}</w:p>`;
   }).join("");
   const rep = (s, token, val) => s.replace(token, () => val);
-  let xml = tpl.skeleton;
+  const [cFirst, cLast] = splitThaiName(coord.name);
+  let xml = [["นายชาคริต", cFirst], ["บุญม่วง", cLast], ["พชง.6", coord.position]].reduce((x, [a, b]) =>
+    x.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => (p.replace(/<[^>]+>/g, "").includes("2. นาย") ? replaceDocText(p, a, b) : p)), tpl.skeleton);
   xml = rep(xml, "@@DOCNO@@", orRun(OR_RPR.head, "ที่  ทอห. ") + orRun(OR_RPR.head, `${String(f.docNo).trim()}/${String(f.docYear).trim()}`));
   xml = rep(xml, "@@HEAD2@@", orRun(OR_RPR.head, `เรื่อง  ${tpl.subject}ประจำเดือน ${monthName} พ.ศ. ${byear}`));
   xml = rep(xml, "@@NAMES@@", names);
   xml = rep(xml, "@@PERIOD@@", orTab() + orRun(OR_RPR.body, "ทั้งนี้") + orTab() + orRun(OR_RPR.body, `ตั้งแต่วันที่ ${orderPeriodText(f, monthName, byear)}`));
   xml = rep(xml, "@@ORDERDATE@@", orTab() + orTab() + orRun(OR_RPR.body, `สั่ง ณ วันที่ ${orderDateText(f)}`));
   xml = rep(xml, "@@FWDNO@@", orTab() + orRun(OR_RPR.body, "ที่    ") + orTab() + orRun(OR_RPR.body, `น.2กฟส.ทอห.${String(f.fwdNo).trim()}/${String(f.fwdYear).trim()}`));
-  zip.file("word/document.xml", xml);
+  zip.file("word/document.xml", applyManager(xml));
   if (!zip.file("customXml/item1.xml")) {
     const relPath = "word/_rels/document.xml.rels";
     const rels = await zip.file(relPath).async("string");
@@ -1403,7 +1556,7 @@ async function buildTechOrderDocx(tpl, f, rows, monthName, byear) {
   return zip.generateAsync({ type: "blob", mimeType: ORDER_DOCX_MIME });
 }
 
-function TechOrderPreview({ tpl, f, rows, monthName, byear }) {
+function TechOrderPreview({ tpl, f, rows, monthName, byear, coord }) {
   const wrapRef = useRef(null);
   const pageRef = useRef(null);
   const [scale, setScale] = useState(1);
@@ -1444,21 +1597,21 @@ function TechOrderPreview({ tpl, f, rows, monthName, byear }) {
           );
         })}
         {para("โดยให้ผู้มีรายชื่อต่อท้ายนี้ เป็นผู้รับผิดชอบการตรวจเวรและประสานงาน กรณีไฟฟ้าดับเป็นบริเวณกว้าง")}
-        <div className="op-ln"><Tab at={1418}>1. นายวรุฒ</Tab><Tab at={3261}>พ่วงท่าโก</Tab><Tab at={4536}>ผจก.กฟส.ทอห.</Tab></div>
-        <div className="op-ln"><Tab at={1418}>2. นายชาคริต</Tab><Tab at={3261}>บุญม่วง</Tab><Tab at={4536}>พชง.6</Tab></div>
+        <div className="op-ln"><Tab at={1418}>{`1. ${splitThaiName(MANAGER.name || "")[0]}`}</Tab><Tab at={3261}>{splitThaiName(MANAGER.name || "")[1]}</Tab><Tab at={4536}>ผจก.กฟส.ทอห.</Tab></div>
+        <div className="op-ln"><Tab at={1418}>{`2. ${splitThaiName(coord.name)[0]}`}</Tab><Tab at={3261}>{splitThaiName(coord.name)[1]}</Tab><Tab at={4536}>{coord.position}</Tab></div>
         <div className="op-ln">&nbsp;</div>
         <div className="op-ln"><Tab at={1418}>ทั้งนี้</Tab><Tab at={1985}>{`ตั้งแต่วันที่ ${orderPeriodText(f, monthName, byear)}`}</Tab></div>
         <div className="op-ln"><Tab at={1985}>{`สั่ง ณ วันที่ ${orderDateText(f)}`}</Tab></div>
         <div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div>
-        <div className="op-center">(นายวรุฒ  พ่วงท่าโก)</div>
-        <div className="op-center">ผจก.กฟส.(8)กฟส.ทอห.</div>
+        <div className="op-center">{managerSign()}</div>
+        <div className="op-center">{MANAGER.position}</div>
         <div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div>
         <div className="op-ln"><Tab at={567}>ที่</Tab><Tab at={1418}>{fwd}</Tab></div>
         <div className="op-ln"><Tab at={567}>เรียน</Tab><Tab at={1418}>ผจก.กฟส.บรก.</Tab></div>
         <div className="op-ln"><Tab at={1418}>เพื่อโปรดทราบ</Tab></div>
         <div className="op-ln">&nbsp;</div><div className="op-ln">&nbsp;</div>
-        <div className="op-ln" style={{ marginTop: "6pt" }}><Tab at={1985} c>(นายวรุฒ  พ่วงท่าโก)</Tab></div>
-        <div className="op-ln"><Tab at={1985} c>ผจก.กฟส.(8)กฟส.ทอห.</Tab></div>
+        <div className="op-ln" style={{ marginTop: "6pt" }}><Tab at={1985} c>{managerSign()}</Tab></div>
+        <div className="op-ln"><Tab at={1985} c>{MANAGER.position}</Tab></div>
       </div>
     </div>
   );
@@ -1466,6 +1619,10 @@ function TechOrderPreview({ tpl, f, rows, monthName, byear }) {
 
 function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   const ym = `${year}-${pad2(month)}`;
+  const sk = `techorder-${ym}`;
+  const snap = snapOf(team, sk);
+  MANAGER = (snap || LIVE).manager;
+  const staff = snap ? snap.tech : team.workers;
   const monthName = THAI_MONTHS_FULL[month - 1];
   const byear = year + 543;
   const [msg, setMsg] = useState("");
@@ -1487,14 +1644,16 @@ function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   const resetMonth = () => updateTeam((t) => {
     const od = { ...(t.techOrderDocs || {}) };
     delete od[ym];
-    return { techOrderDocs: od };
+    return { techOrderDocs: od, snaps: forget(t, sk) };
   });
-  const pending = team.workers.filter((w) => w.canDuty === false);
-  const allRows = team.workers.filter((w) => w.canDuty !== false).map((w) => ({
-    id: w.id, name: w.name, position: w.position || "", empId: w.empId || "",
+  const pending = staff.filter((w) => w.canDuty === false);
+  const allRows = staff.filter((w) => w.canDuty !== false).map((w) => ({
+    id: w.id, name: w.name, position: (w.position || ""), empId: w.empId || "",
     include: !(ov[w.id] && ov[w.id].include === false),
   }));
   const rows = allRows.filter((r) => r.include);
+  const cw = staff.find((w) => w.empId === "507096");
+  const coord = cw ? { name: cw.name, position: (cw.position || "") } : { name: "นายชาคริต บุญม่วง", position: "พชง.6" };
   const missing = !String(f.docNo).trim() || !String(f.fwdNo).trim();
   const check = () => {
     if (missing) { setMsg("กรอกเลขที่คำสั่งและเลขที่หนังสือนำส่งก่อน"); return false; }
@@ -1503,9 +1662,10 @@ function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
   };
   const exportWord = async () => {
     if (!check()) return;
+    remember(updateTeam, sk);
     setBusy(true); setMsg("");
     try {
-      const blob = await buildTechOrderDocx(TECH_TEMPLATE, f, rows, monthName, byear);
+      const blob = await buildTechOrderDocx(TECH_TEMPLATE, f, rows, monthName, byear, coord);
       const fname = `คำสั่งอยู่เวร_${team.name}_${monthName}_${byear}.docx`.replace(/[\\/:*?"<>|\s]+/g, "_");
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1534,13 +1694,8 @@ function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
         <div className="op-field"><label>ตั้งแต่วันที่ (ของ {monthName} {byear})</label>
           <div className="row" style={{ flexWrap: "nowrap" }}>{inp("startDay", { className: "mono" })}<span>ถึง</span>{inp("endDay", { className: "mono" })}</div></div>
         <div className="op-field"><label>สั่ง ณ วันที่</label>
-          <div className="row" style={{ flexWrap: "nowrap" }}>
-            {inp("orderDay", { className: "mono", style: { maxWidth: 64 } })}
-            <select value={f.orderMonth} onChange={(e) => setField("orderMonth", e.target.value)}>
-              {THAI_MONTHS_FULL.map((n, i) => <option key={i} value={String(i + 1)}>{n}</option>)}
-            </select>
-            {inp("orderYear", { className: "mono", style: { maxWidth: 84 } })}
-          </div></div>
+          <ThaiDatePicker day={f.orderDay} month={f.orderMonth} year={f.orderYear}
+            onPick={(d, m, y) => { setField("orderDay", d); setField("orderMonth", m); setField("orderYear", y); }} /></div>
         <div className="op-field"><label>เลขที่หนังสือนำส่ง (น.2กฟส.ทอห.…)</label>
           <div className="row" style={{ flexWrap: "nowrap" }}>{inp("fwdNo", { placeholder: "เช่น 411", style: !String(f.fwdNo).trim() ? { borderColor: "var(--red)" } : null })}<span>/</span>{inp("fwdYear", { className: "mono" })}</div></div>
         <div className="op-field"><label>รายชื่อ (ติ๊กออกถ้าเดือนนี้ไม่ลงชื่อ)</label>
@@ -1557,15 +1712,16 @@ function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
         </div>
         <div className="row" style={{ marginTop: 16 }}>
           <button className="btn primary" onClick={exportWord} disabled={busy}>{busy ? "กำลังสร้างไฟล์..." : "ส่งออกเป็น Word"}</button>
-          <button className="btn" onClick={() => { if (check()) { setMsg(""); printOrderPage(); } }}>พิมพ์</button>
+          <button className="btn" onClick={() => { if (check()) { setMsg(""); remember(updateTeam, sk); printOrderPage(); } }}>พิมพ์</button>
           {(saved.fields || saved.ov) && <button className="btn small" onClick={resetMonth}>ล้างค่าเดือนนี้</button>}
         </div>
+        <SnapNote team={team} k={sk} updateTeam={updateTeam} />
         {msg && <div className="section-sub" style={{ marginTop: 10, color: msg.startsWith("ส่งออกแล้ว") ? "var(--green)" : "var(--red)" }}>{msg}</div>}
       </div>
       <div className="card" style={{ marginBottom: 0 }}>
         <div className="section-title">ตัวอย่างคำสั่ง</div>
         <div className="section-sub">ไฟล์ Word ที่ส่งออกใช้โครงสร้างจากไฟล์ต้นฉบับ (ตัวอย่างนี้แสดงโดยประมาณ)</div>
-        <TechOrderPreview tpl={TECH_TEMPLATE} f={f} rows={rows} monthName={monthName} byear={byear} />
+        <TechOrderPreview coord={coord} tpl={TECH_TEMPLATE} f={f} rows={rows} monthName={monthName} byear={byear} />
       </div>
     </div>
   );
@@ -1605,14 +1761,17 @@ function App() {
     const lbl = sharePeriod === 0 ? "1-15" : `16-${daysInMonth(year, month)}`;
     return `ค่าแรง_${team.name}_งวด${lbl}_${THAI_MONTHS[month - 1]}${year + 543}.${shareMode === "excel" ? "xlsx" : "png"}`;
   }
+  function rememberPayroll() { remember(updateTeam, payKey(sharePeriod + 1), lead && lead.id); }
   function saveShareImage() {
     if (!shareUrl) return;
+    rememberPayroll();
     const a = document.createElement("a");
     a.href = shareUrl; a.download = shareFileName();
     document.body.appendChild(a); a.click(); a.remove();
   }
   async function doShareImage() {
     if (!shareBlob) return;
+    rememberPayroll();
     const file = new File([shareBlob], shareFileName(), { type: shareMode === "excel" ? XLSX_MIME : "image/png" });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1627,6 +1786,7 @@ function App() {
   }
   function printShareExcel() {
     try {
+      rememberPayroll();
       const wb = buildPayrollWorkbook(sharePeriod);
       printWorksheet(wb.worksheets[0]);
     } catch (e) {
@@ -1734,8 +1894,22 @@ function App() {
   const team = teams.find((t) => t.id === activeTeamId);
   const workers = team.workers;
   const schedule = team.schedule;
-  const docSettings = team.docSettings;
+  const techStaff = (teams.find((t) => t.id === "technician") || {}).workers || [];
+  MANAGER = (teams.find((t) => t.id === "technician") || {}).manager || DEFAULT_MANAGER;
+  LIVE = { tech: techStaff, manager: MANAGER };
+  const isAttendance = team.type === "attendance";
+  const lead = team.type === "technician" ? null : findLead(techStaff,
+    isAttendance ? team.docSettings.supervisorId : team.docSettings.leadId,
+    isAttendance ? team.docSettings.supervisorName : team.docSettings.teamName, team.id);
+  const leadSettings = !lead ? team.docSettings : isAttendance
+    ? { ...team.docSettings, supervisorName: lead.name, supervisorTitle: `${(lead.position || "")}กฟส.ทอห. ผู้ควบคุม` }
+    : { ...team.docSettings, teamName: lead.name };
+  const docSettings = { ...leadSettings, managerName: MANAGER.name, managerTitle: MANAGER.position };
   const dim = daysInMonth(year, month);
+  const ymKey = `${year}-${pad2(month)}`;
+  const payKey = (h) => `payroll-${ymKey}-h${h}`;
+  const payName = (h) => (snapLead(team, payKey(h), null) || {}).name || docSettings.teamName;
+  const attendKey = `attend-${ymKey}`;
 
   const updateTeam = (patch) => {
     setTeams((prev) => prev.map((t) => (t.id === activeTeamId ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t)));
@@ -2090,6 +2264,7 @@ function App() {
   }
 
   function buildPayrollBlock(fromDay, toDay, styleHelpers) {
+    const blockName = payName(fromDay === 1 ? 1 : 2);
     const { cell, blankRow } = styleHelpers;
     const days = [];
     for (let d = fromDay; d <= toDay; d++) days.push(d);
@@ -2137,7 +2312,7 @@ function App() {
     rows.push(centerRow(`ประจำงวดที่ ${fromDay} - ${toDay} ${THAI_MONTHS_FULL[month - 1]} ${year + 543}`, { sz: 15 }));
     merges.push({ s: { r: R() - 1, c: mergeL }, e: { r: R() - 1, c: mergeS } });
 
-    rows.push(centerRow(`ทีม${docSettings.teamName}`, { sz: 15 }));
+    rows.push(centerRow(`ทีม${blockName}`, { sz: 15 }));
     merges.push({ s: { r: R() - 1, c: mergeL }, e: { r: R() - 1, c: mergeS } });
 
     // ---- Table header (2 rows) ----
@@ -2286,8 +2461,8 @@ function App() {
     if (R1.i <= L1.j) R1 = { i: L1.j + 1, j: colCount - 1 };
     const sigAlign = { horizontal: "center", vertical: "center" };
     [
-      [`ลงชื่อ.......................................... ตัวแทนผู้รับจ้าง`, `ลงชื่อ.......................................... พขบ. ผู้คุมงบคู่สัญญา`],
-      [`นางสาวจิระวดี  มีสวัสดิ์`, docSettings.teamName],
+      [`ลงชื่อ.......................................... ตัวแทนผู้รับจ้าง`, `ลงชื่อ.......................................... พบช. ผู้คุมงบคู่สัญญา`],
+      [spacedName(`นางสาวจิระวดี  มีสวัสดิ์`), spacedName(blockName)],
       [`วันที่.........../.........../...........`, `วันที่.........../.........../...........`],
     ].forEach(([lText, rText], sigIdx) => {
       const LL = sigIdx === 0 ? L1 : L, RR = sigIdx === 0 ? R1 : Rm;
@@ -2537,10 +2712,12 @@ function App() {
     const hasTitle = /^(นางสาว|นาง|นาย|น\.ส\.?|ด\.ช\.?|ด\.ญ\.?|คุณ)/.test(rawWorkerName);
     const workerTitle = hasTitle ? "" : (docSettings.workerTitle ?? "น.ส.");
     const workerLabel = rawWorkerName ? `${workerTitle ? workerTitle + " " : ""}${rawWorkerName}` : "-";
-    const supervisorName = docSettings.supervisorName || "";
-    const supervisorTitle = docSettings.supervisorTitle || "";
-    const managerName = docSettings.managerName || "";
-    const managerTitle = docSettings.managerTitle || "";
+    const snap = snapOf(team, attendKey);
+    const sup = snapLead(team, attendKey, null);
+    const supervisorName = (sup && sup.name) || docSettings.supervisorName || "";
+    const supervisorTitle = sup ? `${sup.position || ""}กฟส.ทอห. ผู้ควบคุม` : docSettings.supervisorTitle || "";
+    const managerName = (snap ? snap.manager.name : docSettings.managerName) || "";
+    const managerTitle = (snap ? snap.manager.position : docSettings.managerTitle) || "";
 
     rows.push(fullRow(docSettings.siteName ? `การไฟฟ้าส่วนภูมิภาค สาขา${docSettings.siteName.replace(/^กฟส\.?/, "")}` : "การไฟฟ้าส่วนภูมิภาค", { sz: 18 }));
     merges.push({ s: { r: R() - 1, c: 0 }, e: { r: R() - 1, c: colCount - 1 } });
@@ -2582,7 +2759,7 @@ function App() {
     const half = Math.floor(colCount / 2);
     [
       ["……………………………………", "……………………………………"],
-      [`( ...${supervisorName}...)`, `(...${managerName}...)`],
+      [`( ...${spacedName(supervisorName)}...)`, `(...${spacedName(managerName)}...)`],
       [supervisorTitle, managerTitle],
       ["............/......................./...............", "............/......................./............."],
     ].forEach((pair) => {
@@ -2623,8 +2800,8 @@ function App() {
 
     return { wb, filename: `ใบเซ็นชื่อ_${team.name}_${THAI_MONTHS[month - 1]}${year + 543}.xlsx` };
   }
-  async function exportAttendanceSignSheet() { const r = buildAttendanceWorkbook(); await downloadWorkbook(r.wb, r.filename); }
-  function printAttendanceSheet() { printWorksheet(buildAttendanceWorkbook().wb.worksheets[0], { portrait: true, fitHeight: true }); }
+  async function exportAttendanceSignSheet() { const r = buildAttendanceWorkbook(); remember(updateTeam, attendKey, lead && lead.id); await downloadWorkbook(r.wb, r.filename); }
+  function printAttendanceSheet() { remember(updateTeam, attendKey, lead && lead.id); printWorksheet(buildAttendanceWorkbook().wb.worksheets[0], { portrait: true, fitHeight: true }); }
 
   // Detailed day-by-day payroll report (period blocks with one column per day).
   // Reused both for the on-screen "รายงาน" table and the hidden print layout.
@@ -2637,7 +2814,7 @@ function App() {
       <>
         <div className="doc-head">{docSettings.companyName}</div>
         <h2 className="doc-title">สรุปค่าแรงและค่าจ้าง — ตามสัญญาจ้างเลขที่ {docSettings.contractNo}</h2>
-        <div className="doc-head">ทีม: {team.name} ({docSettings.teamName}) &nbsp;|&nbsp; สถานที่ปฏิบัติงาน: {docSettings.siteName}</div>
+        <div className="doc-head">ทีม: {team.name} ({only === undefined ? docSettings.teamName : payName(only + 1)}) &nbsp;|&nbsp; สถานที่ปฏิบัติงาน: {docSettings.siteName}</div>
         {blocks.filter((_, bi) => only === undefined || bi === only).map((b) => {
           const days = [];
           for (let d = b.from; d <= b.to; d++) days.push(d);
@@ -3133,6 +3310,7 @@ function App() {
                 {team.type !== "attendance" && <button className="btn primary" onClick={exportScheduleExcel}>ดาวน์โหลดตารางเวร (Excel)</button>}
                 {team.type !== "attendance" && <button className="btn" onClick={printScheduleSheet}>พิมพ์ตารางเวร</button>}
               </div>
+              <SnapNote team={team} k={attendKey} updateTeam={updateTeam} />
             </div>
 
             {team.type === "weekday" && (
@@ -3166,19 +3344,9 @@ function App() {
                     {!docSettings.teamName && <span className="input-hint">เช่น น.ส. สม บุญดี</span>}
                   </div>
                   <span>ผู้ควบคุม:</span>
-                  <input
-                    type="text"
-                    value={docSettings.supervisorName}
-                    onChange={(e) => setDocSettings((s) => ({ ...s, supervisorName: e.target.value }))}
-                    style={{ minWidth: 160, maxWidth: 220 }}
-                  />
+                  <select value={lead ? lead.id : ""} onChange={(e) => setDocSettings((s) => ({ ...s, supervisorId: e.target.value }))} style={{ minWidth: 200 }}>{techStaff.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
                   <span>ผจก.:</span>
-                  <input
-                    type="text"
-                    value={docSettings.managerName}
-                    onChange={(e) => setDocSettings((s) => ({ ...s, managerName: e.target.value }))}
-                    style={{ minWidth: 160, maxWidth: 220 }}
-                  />
+                  <span title="แก้ไขที่แท็บ ช่าง → พนักงานช่าง">{docSettings.managerName}</span>
                 </div>
                 <div style={{ marginTop: 4, opacity: 0.8 }}>รายชื่อเหล่านี้ใช้พิมพ์ในใบเซ็นชื่อ (Excel) เท่านั้น</div>
               </div>
@@ -3356,7 +3524,7 @@ function App() {
             <div className="editor-grid">
               <div className="editor-shift-row"><div className="editor-shift-time" style={{ width: 160 }}>ชื่อบริษัท</div><input type="text" value={docSettings.companyName} onChange={(e) => setDocSettings((s) => ({ ...s, companyName: e.target.value }))} /></div>
               <div className="editor-shift-row"><div className="editor-shift-time" style={{ width: 160 }}>เลขที่สัญญาจ้าง</div><input type="text" value={docSettings.contractNo} onChange={(e) => setDocSettings((s) => ({ ...s, contractNo: e.target.value }))} /></div>
-              <div className="editor-shift-row"><div className="editor-shift-time" style={{ width: 160 }}>ชื่อทีม / หัวหน้าทีม</div><input type="text" value={docSettings.teamName} onChange={(e) => setDocSettings((s) => ({ ...s, teamName: e.target.value }))} /></div>
+              <div className="editor-shift-row"><div className="editor-shift-time" style={{ width: 160 }}>ชื่อทีม / หัวหน้าทีม</div>{lead && !isAttendance ? <select value={lead ? lead.id : ""} onChange={(e) => setDocSettings((s) => ({ ...s, leadId: e.target.value }))} style={{ minWidth: 200 }}>{techStaff.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select> : <input type="text" value={docSettings.teamName} onChange={(e) => setDocSettings((s) => ({ ...s, teamName: e.target.value }))} />}</div>
               <div className="editor-shift-row"><div className="editor-shift-time" style={{ width: 160 }}>สถานที่ปฏิบัติงาน</div><input type="text" value={docSettings.siteName} onChange={(e) => setDocSettings((s) => ({ ...s, siteName: e.target.value }))} /></div>
             </div>
           </div>
@@ -3392,6 +3560,7 @@ function App() {
               <button className="btn primary" onClick={() => openShare("excel")}>ส่งออกเป็น Excel</button>
             </div>
             <div className="table-scroll">
+          {[1, 2].map((h) => <SnapNote key={h} team={team} k={payKey(h)} updateTeam={updateTeam} label={`งวดที่ ${h} `} />)}
               {renderDetailedReport()}
             </div>
           </div>
@@ -3428,7 +3597,7 @@ function App() {
       {tab === "wage" && team.type !== "attendance" && (
         <WageTab
           team={team} year={year} month={month} setMonth={setMonth} setYear={setYear} updateTeam={updateTeam}
-          workers={workers} dim={dim} bahtText={thaiBahtText}
+          workers={workers} dim={dim} bahtText={thaiBahtText} lead={lead}
           unitsFor={(w, from, to) => { let u = 0; for (let d = from; d <= to; d++) u += unitsForDay(year, month, d)[w.id] || 0; return u; }}
         />
       )}
