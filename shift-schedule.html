@@ -1960,6 +1960,8 @@ function App() {
   // ===================== ROTATION TEAM HELPERS =====================
   const emptyRotationEntry = () => ({ shifts: [null, null, null] });
   const getEntry = (key) => schedule[key] || emptyRotationEntry();
+  // วันหยุดราชการ: ทุกทีมใช้ชุดเดียวกับทีมแก้ไฟฯ (ใช้กำหนดสีตัวเลขวันที่เท่านั้น ไม่กระทบค่าแรง)
+  const isGovDay = (key) => !!((((teams.find((t) => t.id === "outage") || {}).schedule || {})[key] || {}).govHoliday);
   const updateEntry = (key, patch) => setSchedule((prev) => ({ ...prev, [key]: { ...emptyRotationEntry(), ...prev[key], ...patch } }));
 
   const shiftCellText = (entry, si) => {
@@ -2277,7 +2279,7 @@ function App() {
     const isRedDay = (d) => {
       const weekday = new Date(year, month - 1, d).getDay();
       const isWeekend = weekday === 0 || weekday === 6;
-      const isGovHoliday = team.type === "rotation" && !!getEntry(dateKey(year, month, d)).govHoliday;
+      const isGovHoliday = isGovDay(dateKey(year, month, d));
       return isWeekend || isGovHoliday;
     };
     const isYellowDay = (d) => !!companyHolidays[dateKey(year, month, d)];
@@ -2828,14 +2830,13 @@ function App() {
                   <tr>
                     <th>ลำดับ</th><th>ชื่อ - สกุล</th>
                     {days.map((d) => {
-                      // สีตัวเลขวันที่: แดง = เสาร์-อาทิตย์/วันหยุดที่ได้ค่าแรง 1 แรงปกติ · เหลือง(ทอง) = วันหยุดพิเศษที่ได้ค่าแรง 2 เท่า
+                      // สีตัวเลขวันที่: แดง = เสาร์-อาทิตย์/วันหยุดราชการ · เหลืองส้ม = วันหยุดที่บริษัทประกาศ (ทุกกรณี)
                       const dKey = dateKey(year, month, d);
                       const dwd = weekdayOf(year, month, d);
                       let dColor = null;
                       if (companyHolidays[dKey]) {
-                        const mx = Math.max(0, ...Object.values(unitsForDay(year, month, d)));
-                        dColor = mx >= 2 ? "#e0a100" : "#e00000";
-                      } else if (dwd === 0 || dwd === 6 || (team.type === "rotation" && getEntry(dKey).govHoliday)) {
+                        dColor = "#e0a100";
+                      } else if (dwd === 0 || dwd === 6 || isGovDay(dKey)) {
                         dColor = "#e00000";
                       }
                       return <th key={d} style={dColor ? { color: dColor } : null}>{d}</th>;
