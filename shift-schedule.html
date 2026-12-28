@@ -350,15 +350,74 @@ const remember = (updateTeam, k, leadId, extra) => updateTeam((t) => snapOf(t, k
 });
 const forget = (t, k) => { const snaps = { ...(t.snaps || {}) }; delete snaps[k]; return snaps; };
 const snapLead = (team, k, live) => { const s = snapOf(team, k); return (s && s.tech.find((w) => w.id === s.leadId)) || live; };
+// รายการที่ต่างกันระหว่างข้อมูลที่ล็อกไว้ (เดิม) กับข้อมูลปัจจุบัน (ใหม่)
+function snapDiff(team, k, s) {
+  const rows = [];
+  const add = (label, a, b) => { if ((a || "—") !== (b || "—")) rows.push([label, a || "—", b || "—"]); };
+  const who = (p) => (p && p.name ? `${p.name} (${p.position || "ไม่ระบุตำแหน่ง"})` : "");
+  add("ผู้จัดการ", who(s.manager), who(LIVE.manager));
+  if (s.leadId && team.type !== "technician") {
+    const att = team.type === "attendance", ds = team.docSettings || {};
+    const now = findLead(LIVE.tech, att ? ds.supervisorId : ds.leadId, att ? ds.supervisorName : ds.teamName, team.id);
+    add(att ? "ผู้ควบคุมงาน" : "หัวหน้าชุด", who(s.tech.find((w) => w.id === s.leadId)), who(now));
+  }
+  (s.tech || []).forEach((w) => {
+    if (w.id !== s.leadId) add("พนักงาน", who(w), who(LIVE.tech.find((x) => x.id === w.id)));
+  });
+  if (s.contract) {
+    const c = hkContract(team, Number(k.split("-")[1]) + 543);
+    const member = (m, list) => who((m && m.staffId && list.find((x) => x.id === m.staffId)) || m);
+    const date = (x) => hkDate(x.day, x.month || "12", x.year);
+    add("เลขที่สัญญา", s.contract.no, c.no);
+    add("วันที่สัญญา", date(s.contract), date(c));
+    add("ค่าจ้าง", s.contract.rate, c.rate);
+    add("ผู้รับจ้าง", s.contract.contractor, c.contractor);
+    add("ที่อยู่", [s.contract.addr1, s.contract.addr2].join(" "), [c.addr1, c.addr2].join(" "));
+    [0, 1, 2].forEach((i) => add(i ? `กรรมการ ${i}` : "ประธานกรรมการ", member((s.contract.members || [])[i], s.tech), member((c.members || [])[i], LIVE.tech)));
+  }
+  return rows;
+}
 function SnapNote({ team, k, updateTeam, label }) {
+  const [ask, setAsk] = useState(""); // เก็บคีย์ของเอกสารที่กำลังถามยืนยัน (เปลี่ยนเดือน/ทีมแล้วคำเตือนหายเอง)
   const s = snapOf(team, k);
   if (!s) return null;
   return (
-    <div className="section-sub" style={{ marginTop: 12, padding: 10, border: "1px solid var(--border)", borderRadius: 8, lineHeight: 1.6 }}>
-      <b>🔒 {label || "เอกสารนี้"}ล็อกชื่อและตำแหน่งไว้</b>
-      <div>ตามที่พิมพ์/ส่งออกครั้งแรก เมื่อ {new Date(s.at).toLocaleDateString("th-TH")} เพื่อให้พิมพ์ซ้ำได้เหมือนฉบับเดิม</div>
-      <div style={{ marginTop: 6 }}>ถ้ามีการเปลี่ยนชื่อ ตำแหน่ง หรือผู้จัดการ และต้องการให้เอกสารนี้ใช้ค่าใหม่ ให้กดปุ่มด้านล่าง</div>
-      <button className="btn small" style={{ marginTop: 8 }} onClick={() => updateTeam((t) => ({ snaps: forget(t, k) }))}>🔄 อัปเดตเป็นข้อมูลล่าสุด</button>
+    <div className="section-sub" style={{ marginTop: 8, lineHeight: 1.6 }}>
+      {ask !== team.id + k ? (
+        <button className="btn small" style={{ marginTop: 8 }} onClick={() => setAsk(team.id + k)}>🔄 อัปเดตเป็นข้อมูลล่าสุด</button>
+      ) : (
+        <div role="alert" style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "2px solid #e08a00", background: "#fff7e0", color: "#4a3200" }}>
+          <b>⚠️ ยืนยันการอัปเดตเป็นข้อมูลล่าสุด?</b>
+          {(() => {
+            const rows = snapDiff(team, k, s);
+            const cell = { border: "1px solid #d9b56a", padding: "3px 6px", textAlign: "left", verticalAlign: "top" };
+            return (
+              <div style={{ margin: "6px 0" }}>
+                <div><b>ข้อมูลเดิม</b> = ที่ล็อกไว้เมื่อ {new Date(s.at).toLocaleDateString("th-TH")}</div>
+                <div><b>ข้อมูลใหม่</b> = ที่บันทึกอยู่ในระบบตอนนี้</div>
+                {rows.length === 0 ? <div style={{ marginTop: 6 }}>✅ ข้อมูลทั้งสองชุดตรงกัน กดยืนยันแล้วเอกสารจะไม่เปลี่ยน</div> : (
+                  <div style={{ maxHeight: 180, overflow: "auto", marginTop: 6 }}>
+                    <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12, background: "#fff" }}>
+                      <thead><tr><th style={cell}>รายการ</th><th style={cell}>เดิม</th><th style={cell}>ใหม่</th></tr></thead>
+                      <tbody>{rows.map((r, i) => <tr key={i}><td style={cell}>{r[0]}</td><td style={cell}>{r[1]}</td><td style={{ ...cell, fontWeight: 700 }}>{r[2]}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+          <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+            <li>ชื่อและตำแหน่งในเอกสารนี้จะเปลี่ยนเป็นข้อมูลปัจจุบัน</li>
+            <li>อาจไม่ตรงกับฉบับที่เคยพิมพ์หรือส่งออกไปแล้ว</li>
+            <li>สำเนาที่ล็อกไว้เมื่อ {new Date(s.at).toLocaleDateString("th-TH")} จะถูกลบ และกู้คืนไม่ได้</li>
+            <li>พิมพ์หรือส่งออกครั้งต่อไป ระบบจะล็อกข้อมูลชุดใหม่แทน</li>
+          </ul>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn small primary" onClick={() => { setAsk(""); updateTeam((t) => ({ snaps: forget(t, k) })); }}>ยืนยัน</button>
+            <button className="btn small" onClick={() => setAsk("")}>ยกเลิก</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
