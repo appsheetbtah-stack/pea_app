@@ -354,9 +354,11 @@ function SnapNote({ team, k, updateTeam, label }) {
   const s = snapOf(team, k);
   if (!s) return null;
   return (
-    <div className="section-sub" style={{ marginTop: 8 }}>
-      {label || "เอกสารนี้"}ใช้ชื่อและตำแหน่งที่บันทึกไว้เมื่อ {new Date(s.at).toLocaleDateString("th-TH")}{" "}
-      <button className="btn small" onClick={() => updateTeam((t) => ({ snaps: forget(t, k) }))}>ใช้ข้อมูลล่าสุด</button>
+    <div className="section-sub" style={{ marginTop: 12, padding: 10, border: "1px solid var(--border)", borderRadius: 8, lineHeight: 1.6 }}>
+      <b>🔒 {label || "เอกสารนี้"}ล็อกชื่อและตำแหน่งไว้</b>
+      <div>ตามที่พิมพ์/ส่งออกครั้งแรก เมื่อ {new Date(s.at).toLocaleDateString("th-TH")} เพื่อให้พิมพ์ซ้ำได้เหมือนฉบับเดิม</div>
+      <div style={{ marginTop: 6 }}>ถ้ามีการเปลี่ยนชื่อ ตำแหน่ง หรือผู้จัดการ และต้องการให้เอกสารนี้ใช้ค่าใหม่ ให้กดปุ่มด้านล่าง</div>
+      <button className="btn small" style={{ marginTop: 8 }} onClick={() => updateTeam((t) => ({ snaps: forget(t, k) }))}>🔄 อัปเดตเป็นข้อมูลล่าสุด</button>
     </div>
   );
 }
@@ -811,6 +813,20 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
   }));
   const setMember = (i, patch) => setContract({ members: [0, 1, 2].map((j) => j === i ? { ...((c.members || [])[j] || {}), ...patch } : (c.members || [])[j] || {}) });
 
+  // รายชื่อกรรมการจากหน่วยงานอื่น: จำไว้ใน Firestore (ไม่เขียนชื่อลงในโค้ด) แล้วแสดงในดรอปดาวน์
+  const people = {};
+  [...Object.values(team.hkContracts || {}).flatMap((x) => x.members || []), ...(c.members || []), ...(team.hkPeople || [])]
+    .forEach((p) => { if (p && !p.staffId && p.name && p.position) people[p.name] = { name: p.name, position: p.position }; });
+  const savePerson = (p) => {
+    if (!p || p.staffId || !p.name || !p.position) return;
+    updateTeam((t) => ({ hkPeople: [...(t.hkPeople || []).filter((x) => x.name !== p.name), { name: p.name, position: p.position }] }));
+  };
+  const pickMember = (i, m, v) => {
+    savePerson(m); // เก็บคนเดิมไว้ก่อนเปลี่ยน
+    const p = v.startsWith("p:") ? people[v.slice(2)] : null;
+    setMember(i, p ? { staffId: "", ...p } : { staffId: v, name: "", position: "" });
+  };
+
   const rate = Number(c.rate) || 0;
   const missing = [!c.no && "เลขที่สัญญา", !c.day && "วันที่ทำสัญญา", !rate && "ค่าจ้าง", !c.contractor && "ชื่อผู้รับจ้าง",
     !c.addr1 && "ที่อยู่ผู้รับจ้าง", members.some((m) => !m.name || !m.position) && "กรรมการ 3 คน", !sup && "ผู้ควบคุมงาน"].filter(Boolean);
@@ -900,29 +916,22 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
         <div data-hl="committeeNo">{text("เลขที่ใบตรวจรับ", f.committeeNo, (v) => setField("committeeNo", v), "เว้นว่างไว้เขียนเองได้")}</div>
         {members.map((m, i) => (
           <div key={i} data-hl={`m${i + 1}Sign,m${i + 1}Pos`} style={{ marginTop: 12, fontSize: 13 }}>{i === 0 ? "ประธานกรรมการ" : `กรรมการ คนที่ ${i}`}
-            <select value={m.staffId || ""} onChange={(e) => setMember(i, { staffId: e.target.value, name: "", position: "" })} style={{ width: "100%" }}>
+            <select value={m.staffId || (people[m.name] ? `p:${m.name}` : "")} onChange={(e) => pickMember(i, m, e.target.value)} style={{ width: "100%" }}>
               <option value="">— พิมพ์ชื่อเอง —</option>
               {staff.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {Object.keys(people).length > 0 && <optgroup label="รายชื่อที่พิมพ์ไว้">
+                {Object.values(people).map((p) => <option key={p.name} value={`p:${p.name}`}>{p.name} — {p.position}</option>)}
+              </optgroup>}
             </select>
-            {!m.staffId && <>
+            {!m.staffId && <div onBlur={() => savePerson(m)}>
               {text("ชื่อ-สกุล", m.name, (v) => setMember(i, { name: v }))}
               {text("ตำแหน่ง", m.position, (v) => setMember(i, { position: v }))}
-            </>}
+            </div>}
           </div>
         ))}
         </div>
-        <div className="card" style={{ margin: 0 }}>
-        <div className="section-title">ส่งออก / พิมพ์ (ครบ 3 ฉบับ)</div>
-        {missing.length > 0 && <div className="section-sub" style={{ color: "#e00000", marginTop: 10 }}>ยังขาด: {missing.join(", ")}</div>}
-        <div className="row" style={{ marginTop: 12, gap: 8 }}>
-          <button className="btn primary" disabled={!zipData || missing.length > 0} onClick={exportWord}>ส่งออกเป็น Word</button>
-          <button className="btn" disabled={!zipData || missing.length > 0} onClick={() => { keep(); printOrderPage(); }}>พิมพ์</button>
-        </div>
-        <SnapNote team={team} k={sk} updateTeam={updateTeam} />
-        {msg && <div className="section-sub" style={{ marginTop: 10 }}>{msg}</div>}
-        </div>
       </div>
-      <div className="card hk-pane hk-preview" style={{ flex: "0 1 calc(210mm + 80px)", minWidth: 0, overflowX: "auto", margin: 0 }}>
+      <div className="card hk-pane hk-preview" style={{ flex: "0 1 calc(210mm + 100px)", minWidth: 0, overflowX: "auto", margin: 0 }}>
         <div className="section-title">ตัวอย่างเอกสาร (3 ฉบับ)</div>
         <div className="section-sub">แสดงโดยประมาณ — ไฟล์ Word ใช้รูปแบบจากไฟล์ต้นฉบับ</div>
         <style>{`@media screen and (min-width: 900px) { .hk-split { flex-wrap: nowrap !important; } .hk-pane { position: sticky; top: 76px; height: calc(100vh - 90px); overflow-y: auto; } .hk-pane > * { flex-shrink: 0; } } @media screen { .hk-hl { background: #ffe566; box-shadow: 0 0 0 2px #ffe566; border-radius: 2px; } .hk-desk { background: #cfd6df; padding: 16px; width: max-content; min-width: 100%; box-sizing: border-box; } .hk-page { margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.3); } .hk-page:last-child { margin-bottom: 0; } }`}</style>
@@ -934,6 +943,16 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
         </div>
         </div>
       </div>
+      <div className="card hk-actions" style={{ flex: "0 0 260px", margin: 0, position: "sticky", top: 76 }}>
+        <div className="section-title">ส่งออก / พิมพ์ (ครบ 3 ฉบับ)</div>
+        {missing.length > 0 && <div className="section-sub" style={{ color: "#e00000", marginTop: 10 }}>ยังขาด: {missing.join(", ")}</div>}
+        <div className="row" style={{ marginTop: 12, gap: 8 }}>
+          <button className="btn primary" disabled={!zipData || missing.length > 0} onClick={exportWord}>ส่งออกเป็น Word</button>
+          <button className="btn" disabled={!zipData || missing.length > 0} onClick={() => { keep(); printOrderPage(); }}>พิมพ์</button>
+        </div>
+        <SnapNote team={team} k={sk} updateTeam={updateTeam} />
+        {msg && <div className="section-sub" style={{ marginTop: 10 }}>{msg}</div>}
+        </div>
     </div>
   );
 }
