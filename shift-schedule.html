@@ -326,6 +326,8 @@ function replaceDocText(xml, oldText, newText) {
 // ===================== ผู้จัดการ (แก้ที่แท็บ ช่าง → พนักงานช่าง) =====================
 const DEFAULT_MANAGER = { name: "นายวรุฒ พ่วงท่าโก", position: "ผจก.กฟส.(8)กฟส.ทอห.", empId: "" };
 let MANAGER = DEFAULT_MANAGER; // App อัปเดตจากข้อมูลที่บันทึกไว้ทุกครั้งที่แสดงผล
+// ผู้อนุมัติ (ผจก.ต้นสังกัด) ในตารางเวรช่าง แก้ได้ที่แท็บ ช่าง → พนักงานช่าง
+const DEFAULT_APPROVER = { name: "นายณัฐพงศ์  โพธิพรต", position: "ผจก.กฟส.(9)กฟส.บรก." };
 const managerSign = () => signName(MANAGER.name || "..............................");
 // แทนชื่อ/ตำแหน่งผู้จัดการในแม่แบบ Word (รองรับข้อความที่ถูกแบ่งเป็นหลาย run)
 function applyManager(xml) {
@@ -346,7 +348,7 @@ function applyManager(xml) {
 let LIVE = { tech: [], manager: DEFAULT_MANAGER }; // ข้อมูลล่าสุดจากแท็บ พนักงานช่าง
 const snapOf = (team, k) => (team.snaps || {})[k];
 const remember = (updateTeam, k, leadId, extra) => updateTeam((t) => snapOf(t, k) ? {} : {
-  snaps: { ...(t.snaps || {}), [k]: JSON.parse(JSON.stringify({ at: new Date().toISOString(), leadId: leadId || "", tech: LIVE.tech, manager: LIVE.manager, ...(extra || {}) })) },
+  snaps: { ...(t.snaps || {}), [k]: JSON.parse(JSON.stringify({ at: new Date().toISOString(), leadId: leadId || "", tech: LIVE.tech, manager: LIVE.manager, approver: LIVE.approver, ...(extra || {}) })) },
 });
 const forget = (t, k) => { const snaps = { ...(t.snaps || {}) }; delete snaps[k]; return snaps; };
 const snapLead = (team, k, live) => { const s = snapOf(team, k); return (s && s.tech.find((w) => w.id === s.leadId)) || live; };
@@ -356,12 +358,18 @@ function snapDiff(team, k, s) {
   const add = (label, a, b) => { if ((a || "—") !== (b || "—")) rows.push([label, a || "—", b || "—"]); };
   const who = (p) => (p && p.name ? `${p.name} (${p.position || "ไม่ระบุตำแหน่ง"})` : "");
   add("ผู้จัดการ", who(s.manager), who(LIVE.manager));
+  if (k.startsWith("techsched-")) add("ผู้อนุมัติ", who(s.approver || DEFAULT_APPROVER), who(LIVE.approver || DEFAULT_APPROVER));
   if (s.leadId && team.type !== "technician") {
     const att = team.type === "attendance", ds = team.docSettings || {};
     const now = findLead(LIVE.tech, att ? ds.supervisorId : ds.leadId, att ? ds.supervisorName : ds.teamName, team.id);
     add(att ? "ผู้ควบคุมงาน" : "หัวหน้าชุด", who(s.tech.find((w) => w.id === s.leadId)), who(now));
   }
-  (s.tech || []).forEach((w) => {
+  if (team.type === "technician") {
+    // เอกสารช่างใช้ทุกคน: เทียบรวมคนที่เพิ่ม/ลบ และสถานะอยู่เวร (ตารางเวรใช้แค่ชื่อ)
+    const full = !k.startsWith("techsched-");
+    const desc = (w) => (w && w.name ? [w.name, full && (w.position || "ไม่ระบุตำแหน่ง"), full && w.empId, w.canDuty === false && "ไม่อยู่เวร"].filter(Boolean).join(" · ") : "");
+    new Set([...(s.tech || []), ...LIVE.tech].map((w) => w.id)).forEach((id) => add("พนักงาน", desc((s.tech || []).find((w) => w.id === id)), desc(LIVE.tech.find((w) => w.id === id))));
+  } else (s.tech || []).forEach((w) => {
     if (w.id !== s.leadId) add("พนักงาน", who(w), who(LIVE.tech.find((x) => x.id === w.id)));
   });
   if (s.contract) {
@@ -381,10 +389,12 @@ function SnapNote({ team, k, updateTeam, label }) {
   const [ask, setAsk] = useState(""); // เก็บคีย์ของเอกสารที่กำลังถามยืนยัน (เปลี่ยนเดือน/ทีมแล้วคำเตือนหายเอง)
   const s = snapOf(team, k);
   if (!s) return null;
+  // แสดงปุ่มเฉพาะเมื่อข้อมูลที่เอกสารใช้ต่างจากที่ล็อกไว้
+  if (!snapDiff(team, k, s).some((r) => team.type === "technician" || r[0] !== "พนักงาน")) return null;
   return (
     <div className="section-sub" style={{ marginTop: 8, lineHeight: 1.6 }}>
       {ask !== team.id + k ? (
-        <button className="btn small" style={{ marginTop: 8 }} onClick={() => setAsk(team.id + k)}>🔄 อัปเดตเป็นข้อมูลล่าสุด</button>
+        <button className="btn small" style={{ marginTop: 8 }} onClick={() => setAsk(team.id + k)}>🔄 อัปเดต{label ? ` ${label.trim()} ` : ""}เป็นข้อมูลล่าสุด</button>
       ) : (
         <div role="alert" style={{ marginTop: 8, padding: 10, borderRadius: 8, border: "2px solid #e08a00", background: "#fff7e0", color: "#4a3200" }}>
           <b>⚠️ ยืนยันการอัปเดตเป็นข้อมูลล่าสุด?</b>
@@ -1482,7 +1492,7 @@ function TechStaffTab({ team, updateTeam }) {
   return (
     <>
     <div className="card">
-      <div className="section-title">พนักงานช่าง — {team.name}</div>
+      <div className="section-title">พนักงานช่าง</div>
       <div className="section-sub">ติ๊ก "อยู่เวรได้" เฉพาะคนที่ผ่านหลักสูตรช่างสายแล้ว คนที่ยังไม่ติ๊กจะไม่ปรากฏในตารางเวรและคำสั่งอยู่เวร (เตรียมรายชื่อไว้ล่วงหน้าได้)</div>
       <div className="row" style={{ flexWrap: "wrap", gap: 8, paddingTop: 10, paddingBottom: 6, borderBottom: "1px solid var(--border)", fontSize: 12.5, opacity: 0.7 }}>
         <span style={{ width: 10 }} />
@@ -1519,7 +1529,7 @@ function TechStaffTab({ team, updateTeam }) {
       <div style={{ marginTop: 14 }}><button className="btn primary" onClick={add}>+ เพิ่มพนักงาน</button></div>
     </div>
     <div className="card">
-      <div className="section-title">ผู้จัดการ</div>
+      <div className="section-title">ผู้จัดการ กฟส.ทอห.</div>
       <div className="section-sub">ใช้เป็นชื่อและตำแหน่งผู้จัดการในเอกสาร เมื่อมีการโยกย้ายให้แก้ที่นี่</div>
       <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 6, fontSize: 12.5, opacity: 0.7 }}>
         <span style={{ flex: "2 1 220px" }}>ชื่อ-สกุล</span>
@@ -1529,6 +1539,18 @@ function TechStaffTab({ team, updateTeam }) {
       <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
         {[["name", "ชื่อ-สกุล", "2 1 220px"], ["position", "ตำแหน่ง", "1 1 200px"], ["empId", "รหัสพนักงาน", "1 1 120px"]].map(([k, label, flex]) => (
           <input key={k} type="text" aria-label={label} placeholder={label} value={manager[k] || ""} onChange={(e) => setManager(k, e.target.value)} style={{ flex }} />
+        ))}
+      </div>
+      <div className="section-title" style={{ marginTop: 16 }}>ผู้จัดการ กฟส.บรก.</div>
+      <div className="section-sub">ใช้ลงนามอนุมัติในตารางเวรช่าง</div>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 6, fontSize: 12.5, opacity: 0.7 }}>
+        <span style={{ flex: "2 1 220px" }}>ชื่อ-สกุล</span>
+        <span style={{ flex: "1 1 200px" }}>ตำแหน่ง</span>
+        <span style={{ flex: "1 1 120px" }}>รหัสพนักงาน</span>
+      </div>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+        {[["name", "ชื่อ-สกุล", "2 1 220px"], ["position", "ตำแหน่ง", "1 1 200px"], ["empId", "รหัสพนักงาน", "1 1 120px"]].map(([k, label, flex]) => (
+          <input key={k} type="text" aria-label={`ผู้อนุมัติ ${label}`} placeholder={label} value={(team.approver || DEFAULT_APPROVER)[k] || ""} onChange={(e) => { const v = e.target.value; updateTeam((t) => ({ approver: { ...(t.approver || DEFAULT_APPROVER), [k]: v } })); }} style={{ flex }} />
         ))}
       </div>
     </div>
@@ -1626,7 +1648,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     put(r, cTo, "ถึง", { sz: 14, bold: true, h: "left" }); put(r, cTo + 1, "กฟส.บรก.", H14); merge(r, cTo + 1, last);
     r = addRow(24);
     put(r, 1, "เลขที่", { ...H14, bold: true });
-    put(r, 2, `น.2 กฟส.ทอห. ${docNo}/${byear}`, H14); merge(r, 2, cTo - 1);
+    put(r, 2, `น.2 กฟส.ทอห. ${docNo}/${String(sd.docYear ?? byear).trim() || "….."}`, H14); merge(r, 2, cTo - 1);
     put(r, cTo, "วันที่", { sz: 14, bold: true, h: "left" });
     r = addRow(24);
     put(r, 1, "เรื่อง", { ...H14, bold: true });
@@ -1712,10 +1734,11 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     addRow(22); addRow(26);
     r = addRow(24);
     put(r, 2, managerSign(), { sz: 14 }); merge(r, 2, leftEnd);
-    put(r, rightStart, "(นายณัฐพงศ์  โพธิพรต)", { sz: 14 }); merge(r, rightStart, cNote);
+    const approver = (snapOf(team, sk) ? snapOf(team, sk).approver : team.approver) || DEFAULT_APPROVER;
+    put(r, rightStart, `(${approver.name || ".............................."})`, { sz: 14 }); merge(r, rightStart, cNote);
     r = addRow(24);
     put(r, 2, MANAGER.position, { sz: 14 }); merge(r, 2, leftEnd);
-    put(r, rightStart, "ผจก.กฟส.(9)กฟส.บรก.", { sz: 14 }); merge(r, rightStart, cNote);
+    put(r, rightStart, approver.position || "", { sz: 14 }); merge(r, rightStart, cNote);
     r = addRow(46);
     put(r, 1, "หมายเหตุ ช่วง 1 เวลา (00:30-08:30 น.) , ช่วง 2 เวลา (08:30-16:30 น.) ,ช่วง 3 เวลา (16:30-00:30 น.วันรุ่งขึ้น)", { ...H14, bold: true, wrap: true }); merge(r, 1, last);
 
@@ -1728,7 +1751,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     return ws;
   };
   const exportTech = async () => {
-    if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ พนักงานช่าง ก่อน"); return; }
+    if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ รายชื่อพนักงาน ก่อน"); return; }
     try {
       const ws = buildTechSheet();
       remember(updateTeam, sk);
@@ -1764,7 +1787,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
     }
   };
   const printTech = () => {
-    if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ พนักงานช่าง ก่อน"); return; }
+    if (!eligible.length) { window.alert("ยังไม่มีพนักงานที่ \"อยู่เวรได้\" — ไปติ๊กที่แท็บ รายชื่อพนักงาน ก่อน"); return; }
     remember(updateTeam, sk);
     printWorksheet(buildTechSheet(), { portrait: true, fitHeight: true, growLogo: true, padMm: 8, fontFamily: '"TH SarabunPSK", "TH Sarabun PSK", "TH Sarabun New", "THSarabunNew", "Sarabun", serif' });
   };
@@ -1861,8 +1884,9 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
         <div className="section-sub" style={{ marginTop: 8 }}>ช่างจัดเวรเอง: กดวันที่ แล้วเลือกคนอยู่เวรแต่ละช่วงเวลา ({TECH_SHIFTS.join(" , ")} น.) · ⚠ = คนเดียวอยู่เวรซ้ำกันในวันเดียว · ★ = วันหยุดพิเศษ</div>
         <div className="row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
           <label style={{ fontSize: 13 }}>เลขที่บันทึกข้อความ (น.2 กฟส.ทอห.)</label>
-          <input type="text" className="mono" value={sd.docNo || ""} placeholder="เช่น 410" onChange={(e) => setSd({ docNo: e.target.value })} style={{ width: 90 }} />
-          <span className="mono">/{year + 543}</span>
+          <input type="text" className="mono" value={sd.docNo || ""} placeholder="เช่น 410" onChange={(e) => setSd({ docNo: e.target.value })} style={{ flex: "0 0 110px", width: 110 }} />
+          <span className="mono">/</span>
+              <input type="text" className="mono" aria-label="ปีของเลขที่บันทึกข้อความ" value={sd.docYear ?? String(year + 543)} onChange={(e) => setSd({ docYear: e.target.value })} style={{ flex: "0 0 90px", width: 90 }} />
         </div>
         <div className="cal-grid">
           {THAI_DAYS_SHORT.map((n) => <div key={n} className="cal-dow">{n}</div>)}
@@ -1872,7 +1896,7 @@ function TechScheduleTab({ team, year, month, setMonth, setYear, updateTeam, com
           {eligible.map((w) => (
             <span key={w.id}><span className="legend-dot" style={{ background: techColor(team.workers, w.id) }} />{w.name} · {counts[w.id] || 0} เวร</span>
           ))}
-          {eligible.length === 0 && <span>ยังไม่มีพนักงานที่ "อยู่เวรได้" — ไปติ๊กที่แท็บ พนักงานช่าง</span>}
+          {eligible.length === 0 && <span>ยังไม่มีพนักงานที่ "อยู่เวรได้" — ไปติ๊กที่แท็บ รายชื่อพนักงาน</span>}
         </div>
       </div>
     </div>
@@ -2036,7 +2060,7 @@ function TechOrderTab({ team, year, month, setMonth, setYear, updateTeam }) {
     <div className="op-grid">
       <div className="card" style={{ marginBottom: 0 }}>
         <div className="section-title">คำสั่งอยู่เวร — {team.name}</div>
-        <div className="section-sub">กรอกเฉพาะส่วนที่เปลี่ยนทุกเดือน รายชื่อดึงจากแท็บ พนักงานช่าง (เฉพาะคนที่ "อยู่เวรได้")</div>
+        <div className="section-sub">กรอกเฉพาะส่วนที่เปลี่ยนทุกเดือน รายชื่อดึงจากแท็บ รายชื่อพนักงาน (เฉพาะคนที่ "อยู่เวรได้")</div>
         <div className="month-nav" style={{ margin: "6px 0 14px" }}>
           <button className="btn small" onClick={() => setMonth((m) => (m === 1 ? (setYear((y) => y - 1), 12) : m - 1))}>‹</button>
           <div className="month-label mono">{monthName} {byear}</div>
@@ -2249,7 +2273,7 @@ function App() {
   const schedule = team.schedule;
   const techStaff = (teams.find((t) => t.id === "technician") || {}).workers || [];
   MANAGER = (teams.find((t) => t.id === "technician") || {}).manager || DEFAULT_MANAGER;
-  LIVE = { tech: techStaff, manager: MANAGER };
+  LIVE = { tech: techStaff, manager: MANAGER, approver: (teams.find((t) => t.id === "technician") || {}).approver || DEFAULT_APPROVER };
   const isAttendance = team.type === "attendance";
   const lead = team.type === "technician" ? null : findLead(techStaff,
     isAttendance ? team.docSettings.supervisorId : team.docSettings.leadId,
@@ -3551,7 +3575,7 @@ function App() {
         <div className="team-switch">
           {teams.map((t) => (
             <button key={t.id} className={`team-btn ${t.id === activeTeamId ? "active" : ""}`} onClick={() => { setActiveTeamId(t.id); setSelectedDay(null); if (t.type === "technician") { if (!String(tab).startsWith("tech")) setTab("techSchedule"); } else if (String(tab).startsWith("tech") || (t.type === "attendance" && tab !== "schedule") || tab === "hkDoc") setTab("schedule"); }}>
-              {t.name}{({ outage: " (41)", maintenance: " (42)", meter: " (55)" })[t.id] || ""}
+              {t.id === "technician" ? "พนักงาน กฟภ." : t.name}{({ outage: " (41)", maintenance: " (42)", meter: " (55)" })[t.id] || ""}
             </button>
           ))}
         </div>
@@ -3560,7 +3584,7 @@ function App() {
           <div className="tabs">
             <button className={`tab-btn ${tab === "techSchedule" ? "active" : ""}`} onClick={() => setTab("techSchedule")}>ตารางเวร</button>
             <button className={`tab-btn ${tab === "techOrders" ? "active" : ""}`} onClick={() => setTab("techOrders")}>คำสั่งอยู่เวร</button>
-            <button className={`tab-btn ${tab === "techStaff" ? "active" : ""}`} onClick={() => setTab("techStaff")}>พนักงานช่าง</button>
+            <button className={`tab-btn ${tab === "techStaff" ? "active" : ""}`} onClick={() => setTab("techStaff")}>รายชื่อพนักงาน</button>
           </div>
         ) : (
         <div className="tabs">
@@ -3701,7 +3725,7 @@ function App() {
                   <span>ผู้ควบคุม:</span>
                   <select value={lead ? lead.id : ""} onChange={(e) => setDocSettings((s) => ({ ...s, supervisorId: e.target.value }))} style={{ minWidth: 200 }}>{techStaff.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
                   <span>ผจก.:</span>
-                  <span title="แก้ไขที่แท็บ ช่าง → พนักงานช่าง">{docSettings.managerName}</span>
+                  <span title="แก้ไขที่แท็บ พนักงาน กฟภ. → รายชื่อพนักงาน">{docSettings.managerName}</span>
                 </div>
                 <div style={{ marginTop: 4, opacity: 0.8 }}>รายชื่อเหล่านี้ใช้พิมพ์ในใบเซ็นชื่อ (Excel) เท่านั้น</div>
               </div>
@@ -3915,7 +3939,7 @@ function App() {
               <button className="btn primary" onClick={() => openShare("excel")}>ส่งออกเป็น Excel</button>
             </div>
             <div className="table-scroll">
-          {[1, 2].map((h) => <SnapNote key={h} team={team} k={payKey(h)} updateTeam={updateTeam} label={`งวดที่ ${h} `} />)}
+          {[1, 2].filter((h) => payName(h) !== docSettings.teamName).map((h) => <SnapNote key={h} team={team} k={payKey(h)} updateTeam={updateTeam} label={`งวดที่ ${h} `} />)}
               {renderDetailedReport()}
             </div>
           </div>
