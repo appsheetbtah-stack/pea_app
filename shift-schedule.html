@@ -677,7 +677,11 @@ const hkContract = (team, byear) => {
   return { ...carry, ...own };
 };
 const hkXml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const hkFill = (xml, values) => xml.replace(/\{\{(\w+)\}\}/g, (_, k) => hkXml(values[k] || ".............................."));
+// marks = ชื่อค่าที่ต้องไฮไลท์บนจอ (ครอบด้วยอักขระพิเศษ U+E000/U+E001 แล้ว hkPages แปลงเป็นพื้นเหลือง)
+const hkFill = (xml, values, marks = []) => xml.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+  const v = hkXml(values[k] || "..............................");
+  return marks.includes(k) ? `\uE000${v}\uE001` : v;
+});
 // ระยะบรรทัด 1.5 (ปัด 1 บิด 2) หลังย่อหน้าที่กำหนด — นับลำดับย่อหน้าในแม่แบบ ใช้ทั้งหน้าพิมพ์และ Word
 const HK_GAP_AFTER = [1, 2, 3, 4, 6, 22, 24, 25, 26, 27, 40, 42, 43, 44];
 const hkSpace = (xml) => {
@@ -743,7 +747,7 @@ function hkPages(xml, logo) {
       [...r.children].forEach((c, k) => {
         const key = `${j}-${k}`;
         if (c.tagName === "w:tab") segments.push([]);
-        else if (c.tagName === "w:t") segments[segments.length - 1].push(<span key={key} style={{ fontWeight: all(r, "w:b").length ? 700 : 400, letterSpacing: `${(Number(attr(r, "w:spacing", "w:val")) || 0) / 20}pt` }}>{c.textContent}</span>);
+        else if (c.tagName === "w:t") segments[segments.length - 1].push(...c.textContent.split(/(\uE000[^\uE001]*\uE001)/).filter(Boolean).map((part, q) => <span key={`${key}-${q}`} className={part[0] === "\uE000" ? "hk-hl" : undefined} style={{ fontWeight: all(r, "w:b").length ? 700 : 400, letterSpacing: `${(Number(attr(r, "w:spacing", "w:val")) || 0) / 20}pt` }}>{part.replace(/[\uE000\uE001]/g, "")}</span>));
         else if (logo && all(c, "wp:extent").length) {
           const cx = Number(attr(c, "wp:extent", "cx"));
           segments[segments.length - 1].push(<img key={key} src={logo} alt="" style={{ width: `${cx / 12700}pt`, display: "block" }} />);
@@ -755,7 +759,7 @@ function hkPages(xml, logo) {
     const after = Number(attr(p, "w:spacing", "w:after")) || 0;
     const before = Number(attr(p, "w:spacing", "w:before")) || 0;
     pages[pages.length - 1].push(
-      <div key={i} style={{ marginTop: `${before / 20}pt`, marginBottom: `${after / 20}pt`, paddingLeft: `${left / 20}pt`, position: "relative", minHeight: "18.4pt", whiteSpace: stops.length ? "pre" : "pre-wrap", textAlign: jc === "right" ? "right" : "left", textIndent: first ? `${first / 20}pt` : 0 }}>
+      <div key={i} data-p={i} style={{ marginTop: `${before / 20}pt`, marginBottom: `${after / 20}pt`, paddingLeft: `${left / 20}pt`, position: "relative", minHeight: "18.4pt", whiteSpace: stops.length ? "pre" : "pre-wrap", textAlign: jc === "right" ? "right" : "left", textIndent: first ? `${first / 20}pt` : 0 }}>
         {segments[0]}
         {segments.slice(1).map((seg, n) => {
           const stop = stops[n] || { at: 0 };
@@ -822,7 +826,22 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
     reportNo: f.reportNo || " ", committeeNo: f.committeeNo || " ",
   };
   members.forEach((m, i) => { values[`m${i + 1}Sign`] = sign(m.name); values[`m${i + 1}Pos`] = m.position; });
-  const filled = zipData ? hkSignGap(hkCenterSign(hkTopGap(hkSqueeze(hkSignLayout(hkAlignAddr(hkSpace(hkFill(zipData.xml, values)), values.addr1, values.addr2)))))) : "";
+  const build = (marks) => (zipData ? hkSignGap(hkCenterSign(hkTopGap(hkSqueeze(hkSignLayout(hkAlignAddr(hkSpace(hkFill(zipData.xml, values, marks)), values.addr1, values.addr2)))))) : "");
+  const filled = build([]); // ใช้ส่งออก Word (ไม่มีไฮไลท์)
+  // คลิกช่องกรอก → ไฮไลท์เฉพาะข้อความที่มาจากช่องนั้น และเลื่อนตัวอย่างไปหา
+  const [hl, setHl] = useState("");
+  const lastHl = React.useRef("");
+  useEffect(() => {
+    const pane = document.querySelector(".hk-preview");
+    if (!pane || !zipData) return;
+    const first = pane.querySelector(".hk-hl");
+    if (first && lastHl.current !== hl) {
+      const top = pane.scrollTop + first.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 3;
+      pane.scrollTo({ top, behavior: "smooth" });
+    }
+    lastHl.current = hl;
+  }, [hl, filled]);
+  const pick = (e) => { const el = e.target.closest("[data-hl]"); setHl(el ? el.dataset.hl : ""); };
   const keep = () => remember(updateTeam, sk, sup && sup.id, { contract: { ...c } });
 
   async function exportWord() {
@@ -845,8 +864,8 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
     </label>
   );
   return (
-    <div className="row" style={{ alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
-      <div style={{ flex: "1 1 320px", maxWidth: 400, display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="row hk-split" style={{ alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+      <div className="hk-pane" onFocusCapture={pick} onClickCapture={pick} style={{ flex: "1 1 320px", maxWidth: 400, display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="card" style={{ margin: 0 }}>
         <div className="section-title">ข้อมูลที่ใช้ร่วมกัน</div>
         <div className="row" style={{ justifyContent: "space-between" }}>
@@ -854,33 +873,33 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
           <b>{THAI_MONTHS_FULL[month - 1]} {byear}</b>
           <button className="btn small" onClick={() => changeMonth(1)}>›</button>
         </div>
-        <div style={{ marginTop: 8, fontSize: 13 }}>วันที่เอกสาร
+        <div data-hl="date" style={{ marginTop: 8, fontSize: 13 }}>วันที่เอกสาร
           <ThaiDatePicker day={f.day} month={f.month} year={f.year} onPick={(d, m, y) => { setField("day", d); setField("month", m); setField("year", y); }} />
         </div>
         <div className="section-sub" style={{ marginTop: 10 }}>สัญญาจ้างปี {byear}</div>
         {!c.no && <div className="section-sub" style={{ color: "#e00000" }}>ยังไม่ได้กรอกสัญญาปี {byear}</div>}
-        {text("เลขที่สัญญา", c.no, (v) => setContract({ no: v }))}
-        <div style={{ marginTop: 8, fontSize: 13 }}>วันที่ทำสัญญา
+        <div data-hl="cNo">{text("เลขที่สัญญา", c.no, (v) => setContract({ no: v }))}</div>
+        <div data-hl="cDate" style={{ marginTop: 8, fontSize: 13 }}>วันที่ทำสัญญา
           <ThaiDatePicker day={c.day} month={c.month || "12"} year={c.year || String(byear - 1)} onPick={(d, m, y) => setContract({ day: d, month: m, year: y })} />
         </div>
-        {text("ค่าจ้างต่อเดือน (บาท)", c.rate, (v) => setContract({ rate: v.replace(/[^0-9.]/g, "") }))}
+        <div data-hl="amount,amountText">{text("ค่าจ้างต่อเดือน (บาท)", c.rate, (v) => setContract({ rate: v.replace(/[^0-9.]/g, "") }))}</div>
 {rate > 0 && <div className="section-sub">{bahtText(rate)}</div>}
         </div>
         <div className="card" style={{ margin: 0 }}>
         <div className="section-title">1. หนังสือส่งมอบงานจ้างเหมา</div>
-        {text("ชื่อผู้รับจ้าง", c.contractor, (v) => setContract({ contractor: v }), "น.ส. ชื่อ นามสกุล")}
-{text("ที่อยู่ บรรทัด 1", c.addr1, (v) => setContract({ addr1: v }), "บ้านเลขที่ หมู่ ตำบล")}
-{text("ที่อยู่ บรรทัด 2", c.addr2, (v) => setContract({ addr2: v }), "อำเภอ จังหวัด รหัสไปรษณีย์")}
+        <div data-hl="contractor">{text("ชื่อผู้รับจ้าง", c.contractor, (v) => setContract({ contractor: v }), "น.ส. ชื่อ นามสกุล")}</div>
+<div data-hl="addr1">{text("ที่อยู่ บรรทัด 1", c.addr1, (v) => setContract({ addr1: v }), "บ้านเลขที่ หมู่ ตำบล")}</div>
+<div data-hl="addr2">{text("ที่อยู่ บรรทัด 2", c.addr2, (v) => setContract({ addr2: v }), "อำเภอ จังหวัด รหัสไปรษณีย์")}</div>
         </div>
         <div className="card" style={{ margin: 0 }}>
         <div className="section-title">2. รายงานผลการจ้างเหมา</div>
-        {text("เลขที่รายงานผล (ต่อจาก น.2 กฟส.ทอห.)", f.reportNo, (v) => setField("reportNo", v), "เว้นว่างไว้เขียนเองได้")}
+        <div data-hl="reportNo">{text("เลขที่รายงานผล (ต่อจาก น.2 กฟส.ทอห.)", f.reportNo, (v) => setField("reportNo", v), "เว้นว่างไว้เขียนเองได้")}</div>
         </div>
         <div className="card" style={{ margin: 0 }}>
         <div className="section-title">3. คณะกรรมการตรวจรับ</div>
-        {text("เลขที่ใบตรวจรับ", f.committeeNo, (v) => setField("committeeNo", v), "เว้นว่างไว้เขียนเองได้")}
+        <div data-hl="committeeNo">{text("เลขที่ใบตรวจรับ", f.committeeNo, (v) => setField("committeeNo", v), "เว้นว่างไว้เขียนเองได้")}</div>
         {members.map((m, i) => (
-          <div key={i} style={{ marginTop: 12, fontSize: 13 }}>{i === 0 ? "ประธานกรรมการ" : `กรรมการ คนที่ ${i}`}
+          <div key={i} data-hl={`m${i + 1}Sign,m${i + 1}Pos`} style={{ marginTop: 12, fontSize: 13 }}>{i === 0 ? "ประธานกรรมการ" : `กรรมการ คนที่ ${i}`}
             <select value={m.staffId || ""} onChange={(e) => setMember(i, { staffId: e.target.value, name: "", position: "" })} style={{ width: "100%" }}>
               <option value="">— พิมพ์ชื่อเอง —</option>
               {staff.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -903,13 +922,13 @@ function HousekeeperDocTab({ team, year, month, changeMonth, updateTeam, tech, l
         {msg && <div className="section-sub" style={{ marginTop: 10 }}>{msg}</div>}
         </div>
       </div>
-      <div className="card" style={{ flex: "0 1 calc(210mm + 80px)", minWidth: 0, overflowX: "auto", margin: 0 }}>
+      <div className="card hk-pane hk-preview" style={{ flex: "0 1 calc(210mm + 80px)", minWidth: 0, overflowX: "auto", margin: 0 }}>
         <div className="section-title">ตัวอย่างเอกสาร (3 ฉบับ)</div>
         <div className="section-sub">แสดงโดยประมาณ — ไฟล์ Word ใช้รูปแบบจากไฟล์ต้นฉบับ</div>
-        <style>{`@media screen { .hk-desk { background: #cfd6df; padding: 16px; width: max-content; min-width: 100%; box-sizing: border-box; } .hk-page { margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.3); } .hk-page:last-child { margin-bottom: 0; } }`}</style>
+        <style>{`@media screen and (min-width: 900px) { .hk-split { flex-wrap: nowrap !important; } .hk-pane { position: sticky; top: 76px; height: calc(100vh - 90px); overflow-y: auto; } .hk-pane > * { flex-shrink: 0; } } @media screen { .hk-hl { background: #ffe566; box-shadow: 0 0 0 2px #ffe566; border-radius: 2px; } .hk-desk { background: #cfd6df; padding: 16px; width: max-content; min-width: 100%; box-sizing: border-box; } .hk-page { margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.3); } .hk-page:last-child { margin-bottom: 0; } }`}</style>
         <div className="hk-desk">
         <div id="op-page-src">
-          {zipData && hkPages(filled, zipData.logo).map((page, i) => (
+          {zipData && hkPages(hl ? build(hl.split(",")) : filled, zipData.logo).map((page, i) => (
             <div key={i} className="hk-page" style={{ page: "opdoc", width: "210mm", minHeight: "296mm", boxSizing: "border-box", padding: "56.7pt 51.05pt 56.7pt 85.05pt", background: "#fff", color: "#000", fontFamily: "'TH SarabunPSK', 'TH Sarabun New', 'Sarabun', sans-serif", fontSize: "16pt", lineHeight: "18.4pt", breakAfter: i < 2 ? "page" : "auto", overflow: "hidden" }}>{page}</div>
           ))}
         </div>
