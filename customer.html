@@ -104,6 +104,9 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 /* ── DASHBOARD ── */
 .db-wrap { padding:14px 14px 20px; display:flex; flex-direction:column; gap:14px; }
 .stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.data-date-card { grid-column:1 / -1; cursor:default; }
+.data-date-card:active { transform:none; }
+.data-date-card .stat-value { font-family:var(--sans); font-size:20px; line-height:1.4; }
 .stat-card {
   background:var(--surface); border:1px solid var(--border); border-radius:10px;
   padding:14px 16px; position:relative; overflow:hidden; cursor:pointer;
@@ -355,6 +358,10 @@ textarea.form-control { resize:vertical; min-height:70px; }
 <div class="tab-pane active" id="pane-dashboard">
   <div class="db-wrap">
     <div class="stats-grid" id="stats-grid">
+      <div class="stat-card orange data-date-card">
+        <div class="stat-label">ข้อมูลผู้ใช้ไฟฟ้า เมื่อวันที่</div>
+        <div class="stat-value" id="stat-date">—</div>
+      </div>
       <div class="stat-card orange" onclick="filterByMeterType(null)">
         <div class="stat-label">ผู้ใช้ไฟฟ้าทั้งหมด</div>
         <div class="stat-value" id="stat-total">—</div>
@@ -551,7 +558,14 @@ window.addEventListener('DOMContentLoaded', () => {
   initDashboard();
 });
 
-function initDashboard() { initStats(); }
+function initDashboard() { initDataDate(); initStats(); }
+// อ่านวันที่จาก data.js (window.DATA_UPDATED = "YYYY-MM-DD") แล้วแสดงเป็นวันที่ไทย
+function initDataDate() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(window.DATA_UPDATED || '');
+  document.getElementById('stat-date').textContent = m
+    ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('th-TH', { day:'numeric', month:'long', year:'numeric' })
+    : 'ยังไม่ระบุ';
+}
 function initStats() {
   document.getElementById('stat-total').textContent = ALL_RECORDS.length.toLocaleString();
 

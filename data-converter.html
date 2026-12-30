@@ -128,7 +128,7 @@ details summary { cursor:pointer; font-size:12.5px; color:var(--blue); }
 <body>
 
 <div class="topbar">
-  <a class="back" href="index.html">← กลับ</a>
+  <a class="back" href="customer.html">← กลับ</a>
   <span class="title">🔄 แปลงข้อมูล Excel → JS</span>
 </div>
 
@@ -148,6 +148,8 @@ details summary { cursor:pointer; font-size:12.5px; color:var(--blue); }
       <input type="file" id="file-input" accept=".xlsx" multiple>
     </div>
     <div class="file-list" id="file-list"></div>
+    <label for="data-date" style="display:block;margin-top:12px;font-size:13px;font-weight:600;">ข้อมูลผู้ใช้ไฟฟ้า ณ วันที่</label>
+    <input type="date" id="data-date" style="width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--sans);font-size:14px;">
     <button class="btn primary" id="btn-convert" disabled>แปลงข้อมูล</button>
   </div>
 
@@ -535,9 +537,17 @@ function todayStr() {
   const pad = n => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
+// วันที่ของข้อมูล เก็บแบบ YYYY-MM-DD (ค.ศ.) ค่าเริ่มต้นคือวันนี้
+function todayIso() {
+  const [d, m, y] = todayStr().split('/');
+  return `${y}-${m}-${d}`;
+}
+const dataDateInput = document.getElementById('data-date');
+dataDateInput.value = todayIso();
+
 function buildDataJs() {
   const arr = [...newCustomers.values()];
-  return `// PEA Customer Records Data\n// Auto-extracted from index.html\nwindow.ALL_RECORDS = ${JSON.stringify(arr)};`;
+  return `// PEA Customer Records Data\n// Auto-extracted from index.html\nwindow.DATA_UPDATED = "${dataDateInput.value || todayIso()}";\nwindow.ALL_RECORDS = ${JSON.stringify(arr)};`;
 }
 function buildEquipmentJs() {
   const arr = [...newEquipment.values()];
