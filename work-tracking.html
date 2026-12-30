@@ -335,6 +335,21 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 input[type="text"], input[type="search"], input[type="tel"], input[type="url"], input:not([type]), textarea { line-height:1.6; }
 input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !important; text-overflow:clip; }
 .tab-btn, .status-pill, .field-select { line-height:1.6; }
+.year-row { display:flex; align-items:center; gap:12px; }
+.year-row > span { color:var(--text2); font-weight:600; white-space:nowrap; }
+.year-btn { flex:1; display:flex; justify-content:space-between; align-items:center; padding:9px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface2); color:var(--text); font:inherit; cursor:pointer; }
+#pane-list .year-row { padding:12px 16px 0; }
+.carry-btn { display:block; width:calc(100% - 32px); margin:10px 16px 0; padding:9px 14px; border:1px solid var(--accent); border-radius:10px; background:transparent; color:var(--accent); font:inherit; text-align:left; cursor:pointer; }
+.carry-btn[hidden] { display:none; }
+.year-overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; padding:20px; }
+.year-overlay.open { display:flex; }
+.year-dialog { width:100%; max-width:560px; max-height:80vh; display:flex; flex-direction:column; background:var(--surface); border-radius:16px; overflow:hidden; }
+.year-title { padding:18px; font-size:18px; font-weight:700; border-bottom:1px solid var(--border); }
+#year-options { overflow-y:auto; }
+.year-option { display:flex; align-items:center; gap:14px; width:100%; padding:14px 18px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.year-option.selected { background:var(--surface2); }
+.year-option input { accent-color:var(--accent); width:18px; height:18px; pointer-events:none; }
+.year-done { align-self:flex-end; margin:10px 14px; padding:8px 12px; border:0; background:none; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -350,6 +365,7 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
 <!-- TAB: DASHBOARD -->
 <div class="tab-pane active" id="pane-dashboard">
   <div class="db-wrap">
+    <div class="year-row"><span>เลือกปี:</span><button type="button" class="year-btn" onclick="openYearPicker()"><span class="year-label">—</span><span>▾</span></button></div>
     <div class="stats-grid">
       <div class="stat-card orange">
         <div class="stat-label">งานทั้งหมด</div>
@@ -392,6 +408,8 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
     <button class="tab-btn" data-cat="improvement">🔧 ปรับปรุงระบบจำหน่าย</button>
   </div>
 
+  <div class="year-row"><span>เลือกปี:</span><button type="button" class="year-btn" onclick="openYearPicker()"><span class="year-label">—</span><span>▾</span></button></div>
+
   <div class="filter-row" id="filter-row">
     <div class="search-input-wrap">
       <span class="search-icon">🔍</span>
@@ -423,11 +441,21 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
     </div>
   </div>
 
+  <button type="button" class="carry-btn" id="carry-btn" onclick="toggleCarry()" hidden></button>
+
   <div class="list-container" id="list-container">
     <div class="state-loading">กำลังโหลดรายการ...</div>
   </div>
 
   <button class="fab" onclick="openForm()">+</button>
+</div>
+
+<div class="year-overlay" id="year-overlay" onclick="if(event.target===this)closeYearPicker()">
+  <div class="year-dialog" role="dialog" aria-modal="true" aria-label="เลือกปี">
+    <div class="year-title">เลือกปี</div>
+    <div id="year-options"></div>
+    <button type="button" class="year-done" onclick="closeYearPicker()">เสร็จสิ้น</button>
+  </div>
 </div>
 
 <!-- BOTTOM NAV -->
@@ -672,11 +700,69 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
   }
   window.switchTab = switchTab;
 
+  // ── เลือกปี (อ่านจากเลขผัง เช่น /690170 = ปี 2569, 0 = ไม่ระบุปี) ──
+  let yearChoice = null;   // null = ปีล่าสุดที่มีงาน
+  let carryOnly = false;
+  function getWorkYear(w) {
+    const m = (w.drawingNo || '').match(/\/\s*(\d{2})\d{4}\s*$/);
+    return m ? 2500 + Number(m[1]) : 0;
+  }
+  function getYears() {
+    return [...new Set(allWorks.map(getWorkYear))].sort((a, b) => b - a);
+  }
+  function selectedYear() {
+    const years = getYears();
+    if (yearChoice === 'all' || years.includes(yearChoice)) return yearChoice;
+    return years.length ? years[0] : 'all';
+  }
+  function yearName(y) {
+    if (y === 'all') return 'ทุกปี';
+    return y ? `ปี พ.ศ. ${y}` : 'ไม่ระบุปี';
+  }
+  function yearWorks() {
+    const y = selectedYear();
+    document.querySelectorAll('.year-label').forEach(el => el.textContent = yearName(y));
+    return y === 'all' ? allWorks : allWorks.filter(w => getWorkYear(w) === y);
+  }
+  function carryWorks() {
+    const y = selectedYear();
+    if (y === 'all' || !y) return [];
+    return allWorks.filter(w => w.category === currentCat && w.status !== 'done' && getWorkYear(w) > 0 && getWorkYear(w) < y);
+  }
+  window.openYearPicker = function() {
+    const current = selectedYear();
+    const box = document.getElementById('year-options');
+    box.innerHTML = '';
+    [...getYears(), 'all'].forEach(y => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'year-option' + (y === current ? ' selected' : '');
+      b.innerHTML = `<input type="radio" tabindex="-1" ${y === current ? 'checked' : ''}><span>${yearName(y)}</span>`;
+      b.onclick = () => {
+        yearChoice = y;
+        carryOnly = false;
+        render();
+        renderDashboard();
+        window.openYearPicker();
+      };
+      box.appendChild(b);
+    });
+    document.getElementById('year-overlay').classList.add('open');
+  };
+  window.closeYearPicker = function() {
+    document.getElementById('year-overlay').classList.remove('open');
+  };
+  window.toggleCarry = function() {
+    carryOnly = !carryOnly;
+    render();
+  };
+
   function renderDashboard() {
-    const total = allWorks.length;
-    const expansion = allWorks.filter(w => w.category === 'expansion').length;
-    const improvement = allWorks.filter(w => w.category === 'improvement').length;
-    const done = allWorks.filter(w => w.status === 'done').length;
+    const works = yearWorks();
+    const total = works.length;
+    const expansion = works.filter(w => w.category === 'expansion').length;
+    const improvement = works.filter(w => w.category === 'improvement').length;
+    const done = works.filter(w => w.status === 'done').length;
 
     document.getElementById('stat-total').textContent = total.toLocaleString();
     document.getElementById('stat-expansion').textContent = expansion.toLocaleString();
@@ -686,7 +772,7 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
     const statusLabels = { survey: 'สำรวจออกแบบ', estimate: 'ประมาณการ', approval: 'รออนุมัติ', done: 'เสร็จสิ้น' };
     const statusColors = { survey: '#3b9ede', estimate: '#f39c12', approval: '#e74c3c', done: '#2ecc71' };
     const statusCount = { survey: 0, estimate: 0, approval: 0, done: 0 };
-    allWorks.forEach(w => { if (statusCount[w.status] !== undefined) statusCount[w.status]++; });
+    works.forEach(w => { if (statusCount[w.status] !== undefined) statusCount[w.status]++; });
     renderDashPieChart('chart-status', Object.keys(statusCount).map(k => statusLabels[k]),
       Object.values(statusCount), Object.keys(statusCount).map(k => statusColors[k]));
 
@@ -740,7 +826,13 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
   window.renderDashboard = renderDashboard;
 
   function render() {
-    const catItems = allWorks.filter(w => w.category === currentCat);
+    const carry = carryWorks();
+    if (!carry.length) carryOnly = false;
+    const carryBtn = document.getElementById('carry-btn');
+    carryBtn.hidden = !carry.length;
+    carryBtn.textContent = carryOnly ? `← กลับไปดูงาน${yearName(selectedYear())}` : `⚠️ มีงานค้างจากปีก่อน ${carry.length} รายการ (กดเพื่อดู)`;
+    const inYear = yearWorks().filter(w => w.category === currentCat);
+    const catItems = carryOnly ? carry : inYear;
     let filtered = currentStatus === 'all' ? catItems : catItems.filter(w => w.status === currentStatus);
 
     const q = currentSearch.trim().toLowerCase();
@@ -1058,6 +1150,8 @@ input::placeholder, textarea::placeholder { line-height:1.6; overflow:visible !i
         allWorks.push({ _id: docRef.id, category: currentCat, drawingNo, jobName, phone, wbs, status, drawingLink, drawingFileId, createdAt: Date.now() });
         showToast('เพิ่มงานใหม่แล้ว');
       }
+      if (yearChoice !== 'all') yearChoice = getWorkYear({ drawingNo });
+      carryOnly = false;
       closeForm();
       render();
       renderDashboard();
