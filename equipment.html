@@ -144,6 +144,10 @@ html[data-theme="dark"] #pane-sim{--dead:#4a5866;--pld:#2fd27a;--plz:#ff5a5f;--l
 .db-stat-value { font-family:var(--mono); font-size:30px; font-weight:600; color:var(--text); line-height:1; }
 .db-stat-unit { font-size:13px; color:var(--text2); margin-top:5px; }
 
+.db-total-card { display:flex; flex-wrap:wrap; gap:10px 16px; }
+.db-col { flex:1 1 130px; min-width:0; }
+.db-col.split { border-left:1px solid var(--border); padding-left:16px; }
+.db-date-value { font-size:20px; font-weight:600; line-height:1.4; }
 .db-chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .db-chart-card {
   background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px;
@@ -860,6 +864,7 @@ function barRow(label, n, total, color) {
 }
 
 function renderDashboard() {
+  const dataDate = getDataDate();
   const rec = DATA.filter(d => d.tp === 'recloser');
   const sw  = DATA.filter(d => d.tp === 'switch');
   const tx  = DATA.filter(d => d.tp === 'transformer');
@@ -878,10 +883,20 @@ function renderDashboard() {
   document.getElementById('db-wrap').innerHTML = `
     <!-- STAT CARDS 4 ใบ -->
     <div class="db-stat-grid">
-      <div class="db-stat-card" style="--c:var(--accent)">
-        <div class="db-stat-label">อุปกรณ์ทั้งหมด</div>
-        <div class="db-stat-value">${DATA.length}</div>
-        <div class="db-stat-unit">รายการ</div>
+      <div class="db-stat-card db-total-card" style="--c:#e84393">
+        <div class="db-col">
+          <div class="db-stat-label">ข้อมูลอุปกรณ์ เมื่อวันที่</div>
+          <div class="db-date-value">${dataDate.date}</div>
+        </div>
+        <div class="db-col split">
+          <div class="db-stat-label">ใช้ข้อมูลชุดนี้มาแล้ว</div>
+          <div class="db-date-value">${dataDate.age}</div>
+        </div>
+        <div class="db-col split">
+          <div class="db-stat-label">อุปกรณ์ทั้งหมด</div>
+          <div class="db-stat-value">${DATA.length}</div>
+          <div class="db-stat-unit">รายการ</div>
+        </div>
       </div>
       <div class="db-stat-card" style="--c:#e74c3c">
         <div class="db-stat-label">Recloser</div>
@@ -1173,6 +1188,32 @@ function rowClick(gi) {
   mapFilterSet.clear();
   updateFilterUI();
   zoomToItem(searchFiltered[gi]);
+}
+
+// อ่านวันที่จาก equipment-data.js (window.EQUIPMENT_UPDATED = "YYYY-MM-DD")
+function getDataDate() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(window.EQUIPMENT_UPDATED || '');
+  if (!m) return { date: 'ยังไม่ระบุ', age: '—' };
+  const start = new Date(+m[1], m[2] - 1, +m[3]);
+  return {
+    date: start.toLocaleDateString('th-TH', { day:'numeric', month:'long', year:'numeric' }),
+    age: formatDataAge(start, new Date())
+  };
+}
+// อายุข้อมูล นับตามเดือนปฏิทิน เช่น "5 วัน" หรือ "2 เดือน 5 วัน"
+function formatDataAge(start, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (start > today) return '—';
+  // บวกเดือนจากวันตั้งต้น ถ้าเดือนปลายทางไม่มีวันนั้น (เช่น 31) ให้ใช้วันสิ้นเดือน
+  const addMonths = n => {
+    const last = new Date(start.getFullYear(), start.getMonth() + n + 1, 0).getDate();
+    return new Date(start.getFullYear(), start.getMonth() + n, Math.min(start.getDate(), last));
+  };
+  let months = (today.getFullYear() - start.getFullYear()) * 12 + today.getMonth() - start.getMonth();
+  if (addMonths(months) > today) months--;
+  const days = Math.round((today - addMonths(months)) / 86400000);
+  if (!months) return days + ' วัน';
+  return months + ' เดือน' + (days ? ' ' + days + ' วัน' : '');
 }
 
 // ── INIT ──────────────────────────────────────

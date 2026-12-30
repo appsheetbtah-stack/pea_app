@@ -148,7 +148,7 @@ details summary { cursor:pointer; font-size:12.5px; color:var(--blue); }
       <input type="file" id="file-input" accept=".xlsx" multiple>
     </div>
     <div class="file-list" id="file-list"></div>
-    <label for="data-date" style="display:block;margin-top:12px;font-size:13px;font-weight:600;">ข้อมูลผู้ใช้ไฟฟ้า ณ วันที่</label>
+    <label for="data-date" style="display:block;margin-top:12px;font-size:13px;font-weight:600;">ข้อมูล ณ วันที่ (ใช้กับ data.js และ equipment-data.js)</label>
     <input type="date" id="data-date" style="width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--sans);font-size:14px;">
     <button class="btn primary" id="btn-convert" disabled>แปลงข้อมูล</button>
   </div>
@@ -553,7 +553,7 @@ function buildEquipmentJs() {
   const arr = [...newEquipment.values()];
   const tpCount = { recloser: 0, switch: 0, transformer: 0 };
   arr.forEach(r => tpCount[r.tp] = (tpCount[r.tp] || 0) + 1);
-  return `// อุปกรณ์ในระบบจำหน่าย - กฟส.ทอห.\n// อัปเดตล่าสุด: ${todayStr()}\n// Recloser: ${tpCount.recloser} | Switch: ${tpCount.switch} | Transformer: ${tpCount.transformer} | รวม: ${arr.length}\n// วิธีอัปเดต: ส่งไฟล์ Excel ใหม่ → สร้างไฟล์นี้ใหม่ → upload แทนที่\n\nconst EQUIPMENT = ${JSON.stringify(arr)};`;
+  return `// อุปกรณ์ในระบบจำหน่าย - กฟส.ทอห.\n// อัปเดตล่าสุด: ${todayStr()}\n// Recloser: ${tpCount.recloser} | Switch: ${tpCount.switch} | Transformer: ${tpCount.transformer} | รวม: ${arr.length}\n// วิธีอัปเดต: ส่งไฟล์ Excel ใหม่ → สร้างไฟล์นี้ใหม่ → upload แทนที่\n\nwindow.EQUIPMENT_UPDATED = "${dataDateInput.value || todayIso()}";\nconst EQUIPMENT = ${JSON.stringify(arr)};`;
 }
 document.getElementById('btn-dl-data').addEventListener('click', () => downloadText('data.js', buildDataJs()));
 document.getElementById('btn-dl-equipment').addEventListener('click', () => downloadText('equipment-data.js', buildEquipmentJs()));
