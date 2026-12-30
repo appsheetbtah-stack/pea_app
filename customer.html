@@ -104,7 +104,12 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 /* ── DASHBOARD ── */
 .db-wrap { padding:14px 14px 20px; display:flex; flex-direction:column; gap:14px; }
 .stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
-.data-date-card { grid-column:1 / -1; cursor:default; }
+.data-date-card::before { background:#00b8c4; }
+.total-card::before { background:#e84393; }
+.total-card:hover { border-color:#e84393; }
+.data-date-card { cursor:default; display:flex; flex-wrap:wrap; gap:10px 16px; }
+.date-col { flex:1 1 130px; min-width:0; }
+.date-col.age { border-left:1px solid var(--border); padding-left:16px; }
 .data-date-card:active { transform:none; }
 .data-date-card .stat-value { font-family:var(--sans); font-size:20px; line-height:1.4; }
 .stat-card {
@@ -358,11 +363,17 @@ textarea.form-control { resize:vertical; min-height:70px; }
 <div class="tab-pane active" id="pane-dashboard">
   <div class="db-wrap">
     <div class="stats-grid" id="stats-grid">
-      <div class="stat-card orange data-date-card">
-        <div class="stat-label">ข้อมูลผู้ใช้ไฟฟ้า เมื่อวันที่</div>
-        <div class="stat-value" id="stat-date">—</div>
+      <div class="stat-card data-date-card" id="date-card">
+        <div class="date-col">
+          <div class="stat-label">ข้อมูลผู้ใช้ไฟฟ้า เมื่อวันที่</div>
+          <div class="stat-value" id="stat-date">—</div>
+        </div>
+        <div class="date-col age">
+          <div class="stat-label">ใช้ข้อมูลชุดนี้มาแล้ว</div>
+          <div class="stat-value" id="stat-age">—</div>
+        </div>
       </div>
-      <div class="stat-card orange" onclick="filterByMeterType(null)">
+      <div class="stat-card total-card" onclick="filterByMeterType(null)">
         <div class="stat-label">ผู้ใช้ไฟฟ้าทั้งหมด</div>
         <div class="stat-value" id="stat-total">—</div>
         <div class="stat-unit">ราย</div>
@@ -562,9 +573,26 @@ function initDashboard() { initDataDate(); initStats(); }
 // อ่านวันที่จาก data.js (window.DATA_UPDATED = "YYYY-MM-DD") แล้วแสดงเป็นวันที่ไทย
 function initDataDate() {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(window.DATA_UPDATED || '');
-  document.getElementById('stat-date').textContent = m
-    ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('th-TH', { day:'numeric', month:'long', year:'numeric' })
+  const start = m ? new Date(+m[1], m[2] - 1, +m[3]) : null;
+  document.getElementById('stat-date').textContent = start
+    ? start.toLocaleDateString('th-TH', { day:'numeric', month:'long', year:'numeric' })
     : 'ยังไม่ระบุ';
+  document.getElementById('stat-age').textContent = start ? formatDataAge(start, new Date()) : '—';
+}
+// อายุข้อมูล นับตามเดือนปฏิทิน เช่น "5 วัน" หรือ "2 เดือน 5 วัน"
+function formatDataAge(start, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (start > today) return '—';
+  // บวกเดือนจากวันตั้งต้น ถ้าเดือนปลายทางไม่มีวันนั้น (เช่น 31) ให้ใช้วันสิ้นเดือน
+  const addMonths = n => {
+    const last = new Date(start.getFullYear(), start.getMonth() + n + 1, 0).getDate();
+    return new Date(start.getFullYear(), start.getMonth() + n, Math.min(start.getDate(), last));
+  };
+  let months = (today.getFullYear() - start.getFullYear()) * 12 + today.getMonth() - start.getMonth();
+  if (addMonths(months) > today) months--;
+  const days = Math.round((today - addMonths(months)) / 86400000);
+  if (!months) return days + ' วัน';
+  return months + ' เดือน' + (days ? ' ' + days + ' วัน' : '');
 }
 function initStats() {
   document.getElementById('stat-total').textContent = ALL_RECORDS.length.toLocaleString();
@@ -584,7 +612,7 @@ function initStats() {
   renderPieChart('chart-changwat', cwSorted);
 }
 
-const PIE_COLORS = ['#f5a623','#3b9ede','#2ecc71','#e74c3c','#a06ac4','#e05c2a','#f39c12','#1abc9c'];
+const PIE_COLORS = ['#f5a623','#3b9ede','#2ecc71','#e74c3c','#a06ac4','#8d6e63','#d4c400','#5c6bc0'];
 
 function renderPieChart(containerId, entries) {
   const total = entries.reduce((s,[,v]) => s+v, 0) || 1;
@@ -632,6 +660,8 @@ function renderMeterTypeCards(entries) {
       '<div class="stat-unit">เครื่อง ('+pct+'%)</div>' +
     '</div>';
   }).join('');
+  // รวมการ์ดทั้งหมด = ยอดรวม + ประเภทมิเตอร์ + วันที่ ถ้าเป็นเลขคี่ ให้การ์ดวันที่กว้างเต็มแถว จะได้ไม่มีช่องว่าง
+  document.getElementById('date-card').style.gridColumn = entries.length % 2 ? '1 / -1' : '';
   el.querySelectorAll('.stat-card-type').forEach(card => {
     card.addEventListener('click', () => filterByMeterType(card.dataset.meterType));
   });
